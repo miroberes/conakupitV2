@@ -11,9 +11,6 @@ const GlobalStyle = createGlobalStyle`
   *, *::before, *::after {
     box-sizing: border-box;
   }
-  html {
-    font-size: 10px;
-  }
   body {
     margin: 0;
     padding: 0;
@@ -25,15 +22,18 @@ const GlobalStyle = createGlobalStyle`
 `;
 
 const Page = styled.div`
-  background: ${props => props.theme.mainWhite};
+  background: #eef0f5;
+  min-height: 100vh;
   color: ${props => props.theme.mainBlack};
-  white-space: pre-line;
 `;
 
 const Inner = styled.div`
   max-width: ${props => props.theme.maxWidth};
-  padding: 10px 0;
   margin: 0 auto;
+  background: ${props => props.theme.mainWhite};
+  min-height: 100vh;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.12);
+  white-space: pre-line;
 `;
 
 const Main = styled.main`

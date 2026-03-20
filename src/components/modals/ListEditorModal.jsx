@@ -28,7 +28,7 @@ const ModalInner = styled.div`
 const ModalContent = styled.div`
   flex: 1;
   overflow: auto;
-  padding-top: 5px;
+  padding: 12px;
 `;
 
 function ListEditorModal({ children }) {

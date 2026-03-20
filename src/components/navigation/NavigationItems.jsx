@@ -1,51 +1,34 @@
 import React from 'react';
 import styled from 'styled-components';
 import logo from '../../assets/logo.png';
-import listEditorIcon from '../../assets/listEditorIcon.png';
-import logoutIcon from '../../assets/logoutIcon.png';
 import loginIcon from '../../assets/loginIcon.png';
 import NavigationItem from './NavigationItem';
+import UserMenu from './UserMenu';
+import { useAuth } from '../../contexts/AuthContext';
 
 const NavigationItemsUl = styled.ul`
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-gap: 5px;
-  grid-template-columns: repeat(auto-fit, minmax(129px, 1fr));
+  display: flex;
+  justify-content: space-between;
   list-style-type: none;
-  @media (max-width: 499px) {
-    grid-gap: 25px;
-    grid-template-rows: repeat(auto-fit);
-  }
 `;
 
 function NavigationItems({ isAuthenticated, close }) {
+  const { user } = useAuth();
   return (
     <NavigationItemsUl>
-      <NavigationItem
-        clicked={close}
-        link="/"
-        icon={logo}
-        altText="Čo nakúpiť - Domov"
-        caption="Domov"
-      />
-      {isAuthenticated && (
+      {!isAuthenticated && (
         <NavigationItem
           clicked={close}
-          link="/list-editor"
-          icon={listEditorIcon}
-          altText="Čo nakúpiť - Moje zoznamy"
-          caption="Moje zoznamy"
+          link="/"
+          icon={logo}
+          altText="Čo nakúpiť - Domov"
+          caption="Domov"
         />
       )}
-      {isAuthenticated ? (
-        <NavigationItem
-          clicked={close}
-          link="/logout"
-          icon={logoutIcon}
-          altText="Čo nakúpiť - Odhlásiť"
-          caption="Odhlásiť"
-        />
+      {isAuthenticated && user ? (
+        <UserMenu user={user} close={close} />
       ) : (
         <NavigationItem
           clicked={close}

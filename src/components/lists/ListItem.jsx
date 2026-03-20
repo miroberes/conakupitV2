@@ -5,7 +5,7 @@ const StyledListItem = styled.div`
   display: inline-block;
   padding: 10px 0 10px 10px;
   width: 80%;
-  min-height: 20px;
+  min-height: 40px;
   text-decoration: ${props => (props.$done ? 'line-through' : 'none')};
   color: ${props => (props.$done ? props.theme.mainGray : 'inherit')};
 `;

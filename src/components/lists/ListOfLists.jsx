@@ -1,5 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
+import { useAuth } from '../../contexts/AuthContext';
 import Spinner from '../ui/Spinner';
 import Button from '../ui/Button';
 import DeleteModal from '../modals/DeleteModal';
@@ -8,7 +9,7 @@ import IconButtonRow from '../ui/IconButtonRow';
 import updateListItemIcon from '../../assets/updateListItemIcon.png';
 import addListButtonIcon from '../../assets/addListButtonIcon.png';
 import deleteIcon from '../../assets/delete.png';
-import shareIcon from '../../assets/addListIcon.png';
+import shareIcon from '../../assets/shareIcon.svg';
 
 const ListOfListsTitle = styled.div`
   display: flex;
@@ -45,6 +46,12 @@ const CurrentListName = styled(ListOfListsName)`
   font-weight: bold;
 `;
 
+const OwnerTag = styled.span`
+  font-size: 0.8em;
+  color: ${props => props.theme.thinGray};
+  margin-left: 4px;
+`;
+
 function ListOfLists({
   lists,
   currentListName,
@@ -58,7 +65,10 @@ function ListOfLists({
   onShare,
   confirmDelete,
   cancelDelete,
+  listContent,
 }) {
+  const { user } = useAuth();
+
   if (loadingLists) return <Spinner />;
 
   if (lists && Object.keys(lists).length !== 0) {
@@ -84,11 +94,15 @@ function ListOfLists({
             const handleClick = () => clicked([listId, listData], listId, listData.listName);
 
             return (
-              <ListOfListsRow key={listId}>
+              <React.Fragment key={listId}>
+              <ListOfListsRow>
                 {isCurrentList ? (
                   <>
                     <CurrentListName onClick={handleClick}>
-                      {listData.listName}{' '}
+                      {listData.listName}
+                      {listData.ownerId !== user?.uid && listData.ownerEmail && (
+                        <OwnerTag>({listData.ownerEmail.split('@')[0]})</OwnerTag>
+                      )}
                     </CurrentListName>
                     <IconButtonRow>
                       <IconButton
@@ -96,11 +110,13 @@ function ListOfLists({
                         altName="Upraviť názov zoznamu"
                         clicked={() => onUpdateList(listId)}
                       />
-                      <IconButton
-                        icon={shareIcon}
-                        altName="Zdieľať zoznam"
-                        clicked={() => onShare(listId)}
-                      />
+                      {listData.ownerId === user?.uid && (
+                        <IconButton
+                          icon={shareIcon}
+                          altName="Zdieľať zoznam"
+                          clicked={() => onShare(listId)}
+                        />
+                      )}
                       <IconButton
                         icon={deleteIcon}
                         altName="Zmazať zoznam"
@@ -110,10 +126,15 @@ function ListOfLists({
                   </>
                 ) : (
                   <ListOfListsName onClick={handleClick}>
-                    {listData.listName}{' '}
+                    {listData.listName}
+                    {listData.ownerId !== user?.uid && listData.ownerEmail && (
+                      <OwnerTag>({listData.ownerEmail.split('@')[0]})</OwnerTag>
+                    )}
                   </ListOfListsName>
                 )}
               </ListOfListsRow>
+              {isCurrentList && <div style={{ background: 'white' }}>{listContent}</div>}
+              </React.Fragment>
             );
           })}
         </ListOfListsCard>

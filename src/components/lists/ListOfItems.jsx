@@ -77,7 +77,7 @@ function ListOfItems({
 
     return (
       <EmptyMessage>
-        {`Zoznam ${currentListName} je prázdny `}
+        {`Zoznam `}<strong>{currentListName}</strong>{` je prázdny `}
         {createListItemButton}
         <InitialEmptyList />
       </EmptyMessage>

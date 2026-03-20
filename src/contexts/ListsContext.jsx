@@ -7,6 +7,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -52,11 +53,28 @@ export function ListsProvider({ children }) {
 
     const unsubscribe = onSnapshot(
       listsQuery,
-      snapshot => {
+      async snapshot => {
         const data = {};
+        const ownerIdsToFetch = new Set();
         snapshot.forEach(d => {
-          data[d.id] = d.data();
+          const listData = d.data();
+          data[d.id] = listData;
+          if (listData.ownerId !== user.uid && !listData.ownerEmail) {
+            ownerIdsToFetch.add(listData.ownerId);
+          }
         });
+        if (ownerIdsToFetch.size > 0) {
+          await Promise.all([...ownerIdsToFetch].map(async uid => {
+            const userDoc = await getDoc(doc(db, 'users', uid));
+            if (userDoc.exists()) {
+              Object.entries(data).forEach(([id, listData]) => {
+                if (listData.ownerId === uid) {
+                  data[id] = { ...listData, ownerEmail: userDoc.data().email };
+                }
+              });
+            }
+          }));
+        }
         setLists(data);
         setLoadingLists(false);
       },
@@ -124,6 +142,7 @@ export function ListsProvider({ children }) {
     await addDoc(collection(db, 'lists'), {
       listName: name,
       ownerId: user.uid,
+      ownerEmail: user.email,
       members: [user.uid],
       sharedWith: {},
       createdAt: serverTimestamp(),
