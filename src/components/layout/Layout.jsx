@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import styled, { ThemeProvider, createGlobalStyle } from 'styled-components';
-import { theme } from '../../theme';
+import theme from '../../theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { autoemail, autologin, autopass } from '../../configuration/configuration';
 import Header from './Header';

@@ -6,7 +6,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
-import { ref, set } from 'firebase/database';
+import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
 const AuthContext = createContext(null);
@@ -26,9 +26,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const saveUserProfile = async firebaseUser => {
-    await set(ref(db, `users/${firebaseUser.uid}`), {
-      email: firebaseUser.email,
-    });
+    await setDoc(doc(db, 'users', firebaseUser.uid), { email: firebaseUser.email }, { merge: true });
   };
 
   const login = async (email, password) => {

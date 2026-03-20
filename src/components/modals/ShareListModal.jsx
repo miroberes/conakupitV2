@@ -1,7 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import styled from 'styled-components';
-import { get, ref } from 'firebase/database';
-import { db } from '../../firebase';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 
@@ -62,29 +60,12 @@ const RemoveBtn = styled.button`
 
 function ShareListModal({ listId, listData, ownerId, onShare, onRemoveShare, onClose }) {
   const [email, setEmail] = useState('');
-  const [members, setMembers] = useState([]);
   const [localError, setLocalError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const sharedWith = listData?.sharedWith ? Object.keys(listData.sharedWith) : [];
-
-  useEffect(() => {
-    const fetchMembers = async () => {
-      const docs = await Promise.all(
-        sharedWith.map(async uid => {
-          const snap = await get(ref(db, `users/${uid}`));
-          return { uid, email: snap.exists() ? snap.val().email : uid };
-        })
-      );
-      setMembers(docs);
-    };
-
-    if (sharedWith.length > 0) {
-      fetchMembers();
-    } else {
-      setMembers([]);
-    }
-  }, [listData]);
+  const members = listData?.sharedWith
+    ? Object.entries(listData.sharedWith).map(([uid, memberEmail]) => ({ uid, email: memberEmail }))
+    : [];
 
   const handleShare = async () => {
     if (!email.trim()) return;

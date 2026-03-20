@@ -1,17 +1,22 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
-  equalTo,
-  get,
-  limitToFirst,
-  onValue,
-  orderByChild,
-  push,
+  addDoc,
+  arrayRemove,
+  arrayUnion,
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDocs,
+  limit,
+  onSnapshot,
+  orderBy,
   query,
-  ref,
-  remove,
-  set,
-  update,
-} from 'firebase/database';
+  updateDoc,
+  where,
+  writeBatch,
+  serverTimestamp,
+} from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from './AuthContext';
 
@@ -41,28 +46,25 @@ export function ListsProvider({ children }) {
 
     setLoadingLists(true);
     const listsQuery = query(
-      ref(db, 'lists'),
-      orderByChild('userId'),
-      equalTo(user.uid)
+      collection(db, 'lists'),
+      where('members', 'array-contains', user.uid)
     );
 
-    const unsubscribe = onValue(listsQuery, snapshot => {
-      const data = snapshot.val();
-      setLists(data);
-      setLoadingLists(false);
-
-      // Auto-create userLists index entries for existing owned lists (migration)
-      if (data) {
-        const updates = {};
-        Object.keys(data).forEach(listId => {
-          updates[`userLists/${user.uid}/${listId}`] = true;
+    const unsubscribe = onSnapshot(
+      listsQuery,
+      snapshot => {
+        const data = {};
+        snapshot.forEach(d => {
+          data[d.id] = d.data();
         });
-        update(ref(db), updates).catch(() => {});
+        setLists(data);
+        setLoadingLists(false);
+      },
+      err => {
+        setListsError(err.message);
+        setLoadingLists(false);
       }
-    }, err => {
-      setListsError(err.message);
-      setLoadingLists(false);
-    });
+    );
 
     return () => unsubscribe();
   }, [user]);
@@ -81,18 +83,25 @@ export function ListsProvider({ children }) {
 
     setLoadingItems(true);
     const itemsQuery = query(
-      ref(db, 'listItems'),
-      orderByChild('listId'),
-      equalTo(currentListId)
+      collection(db, 'lists', currentListId, 'items'),
+      orderBy('createdAt')
     );
 
-    const unsubscribe = onValue(itemsQuery, snapshot => {
-      setItems(snapshot.val());
-      setLoadingItems(false);
-    }, err => {
-      setListsError(err.message);
-      setLoadingItems(false);
-    });
+    const unsubscribe = onSnapshot(
+      itemsQuery,
+      snapshot => {
+        const data = {};
+        snapshot.forEach(d => {
+          data[d.id] = d.data();
+        });
+        setItems(data);
+        setLoadingItems(false);
+      },
+      err => {
+        setListsError(err.message);
+        setLoadingItems(false);
+      }
+    );
 
     itemsUnsubRef.current = unsubscribe;
 
@@ -112,13 +121,17 @@ export function ListsProvider({ children }) {
 
   const createList = async name => {
     if (!user) return;
-    const newList = { listName: name, userId: user.uid };
-    const listRef = await push(ref(db, 'lists'), newList);
-    await set(ref(db, `userLists/${user.uid}/${listRef.key}`), true);
+    await addDoc(collection(db, 'lists'), {
+      listName: name,
+      ownerId: user.uid,
+      members: [user.uid],
+      sharedWith: {},
+      createdAt: serverTimestamp(),
+    });
   };
 
   const updateList = async (listId, name) => {
-    await update(ref(db, `lists/${listId}`), { listName: name });
+    await updateDoc(doc(db, 'lists', listId), { listName: name });
     if (currentListId === listId) {
       setCurrentListName(name);
     }
@@ -126,31 +139,14 @@ export function ListsProvider({ children }) {
 
   const deleteList = async listId => {
     // Check list is empty first
-    const itemsQuery = query(
-      ref(db, 'listItems'),
-      orderByChild('listId'),
-      equalTo(listId)
-    );
-    const snapshot = await get(itemsQuery);
-    if (snapshot.exists() && Object.keys(snapshot.val()).length > 0) {
+    const itemsSnap = await getDocs(collection(db, 'lists', listId, 'items'));
+    if (!itemsSnap.empty) {
       const listName = lists?.[listId]?.listName || listId;
       setListsError(`Zoznam "${listName}" nie je prázdny. Pred zmazaním zoznamu vymažte položky.`);
       return;
     }
 
-    const updates = {};
-    updates[`lists/${listId}`] = null;
-    updates[`userLists/${user.uid}/${listId}`] = null;
-
-    // Also remove from sharedWith users' userLists
-    const listData = lists?.[listId];
-    if (listData?.sharedWith) {
-      Object.keys(listData.sharedWith).forEach(uid => {
-        updates[`userLists/${uid}/${listId}`] = null;
-      });
-    }
-
-    await update(ref(db), updates);
+    await deleteDoc(doc(db, 'lists', listId));
 
     if (currentListId === listId) {
       setCurrentListId(null);
@@ -161,49 +157,48 @@ export function ListsProvider({ children }) {
 
   const createItem = async text => {
     if (!currentListId || !user) return;
-    const item = {
+    await addDoc(collection(db, 'lists', currentListId, 'items'), {
       listItemText: text,
       listItemDone: false,
-      listId: currentListId,
-      userId: user.uid,
-    };
-    await push(ref(db, 'listItems'), item);
+      createdAt: serverTimestamp(),
+    });
   };
 
   const updateItem = async (itemId, fields) => {
-    await update(ref(db, `listItems/${itemId}`), fields);
+    await updateDoc(doc(db, 'lists', currentListId, 'items', itemId), fields);
   };
 
   const deleteItem = async itemId => {
-    await remove(ref(db, `listItems/${itemId}`));
+    await deleteDoc(doc(db, 'lists', currentListId, 'items', itemId));
   };
 
   const shareList = async (listId, email) => {
     // Look up uid by email
     const usersQuery = query(
-      ref(db, 'users'),
-      orderByChild('email'),
-      equalTo(email),
-      limitToFirst(1)
+      collection(db, 'users'),
+      where('email', '==', email),
+      limit(1)
     );
-    const snapshot = await get(usersQuery);
-    if (!snapshot.exists()) {
+    const snapshot = await getDocs(usersQuery);
+    if (snapshot.empty) {
       setListsError('Používateľ s týmto e-mailom neexistuje.');
       return;
     }
-    const inviteeUid = Object.keys(snapshot.val())[0];
+    const inviteeDoc = snapshot.docs[0];
+    const inviteeUid = inviteeDoc.id;
+    const inviteeEmail = inviteeDoc.data().email;
 
-    const updates = {};
-    updates[`lists/${listId}/sharedWith/${inviteeUid}`] = true;
-    updates[`userLists/${inviteeUid}/${listId}`] = true;
-    await update(ref(db), updates);
+    await updateDoc(doc(db, 'lists', listId), {
+      [`sharedWith.${inviteeUid}`]: inviteeEmail,
+      members: arrayUnion(inviteeUid),
+    });
   };
 
   const removeShare = async (listId, uid) => {
-    const updates = {};
-    updates[`lists/${listId}/sharedWith/${uid}`] = null;
-    updates[`userLists/${uid}/${listId}`] = null;
-    await update(ref(db), updates);
+    await updateDoc(doc(db, 'lists', listId), {
+      [`sharedWith.${uid}`]: deleteField(),
+      members: arrayRemove(uid),
+    });
   };
 
   const clearListsError = () => setListsError(null);
