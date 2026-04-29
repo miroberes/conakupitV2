@@ -6,10 +6,18 @@ const StyledIconButton = styled.div`
   cursor: pointer;
 `;
 
+const StyledImg = styled.img`
+  height: 36px;
+  width: auto;
+  @media (max-width: 499px) {
+    height: 24px;
+  }
+`;
+
 function IconButton({ clicked, icon, altName }) {
   return (
     <StyledIconButton onClick={clicked}>
-      <img src={icon} alt={altName} />
+      <StyledImg src={icon} alt={altName} />
     </StyledIconButton>
   );
 }

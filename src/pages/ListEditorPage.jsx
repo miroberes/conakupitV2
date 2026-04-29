@@ -142,13 +142,16 @@ function ListEditorPage() {
   // ---- List handlers ----
 
   const listNameClickHandler = (list, listId, listName) => {
-    selectList(listId, listName);
+    if (listId === currentListId) {
+      selectList(null, null);
+    } else {
+      selectList(listId, listName);
+    }
     setNewListName('');
     setLocalError(null);
     setIsCreatingListItem(false);
     setEditingItem(null);
     setListModalMode(null);
-    setEditingItem(null);
   };
 
   const listCreateClickHandler = () => {
@@ -278,47 +281,49 @@ function ListEditorPage() {
         confirmDelete={listDeleteConfirmedHandler}
         cancelDelete={listDeleteCanceledHandler}
         isListModalVisible={isListModalVisible}
-      />
-
-      {(isCreatingListItem || isUpdating) && (
-        <ListEditorModal>
-          <ListEditorForm
-            onSubmit={listItemFormSubmitHandler}
-            updating={isUpdating}
-            listItemUpdating={editingItem}
-            listItemText={listItemText}
-            onChange={e => {
-              if (isUpdating) {
-                setEditingItem(prev => ({ ...prev, listItemText: e.target.value }));
-              } else {
-                setListItemText(e.target.value);
-              }
-            }}
-            submitButtonCaption={submitButtonCaption}
-            onCancel={cancelListItemEditingHandler}
-          />
-        </ListEditorModal>
-      )}
-
-      <ListOfItems
-        currentListName={currentListName}
-        listItems={items}
-        loadingListItems={loadingItems}
-        clicked={listItemClickHandler}
-        markdone={listItemMarkDoneClickHandler}
-        onDelete={listItemDeleteClickHandler}
-        isDeleteModalVisible={!!deletingItemId}
-        listItemDeletingKey={deletingItemId}
-        confirmDelete={listItemDeleteConfirmedHandler}
-        cancelDelete={listItemDeleteCanceledHandler}
-        onCreateButtonClick={() => {
-          setIsCreatingListItem(true);
-          setListModalMode(null);
-          setDeletingListId(null);
-          setDeletingItemId(null);
-        }}
-        isCreateListItemButtonHidden={isCreatingListItem || isUpdating || !!deletingItemId}
-        isListModalVisible={isListModalVisible}
+        listContent={
+          <>
+            {(isCreatingListItem || isUpdating) && (
+              <ListEditorModal>
+                <ListEditorForm
+                  onSubmit={listItemFormSubmitHandler}
+                  updating={isUpdating}
+                  listItemUpdating={editingItem}
+                  listItemText={listItemText}
+                  onChange={e => {
+                    if (isUpdating) {
+                      setEditingItem(prev => ({ ...prev, listItemText: e.target.value }));
+                    } else {
+                      setListItemText(e.target.value);
+                    }
+                  }}
+                  submitButtonCaption={submitButtonCaption}
+                  onCancel={cancelListItemEditingHandler}
+                />
+              </ListEditorModal>
+            )}
+            <ListOfItems
+              currentListName={currentListName}
+              listItems={items}
+              loadingListItems={loadingItems}
+              clicked={listItemClickHandler}
+              markdone={listItemMarkDoneClickHandler}
+              onDelete={listItemDeleteClickHandler}
+              isDeleteModalVisible={!!deletingItemId}
+              listItemDeletingKey={deletingItemId}
+              confirmDelete={listItemDeleteConfirmedHandler}
+              cancelDelete={listItemDeleteCanceledHandler}
+              onCreateButtonClick={() => {
+                setIsCreatingListItem(true);
+                setListModalMode(null);
+                setDeletingListId(null);
+                setDeletingItemId(null);
+              }}
+              isCreateListItemButtonHidden={isCreatingListItem || isUpdating || !!deletingItemId}
+              isListModalVisible={isListModalVisible}
+            />
+          </>
+        }
       />
 
       {sharingListId && (

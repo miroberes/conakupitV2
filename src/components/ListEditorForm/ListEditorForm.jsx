@@ -3,11 +3,19 @@ import styled from 'styled-components';
 import Button from '../ui/Button';
 
 const ListEditorFormTextarea = styled.textarea`
-  min-width: 95%;
+  width: 100%;
+  box-sizing: border-box;
   min-height: 100px;
   outline: none;
   resize: none;
   border: 1px solid grey;
+`;
+
+const ButtonRow = styled.div`
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
 `;
 
 function ListEditorForm({
@@ -25,11 +33,12 @@ function ListEditorForm({
         value={updating ? listItemUpdating.listItemText : listItemText}
         onChange={onChange}
       />
-      <br />
-      <Button visible>{submitButtonCaption}</Button>
-      <Button visible clicked={onCancel}>
-        Zrušiť
-      </Button>
+      <ButtonRow>
+        <Button visible>{submitButtonCaption}</Button>
+        <Button visible clicked={onCancel}>
+          Zrušiť
+        </Button>
+      </ButtonRow>
     </form>
   );
 }

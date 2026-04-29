@@ -8,6 +8,7 @@ const NavigationItemLi = styled.li`
     box-sizing: border-box;
     color: ${props => props.theme.mainGray};
     display: block;
+    padding-top: 10px;
   }
 
   a:hover {
