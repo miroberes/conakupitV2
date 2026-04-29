@@ -1,0 +1,81 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+```bash
+npm run dev        # start dev server
+npm run build      # production build → dist/
+npm run lint       # ESLint (airbnb + prettier)
+npm run lint:fix   # auto-fix lint issues
+npm run format     # prettier on all JS/JSX/JSON/CSS/MD
+```
+
+Deploying — usually automatic. `.github/workflows/deploy.yml` runs lint + build on every PR/push to `main`, and on push to `main` deploys hosting + firestore rules to `conakupit-v2`. Manual deploy:
+
+```bash
+firebase deploy --only hosting     # uploads dist/ (run npm run build first)
+firebase deploy --only firestore   # uploads firestore.rules
+```
+
+No test suite exists.
+
+## Environment
+
+Firebase project: **conakupit-v2**. The app uses three Firebase services:
+
+- **Firebase Auth** — email/password
+- **Firestore** — main database, with `persistentLocalCache` + `persistentMultipleTabManager` for cross-tab offline support
+- **Firebase Hosting** — serves built `dist/`
+
+Firebase config is read from `VITE_FIREBASE_*` env vars (`.env` locally; GitHub secrets in CI).
+
+## Architecture
+
+The app is a Slovak shopping list PWA ("Čo nakúpiť" — "What to buy"). All UI strings are in Slovak.
+
+Stack: Vite, React 18, React Router DOM v6, styled-components, vite-plugin-pwa, prop-types. ESLint (airbnb) + Prettier.
+
+### State management
+
+Two React Contexts carry all state — no Redux:
+
+- **`AuthContext`** (`src/contexts/AuthContext.jsx`) — Firebase Auth (email/password). On login/signup it upserts `users/{uid}` in Firestore with the user's email so others can be found by email for sharing.
+- **`ListsContext`** (`src/contexts/ListsContext.jsx`) — All Firestore reads/writes. Subscribes to lists via `onSnapshot` filtered by `members array-contains uid`. Subscribes to items for the selected list. Exposes CRUD for lists and items, plus `shareList` / `removeShare`.
+
+### Firestore data model
+
+```
+lists/{listId}
+  listName: string
+  ownerId: string (uid)
+  ownerEmail: string
+  members: string[]      ← uid array; used in security rules for array-contains queries
+  sharedWith: { [uid]: email }   ← uid → email map; only owner can modify
+  createdAt: Timestamp
+
+lists/{listId}/items/{itemId}
+  listItemText: string
+  listItemDone: boolean
+  createdAt: Timestamp
+
+users/{uid}
+  email: string
+```
+
+Security rules: any `members` uid can read/write items; only the `ownerId` can modify `sharedWith`/`members` or delete the list.
+
+### UI structure
+
+`ListEditorPage` is the main page and owns all UI-only state (modal visibility, editing state, form values). It delegates all data ops to `ListsContext`. The list-of-lists and list-of-items render inline — items expand below their parent list row, not on a separate page.
+
+Firestore is initialised with `persistentLocalCache` + `persistentMultipleTabManager` for offline support across tabs.
+
+### Styling
+
+All styles use `styled-components`. Design tokens (colors, max-width, box-shadow) live exclusively in `src/theme.js` — always source values from there, never hardcode.
+
+### Dev flags
+
+`src/configuration/configuration.js` exports `mockMode`, `autologin`, `timestamping` — all `false` by default. `autologin` / `autoemail` / `autopass` can be set locally to skip the login screen during development.
