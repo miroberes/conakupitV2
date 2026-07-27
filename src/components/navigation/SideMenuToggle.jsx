@@ -1,5 +1,5 @@
-import React from 'react';
-import styled from 'styled-components';
+import React from "react";
+import styled from "styled-components";
 
 const StyledSideMenuToggle = styled.div`
   width: 40px;
@@ -11,7 +11,7 @@ const StyledSideMenuToggle = styled.div`
   div {
     height: 4px;
     margin: 5px;
-    background-color: ${props => props.theme.mainDark};
+    background-color: ${(props) => props.theme.mainDark};
   }
 
   @media (min-width: 500px) {

@@ -1,13 +1,13 @@
-import React from 'react';
-import styled from 'styled-components';
-import ListItem from './ListItem';
-import IconButtonRow from '../ui/IconButtonRow';
-import IconButton from '../ui/IconButton';
-import doneIcon from '../../assets/done.png';
-import deleteIcon from '../../assets/delete.png';
+import React from "react";
+import styled from "styled-components";
+import ListItem from "./ListItem";
+import IconButtonRow from "../ui/IconButtonRow";
+import IconButton from "../ui/IconButton";
+import doneIcon from "../../assets/done.png";
+import deleteIcon from "../../assets/delete.png";
 
 const StyledListRow = styled.div`
-  border-bottom: 1px solid ${props => props.theme.thinGray};
+  border-bottom: 1px solid ${(props) => props.theme.thinGray};
   display: flex;
   justify-content: space-between;
   box-sizing: border-box;

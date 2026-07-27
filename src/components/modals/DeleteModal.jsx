@@ -1,9 +1,9 @@
-import React from 'react';
-import styled from 'styled-components';
-import Button from '../ui/Button';
+import React from "react";
+import styled from "styled-components";
+import Button from "../ui/Button";
 
 const StyledDeleteModal = styled.div`
-  color: ${props => props.theme.mainDark};
+  color: ${(props) => props.theme.mainDark};
   margin: 10px auto;
   padding: 15px;
   text-align: center;
@@ -15,10 +15,16 @@ const StyledDeleteModal = styled.div`
   }
 `;
 
-function DeleteModal({ visible, confirm, cancel, listDeleting, listItemDeleting }) {
+function DeleteModal({
+  visible,
+  confirm,
+  cancel,
+  listDeleting,
+  listItemDeleting,
+}) {
   if (!visible) return null;
 
-  let caption = '';
+  let caption = "";
   if (listItemDeleting) caption = listItemDeleting.listItemText;
   if (listDeleting) caption = listDeleting;
 

@@ -1,10 +1,10 @@
-import React from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
-import Layout from './components/layout/Layout';
-import HomePage from './pages/HomePage';
-import LoginPage from './pages/LoginPage';
-import ListEditorPage from './pages/ListEditorPage';
-import { useAuth } from './contexts/AuthContext';
+import React from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import Layout from "./components/layout/Layout";
+import HomePage from "./pages/HomePage";
+import LoginPage from "./pages/LoginPage";
+import ListEditorPage from "./pages/ListEditorPage";
+import { useAuth } from "./contexts/AuthContext";
 
 function LogoutRoute() {
   const { logout } = useAuth();

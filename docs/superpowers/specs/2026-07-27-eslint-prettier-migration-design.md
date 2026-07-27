@@ -17,6 +17,7 @@ This order was chosen as least-risky-first: tooling changes are dev-only (no run
 ## Scope
 
 In scope:
+
 - Upgrade ESLint `8.57.1` → `9.39.x`. `9.39.x` (not the newest `10.8.0`) was chosen because `eslint-plugin-react`, `eslint-plugin-jsx-a11y`, and `eslint-plugin-import`/`-x` only declare peer support up to ESLint `^9` today; only `eslint-plugin-react-hooks` supports `^10`. Revisit ESLint 10 once the rest of the plugin ecosystem catches up.
 - Drop `eslint-config-airbnb` (latest `19.0.4` peer-depends on ESLint `^7.32.0 || ^8.2.0` only — it does not support ESLint 9/10 and has not been updated for flat config). Replace with a flat-config-native rule set assembled from individual plugins.
 - Migrate `.eslintrc.json` (legacy config) to a new `eslint.config.js` (flat config), which is mandatory as of ESLint 9 (flat config is the default; legacy `.eslintrc*` is no longer picked up automatically).
@@ -25,6 +26,7 @@ In scope:
 - Run `npm run format` once, repo-wide, to apply Prettier 3's new default formatting (notably `trailingComma` default changed from `es5` to `all`), and commit that reformat together with the config migration.
 
 Out of scope (deferred to their own sub-projects, listed above):
+
 - Vite, `@vitejs/plugin-react`, `vite-plugin-pwa` version bumps.
 - Firebase SDK bump.
 - React/react-dom 18→19.
@@ -36,6 +38,7 @@ Out of scope (deferred to their own sub-projects, listed above):
 ### New ESLint flat config (`eslint.config.js`)
 
 Replaces `.eslintrc.json`. Composed from, in order:
+
 - `@eslint/js`'s `recommended` config (base JS rules).
 - `eslint-plugin-react`'s flat `recommended` config plus its `jsx-runtime` config (the latter disables the need for `react/react-in-jsx-scope`, replacing the current manual override `"react/react-in-jsx-scope": "off"`).
 - `eslint-plugin-react-hooks`'s flat `recommended` config.

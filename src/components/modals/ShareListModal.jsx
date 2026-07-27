@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import styled from 'styled-components';
-import Button from '../ui/Button';
-import Input from '../ui/Input';
+import React, { useState } from "react";
+import styled from "styled-components";
+import Button from "../ui/Button";
+import Input from "../ui/Input";
 
 const Overlay = styled.div`
   top: 0;
@@ -27,7 +27,7 @@ const ModalInner = styled.div`
 
 const Title = styled.h3`
   margin: 0 0 15px 0;
-  color: ${props => props.theme.mainDark};
+  color: ${(props) => props.theme.mainDark};
 `;
 
 const MemberRow = styled.div`
@@ -35,16 +35,16 @@ const MemberRow = styled.div`
   justify-content: space-between;
   align-items: center;
   padding: 5px 0;
-  border-bottom: 1px solid ${props => props.theme.thinGray};
+  border-bottom: 1px solid ${(props) => props.theme.thinGray};
 `;
 
 const MemberEmail = styled.span`
-  color: ${props => props.theme.mainGray};
+  color: ${(props) => props.theme.mainGray};
   font-size: 14px;
 `;
 
 const ErrorText = styled.p`
-  color: ${props => props.theme.error};
+  color: ${(props) => props.theme.error};
   font-size: 13px;
   margin: 5px 0;
 `;
@@ -53,18 +53,28 @@ const RemoveBtn = styled.button`
   background: none;
   border: none;
   cursor: pointer;
-  color: ${props => props.theme.error};
+  color: ${(props) => props.theme.error};
   font-size: 13px;
   padding: 2px 6px;
 `;
 
-function ShareListModal({ listId, listData, ownerId, onShare, onRemoveShare, onClose }) {
-  const [email, setEmail] = useState('');
+function ShareListModal({
+  listId,
+  listData,
+  ownerId,
+  onShare,
+  onRemoveShare,
+  onClose,
+}) {
+  const [email, setEmail] = useState("");
   const [localError, setLocalError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const members = listData?.sharedWith
-    ? Object.entries(listData.sharedWith).map(([uid, memberEmail]) => ({ uid, email: memberEmail }))
+    ? Object.entries(listData.sharedWith).map(([uid, memberEmail]) => ({
+        uid,
+        email: memberEmail,
+      }))
     : [];
 
   const handleShare = async () => {
@@ -73,7 +83,7 @@ function ShareListModal({ listId, listData, ownerId, onShare, onRemoveShare, onC
     setSubmitting(true);
     try {
       await onShare(listId, email.trim());
-      setEmail('');
+      setEmail("");
     } catch (err) {
       setLocalError(err.message);
     } finally {
@@ -83,7 +93,7 @@ function ShareListModal({ listId, listData, ownerId, onShare, onRemoveShare, onC
 
   return (
     <Overlay onClick={onClose}>
-      <ModalInner onClick={e => e.stopPropagation()}>
+      <ModalInner onClick={(e) => e.stopPropagation()}>
         <Title>Zdieľať zoznam</Title>
 
         <div>
@@ -91,7 +101,7 @@ function ShareListModal({ listId, listData, ownerId, onShare, onRemoveShare, onC
             type="email"
             placeholder="e-mailová adresa"
             value={email}
-            inputChanged={e => setEmail(e.target.value)}
+            inputChanged={(e) => setEmail(e.target.value)}
           />
           {localError && <ErrorText>{localError}</ErrorText>}
           <Button visible clicked={handleShare} disabled={submitting}>
@@ -100,9 +110,9 @@ function ShareListModal({ listId, listData, ownerId, onShare, onRemoveShare, onC
         </div>
 
         {members.length > 0 && (
-          <div style={{ marginTop: '15px' }}>
+          <div style={{ marginTop: "15px" }}>
             <strong>Zdieľané s:</strong>
-            {members.map(member => (
+            {members.map((member) => (
               <MemberRow key={member.uid}>
                 <MemberEmail>{member.email}</MemberEmail>
                 {member.uid !== ownerId && (
@@ -115,7 +125,7 @@ function ShareListModal({ listId, listData, ownerId, onShare, onRemoveShare, onC
           </div>
         )}
 
-        <Button visible clicked={onClose} style={{ marginTop: '10px' }}>
+        <Button visible clicked={onClose} style={{ marginTop: "10px" }}>
           Zatvoriť
         </Button>
       </ModalInner>

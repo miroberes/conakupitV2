@@ -1,6 +1,6 @@
-import React from 'react';
-import styled from 'styled-components';
-import Button from '../ui/Button';
+import React from "react";
+import styled from "styled-components";
+import Button from "../ui/Button";
 
 const ListEditorFormTextarea = styled.textarea`
   width: 100%;

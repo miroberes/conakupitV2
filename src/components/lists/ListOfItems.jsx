@@ -1,10 +1,10 @@
-import React from 'react';
-import styled from 'styled-components';
-import Spinner from '../ui/Spinner';
-import ListRow from './ListRow';
-import InitialEmptyList from './InitialEmptyList';
-import DeleteModal from '../modals/DeleteModal';
-import Button from '../ui/Button';
+import React from "react";
+import styled from "styled-components";
+import Spinner from "../ui/Spinner";
+import ListRow from "./ListRow";
+import InitialEmptyList from "./InitialEmptyList";
+import DeleteModal from "../modals/DeleteModal";
+import Button from "../ui/Button";
 
 const StyledListOfItems = styled.div`
   margin: 0 auto;
@@ -77,7 +77,9 @@ function ListOfItems({
 
     return (
       <EmptyMessage>
-        {`Zoznam `}<strong>{currentListName}</strong>{` je prázdny `}
+        {`Zoznam `}
+        <strong>{currentListName}</strong>
+        {` je prázdny `}
         {createListItemButton}
         <InitialEmptyList />
       </EmptyMessage>

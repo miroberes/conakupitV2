@@ -1,7 +1,7 @@
-import React from 'react';
-import styled from 'styled-components';
-import NavigationItems from '../navigation/NavigationItems';
-import SideMenuToggle from '../navigation/SideMenuToggle';
+import React from "react";
+import styled from "styled-components";
+import NavigationItems from "../navigation/NavigationItems";
+import SideMenuToggle from "../navigation/SideMenuToggle";
 const StyledHeader = styled.header`
   margin: 0 auto;
   padding: 0 16px;

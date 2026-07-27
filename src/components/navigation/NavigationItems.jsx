@@ -1,10 +1,10 @@
-import React from 'react';
-import styled from 'styled-components';
-import logo from '../../assets/logo.png';
-import loginIcon from '../../assets/loginIcon.png';
-import NavigationItem from './NavigationItem';
-import UserMenu from './UserMenu';
-import { useAuth } from '../../contexts/AuthContext';
+import React from "react";
+import styled from "styled-components";
+import logo from "../../assets/logo.png";
+import loginIcon from "../../assets/loginIcon.png";
+import NavigationItem from "./NavigationItem";
+import UserMenu from "./UserMenu";
+import { useAuth } from "../../contexts/AuthContext";
 
 const NavigationItemsUl = styled.ul`
   margin: 0;

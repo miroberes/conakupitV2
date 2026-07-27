@@ -1,13 +1,13 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
-} from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+} from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
+import { auth, db } from "../firebase";
 
 const AuthContext = createContext(null);
 
@@ -18,21 +18,29 @@ export function AuthProvider({ children }) {
   const [passwordResetSent, setPasswordResetSent] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, firebaseUser => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setLoading(false);
     });
     return unsubscribe;
   }, []);
 
-  const saveUserProfile = async firebaseUser => {
-    await setDoc(doc(db, 'users', firebaseUser.uid), { email: firebaseUser.email }, { merge: true });
+  const saveUserProfile = async (firebaseUser) => {
+    await setDoc(
+      doc(db, "users", firebaseUser.uid),
+      { email: firebaseUser.email },
+      { merge: true },
+    );
   };
 
   const login = async (email, password) => {
     setAuthError(null);
     try {
-      const credential = await signInWithEmailAndPassword(auth, email, password);
+      const credential = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password,
+      );
       await saveUserProfile(credential.user);
     } catch (err) {
       setAuthError(err.message);
@@ -42,7 +50,11 @@ export function AuthProvider({ children }) {
   const signup = async (email, password) => {
     setAuthError(null);
     try {
-      const credential = await createUserWithEmailAndPassword(auth, email, password);
+      const credential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password,
+      );
       await saveUserProfile(credential.user);
     } catch (err) {
       setAuthError(err.message);
@@ -53,7 +65,7 @@ export function AuthProvider({ children }) {
     await signOut(auth);
   };
 
-  const resetPassword = async email => {
+  const resetPassword = async (email) => {
     setAuthError(null);
     setPasswordResetSent(false);
     try {
@@ -84,7 +96,7 @@ export function AuthProvider({ children }) {
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
+    throw new Error("useAuth must be used within AuthProvider");
   }
   return context;
 }

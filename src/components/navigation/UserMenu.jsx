@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { NavLink } from 'react-router-dom';
-import styled from 'styled-components';
-import avatarIcon from '../../assets/avatarIcon.svg';
-import logoutIcon from '../../assets/logoutIcon.png';
+import React, { useState, useEffect, useRef } from "react";
+import { NavLink } from "react-router-dom";
+import styled from "styled-components";
+import avatarIcon from "../../assets/avatarIcon.svg";
+import logoutIcon from "../../assets/logoutIcon.png";
 
 const UserMenuLi = styled.li`
   position: relative;
@@ -26,7 +26,7 @@ const UserMenuLi = styled.li`
   figcaption {
     align-self: center;
     justify-self: center;
-    color: ${props => props.theme.mainGray};
+    color: ${(props) => props.theme.mainGray};
   }
 `;
 
@@ -35,7 +35,7 @@ const Dropdown = styled.div`
   right: 0;
   top: 100%;
   background: white;
-  border: 1px solid ${props => props.theme.thinGray};
+  border: 1px solid ${(props) => props.theme.thinGray};
   white-space: nowrap;
   z-index: 100;
 
@@ -45,10 +45,10 @@ const Dropdown = styled.div`
     gap: 8px;
     padding: 8px 12px;
     text-decoration: none;
-    color: ${props => props.theme.mainGray};
+    color: ${(props) => props.theme.mainGray};
 
     &:hover {
-      color: ${props => props.theme.mainDark};
+      color: ${(props) => props.theme.mainDark};
     }
 
     img {
@@ -61,25 +61,31 @@ const Dropdown = styled.div`
 function UserMenu({ user, close }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const nickname = user.email.split('@')[0];
+  const nickname = user.email.split("@")[0];
 
   useEffect(() => {
-    const handleClickOutside = e => {
+    const handleClickOutside = (e) => {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   return (
     <UserMenuLi ref={ref}>
-      <figure onClick={() => setOpen(prev => !prev)}>
+      <figure onClick={() => setOpen((prev) => !prev)}>
         <img className="avatar" src={avatarIcon} alt={nickname} />
         <figcaption>{nickname}</figcaption>
       </figure>
       {open && (
         <Dropdown>
-          <NavLink to="/logout" onClick={() => { setOpen(false); close && close(); }}>
+          <NavLink
+            to="/logout"
+            onClick={() => {
+              setOpen(false);
+              close && close();
+            }}
+          >
             <img src={logoutIcon} alt="Odhlásiť" />
             Odhlásiť
           </NavLink>

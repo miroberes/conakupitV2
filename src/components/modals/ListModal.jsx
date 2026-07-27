@@ -1,12 +1,12 @@
-import React from 'react';
-import styled from 'styled-components';
-import Input from '../ui/Input';
-import Button from '../ui/Button';
+import React from "react";
+import styled from "styled-components";
+import Input from "../ui/Input";
+import Button from "../ui/Button";
 
 const StyledListModal = styled.div`
   font-weight: bold;
   font-size: larger;
-  color: ${props => props.theme.mainBlack};
+  color: ${(props) => props.theme.mainBlack};
   margin: 10px auto;
   padding: 15px;
   text-align: center;
@@ -29,9 +29,11 @@ function ListModal({
   if (!isListModalVisible) return null;
 
   const submitCaption =
-    listModalAction === 'updateList' ? 'Zmeniť názov zoznamu' : 'Pridať zoznam';
+    listModalAction === "updateList" ? "Zmeniť názov zoznamu" : "Pridať zoznam";
   const title =
-    listModalAction === 'updateList' ? 'Zmeňte názov zoznamu' : 'Vytvorte nový zoznam';
+    listModalAction === "updateList"
+      ? "Zmeňte názov zoznamu"
+      : "Vytvorte nový zoznam";
 
   return (
     <StyledListModal>

@@ -1,24 +1,24 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
-import styled from 'styled-components';
+import React from "react";
+import { NavLink } from "react-router-dom";
+import styled from "styled-components";
 
 const NavigationItemLi = styled.li`
   a {
     text-decoration: none;
     box-sizing: border-box;
-    color: ${props => props.theme.mainGray};
+    color: ${(props) => props.theme.mainGray};
     display: block;
     padding-top: 10px;
   }
 
   a:hover {
-    color: ${props => props.theme.hoverGray};
+    color: ${(props) => props.theme.hoverGray};
     font-weight: bold;
   }
 
   a:active,
   a.active {
-    color: ${props => props.theme.mainGray};
+    color: ${(props) => props.theme.mainGray};
     font-weight: bold;
   }
 

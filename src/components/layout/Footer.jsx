@@ -1,10 +1,10 @@
-import React from 'react';
-import styled from 'styled-components';
+import React from "react";
+import styled from "styled-components";
 
 const Version = styled.div`
   font-style: italic;
   font-size: xx-small;
-  background: ${props => props.theme.lightGray};
+  background: ${(props) => props.theme.lightGray};
 `;
 
 const StyledFooter = styled.footer`
@@ -15,7 +15,7 @@ const StyledFooter = styled.footer`
 function Footer() {
   return (
     <StyledFooter>
-      <Version>{`ver. ${import.meta.env.VITE_APP_VERSION || ''}`}</Version>
+      <Version>{`ver. ${import.meta.env.VITE_APP_VERSION || ""}`}</Version>
     </StyledFooter>
   );
 }

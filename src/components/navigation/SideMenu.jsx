@@ -1,7 +1,7 @@
-import React from 'react';
-import styled from 'styled-components';
-import NavigationItems from './NavigationItems';
-import Backdrop from '../ui/Backdrop';
+import React from "react";
+import styled from "styled-components";
+import NavigationItems from "./NavigationItems";
+import Backdrop from "../ui/Backdrop";
 
 const StyledSideMenu = styled.div`
   position: fixed;
@@ -11,7 +11,7 @@ const StyledSideMenu = styled.div`
   left: 0;
   top: 0;
   z-index: 200;
-  background-color: ${props => props.theme.mainWhite};
+  background-color: ${(props) => props.theme.mainWhite};
   padding: 32px 16px;
   box-sizing: border-box;
   transition: transform 0.3s ease-out;

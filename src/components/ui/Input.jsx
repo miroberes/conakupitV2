@@ -1,5 +1,5 @@
-import React from 'react';
-import styled from 'styled-components';
+import React from "react";
+import styled from "styled-components";
 
 const InputWrapper = styled.div`
   width: 100%;
@@ -9,8 +9,8 @@ const InputWrapper = styled.div`
 
 const InputElement = styled.input`
   outline: none;
-  border: 1px solid ${props => props.theme.lightGray};
-  background-color: ${props => props.theme.mainWhite};
+  border: 1px solid ${(props) => props.theme.lightGray};
+  background-color: ${(props) => props.theme.mainWhite};
   font: inherit;
   padding: 6px 10px;
   width: 60%;

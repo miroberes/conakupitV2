@@ -1,29 +1,29 @@
-import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
-import styled from 'styled-components';
-import { useLists } from '../contexts/ListsContext';
-import { useAuth } from '../contexts/AuthContext';
-import ListOfLists from '../components/lists/ListOfLists';
-import ListOfItems from '../components/lists/ListOfItems';
-import ListModal from '../components/modals/ListModal';
-import ListEditorModal from '../components/modals/ListEditorModal';
-import ListEditorForm from '../components/ListEditorForm/ListEditorForm';
-import ShareListModal from '../components/modals/ShareListModal';
+import React, { useState } from "react";
+import { NavLink } from "react-router-dom";
+import styled from "styled-components";
+import { useLists } from "../contexts/ListsContext";
+import { useAuth } from "../contexts/AuthContext";
+import ListOfLists from "../components/lists/ListOfLists";
+import ListOfItems from "../components/lists/ListOfItems";
+import ListModal from "../components/modals/ListModal";
+import ListEditorModal from "../components/modals/ListEditorModal";
+import ListEditorForm from "../components/ListEditorForm/ListEditorForm";
+import ShareListModal from "../components/modals/ShareListModal";
 
 const ErrorText = styled.p`
   font-weight: bold;
-  color: ${props => props.theme.error};
+  color: ${(props) => props.theme.error};
 `;
 
 const LoginMessage = styled.div`
   a {
     text-decoration: none;
     box-sizing: border-box;
-    color: ${props => props.theme.mainGray};
+    color: ${(props) => props.theme.mainGray};
   }
   a:hover,
   a.active {
-    color: ${props => props.theme.mainDark};
+    color: ${(props) => props.theme.mainDark};
   }
 `;
 
@@ -50,12 +50,12 @@ function ListEditorPage() {
   } = useLists();
 
   // UI-only state
-  const [listItemText, setListItemText] = useState('');
+  const [listItemText, setListItemText] = useState("");
   const [isCreatingListItem, setIsCreatingListItem] = useState(false);
   const [editingItem, setEditingItem] = useState(null); // { id, listItemText, listItemDone }
   const [deletingItemId, setDeletingItemId] = useState(null);
 
-  const [newListName, setNewListName] = useState('');
+  const [newListName, setNewListName] = useState("");
   const [listModalMode, setListModalMode] = useState(null); // null | 'createList' | 'updateList'
   const [editingListId, setEditingListId] = useState(null);
   const [deletingListId, setDeletingListId] = useState(null);
@@ -76,38 +76,40 @@ function ListEditorPage() {
 
   // ---- Item handlers ----
 
-  const listItemFormSubmitHandler = async event => {
+  const listItemFormSubmitHandler = async (event) => {
     event.preventDefault();
     setLocalError(null);
 
     if (editingItem) {
       if (!editingItem.listItemText.trim()) {
-        setLocalError('Položka zoznamu neobsahuje žiadny text');
+        setLocalError("Položka zoznamu neobsahuje žiadny text");
         return;
       }
-      await updateItem(editingItem.id, { listItemText: editingItem.listItemText });
+      await updateItem(editingItem.id, {
+        listItemText: editingItem.listItemText,
+      });
       setEditingItem(null);
       setIsCreatingListItem(false);
     } else {
       if (!listItemText.trim()) {
-        setLocalError('Položka zoznamu neobsahuje žiadny text');
+        setLocalError("Položka zoznamu neobsahuje žiadny text");
         return;
       }
       await createItem(listItemText);
-      setListItemText('');
+      setListItemText("");
       setIsCreatingListItem(false);
     }
   };
 
-  const cancelListItemEditingHandler = event => {
+  const cancelListItemEditingHandler = (event) => {
     event.preventDefault();
     setIsCreatingListItem(false);
-    setListItemText('');
+    setListItemText("");
     setEditingItem(null);
     setLocalError(null);
   };
 
-  const listItemClickHandler = id => {
+  const listItemClickHandler = (id) => {
     setEditingItem({ ...items[id], id });
     setIsCreatingListItem(true);
     setListModalMode(null);
@@ -115,7 +117,7 @@ function ListEditorPage() {
     setDeletingListId(null);
   };
 
-  const listItemMarkDoneClickHandler = async id => {
+  const listItemMarkDoneClickHandler = async (id) => {
     const item = items[id];
     await updateItem(id, { listItemDone: !item.listItemDone });
     setListModalMode(null);
@@ -124,7 +126,7 @@ function ListEditorPage() {
     setLocalError(null);
   };
 
-  const listItemDeleteClickHandler = id => {
+  const listItemDeleteClickHandler = (id) => {
     setDeletingItemId(id);
     setIsCreatingListItem(false);
     setListModalMode(null);
@@ -147,7 +149,7 @@ function ListEditorPage() {
     } else {
       selectList(listId, listName);
     }
-    setNewListName('');
+    setNewListName("");
     setLocalError(null);
     setIsCreatingListItem(false);
     setEditingItem(null);
@@ -156,8 +158,8 @@ function ListEditorPage() {
 
   const listCreateClickHandler = () => {
     setEditingListId(null);
-    setNewListName('');
-    setListModalMode('createList');
+    setNewListName("");
+    setListModalMode("createList");
     setDeletingListId(null);
     setDeletingItemId(null);
     setIsCreatingListItem(false);
@@ -165,24 +167,24 @@ function ListEditorPage() {
 
   const listCreateSubmitHandler = async () => {
     if (!newListName.trim()) {
-      setLocalError('Zoznam musí mať názov');
+      setLocalError("Zoznam musí mať názov");
       return;
     }
-    if (lists && Object.values(lists).some(l => l.listName === newListName)) {
+    if (lists && Object.values(lists).some((l) => l.listName === newListName)) {
       setLocalError(`Zoznam s názvom ${newListName} už existuje`);
       return;
     }
     await createList(newListName);
-    setNewListName('');
+    setNewListName("");
     setListModalMode(null);
     setLocalError(null);
   };
 
-  const listUpdateClickHandler = id => {
+  const listUpdateClickHandler = (id) => {
     const listData = lists[id];
     setEditingListId(id);
     setNewListName(listData.listName);
-    setListModalMode('updateList');
+    setListModalMode("updateList");
     setDeletingListId(null);
     setIsCreatingListItem(false);
     setDeletingItemId(null);
@@ -190,31 +192,31 @@ function ListEditorPage() {
 
   const listUpdateSubmitHandler = async () => {
     if (!newListName.trim()) {
-      setLocalError('Zoznam musí mať názov');
+      setLocalError("Zoznam musí mať názov");
       return;
     }
-    if (lists && Object.values(lists).some(l => l.listName === newListName)) {
+    if (lists && Object.values(lists).some((l) => l.listName === newListName)) {
       setLocalError(`Zoznam s názvom ${newListName} už existuje`);
       return;
     }
     await updateList(editingListId, newListName);
     setEditingListId(null);
-    setNewListName('');
+    setNewListName("");
     setListModalMode(null);
     setLocalError(null);
   };
 
   const listModalCancelHandler = () => {
-    setNewListName('');
+    setNewListName("");
     setEditingListId(null);
     setListModalMode(null);
     setLocalError(null);
     clearListsError();
   };
 
-  const listDeleteClickHandler = list => {
+  const listDeleteClickHandler = (list) => {
     setDeletingListId(list[0]);
-    setNewListName('');
+    setNewListName("");
     setLocalError(null);
     setIsCreatingListItem(false);
     setEditingItem(null);
@@ -230,7 +232,7 @@ function ListEditorPage() {
 
   const listDeleteCanceledHandler = () => setDeletingListId(null);
 
-  const listShareClickHandler = id => setSharingListId(id);
+  const listShareClickHandler = (id) => setSharingListId(id);
 
   const handleShare = async (listId, email) => {
     try {
@@ -248,7 +250,7 @@ function ListEditorPage() {
 
   const error = listsError || localError;
   const isUpdating = !!editingItem;
-  const submitButtonCaption = isUpdating ? 'Upraviť' : 'Pridať';
+  const submitButtonCaption = isUpdating ? "Upraviť" : "Pridať";
   const isListModalVisible = !!listModalMode;
 
   return (
@@ -259,10 +261,10 @@ function ListEditorPage() {
         isListModalVisible={isListModalVisible}
         listModalAction={listModalMode}
         onListModalCancel={listModalCancelHandler}
-        listModalInputChangeHandler={e => setNewListName(e.target.value)}
+        listModalInputChangeHandler={(e) => setNewListName(e.target.value)}
         listNameModalInputValue={newListName}
         onListSubmit={
-          listModalMode === 'createList'
+          listModalMode === "createList"
             ? listCreateSubmitHandler
             : listUpdateSubmitHandler
         }
@@ -290,9 +292,12 @@ function ListEditorPage() {
                   updating={isUpdating}
                   listItemUpdating={editingItem}
                   listItemText={listItemText}
-                  onChange={e => {
+                  onChange={(e) => {
                     if (isUpdating) {
-                      setEditingItem(prev => ({ ...prev, listItemText: e.target.value }));
+                      setEditingItem((prev) => ({
+                        ...prev,
+                        listItemText: e.target.value,
+                      }));
                     } else {
                       setListItemText(e.target.value);
                     }
@@ -319,7 +324,9 @@ function ListEditorPage() {
                 setDeletingListId(null);
                 setDeletingItemId(null);
               }}
-              isCreateListItemButtonHidden={isCreatingListItem || isUpdating || !!deletingItemId}
+              isCreateListItemButtonHidden={
+                isCreatingListItem || isUpdating || !!deletingItemId
+              }
               isListModalVisible={isListModalVisible}
             />
           </>

@@ -1,11 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import styled, { ThemeProvider, createGlobalStyle } from 'styled-components';
-import theme from '../../theme';
-import { useAuth } from '../../contexts/AuthContext';
-import { autoemail, autologin, autopass } from '../../configuration/configuration';
-import Header from './Header';
-import Footer from './Footer';
-import SideMenu from '../navigation/SideMenu';
+import React, { useEffect, useState } from "react";
+import styled, { ThemeProvider, createGlobalStyle } from "styled-components";
+import theme from "../../theme";
+import { useAuth } from "../../contexts/AuthContext";
+import {
+  autoemail,
+  autologin,
+  autopass,
+} from "../../configuration/configuration";
+import Header from "./Header";
+import Footer from "./Footer";
+import SideMenu from "../navigation/SideMenu";
 
 const GlobalStyle = createGlobalStyle`
   *, *::before, *::after {
@@ -24,13 +28,13 @@ const GlobalStyle = createGlobalStyle`
 const Page = styled.div`
   background: #eef0f5;
   min-height: 100vh;
-  color: ${props => props.theme.mainBlack};
+  color: ${(props) => props.theme.mainBlack};
 `;
 
 const Inner = styled.div`
-  max-width: ${props => props.theme.maxWidth};
+  max-width: ${(props) => props.theme.maxWidth};
   margin: 0 auto;
-  background: ${props => props.theme.mainWhite};
+  background: ${(props) => props.theme.mainWhite};
   min-height: 100vh;
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.12);
   white-space: pre-line;
@@ -57,7 +61,7 @@ function Layout({ children }) {
         <Inner>
           <Header
             isAuthenticated={!!user}
-            toggleSideMenu={() => setIsSideMenuShown(prev => !prev)}
+            toggleSideMenu={() => setIsSideMenuShown((prev) => !prev)}
           />
           {isSideMenuShown && (
             <SideMenu

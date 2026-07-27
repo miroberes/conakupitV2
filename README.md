@@ -13,6 +13,7 @@ Slovak shopping list PWA — "Čo nakúpiť" ("What to buy").
 ## Setup
 
 1. Copy `.env.example` to `.env` and fill in your Firebase config values:
+
    ```
    VITE_FIREBASE_API_KEY=...
    VITE_FIREBASE_AUTH_DOMAIN=...
@@ -24,11 +25,13 @@ Slovak shopping list PWA — "Čo nakúpiť" ("What to buy").
    ```
 
 2. Install dependencies:
+
    ```bash
    npm install
    ```
 
 3. Deploy database security rules (required before first use):
+
    ```bash
    firebase deploy --only database
    ```
@@ -40,18 +43,19 @@ Slovak shopping list PWA — "Čo nakúpiť" ("What to buy").
 
 ## Scripts
 
-| Command | Description |
-|---|---|
-| `npm run dev` | Start development server |
-| `npm run build` | Build for production (output: `dist/`) |
-| `npm run preview` | Preview production build locally |
-| `npm run lint` | Run ESLint |
+| Command           | Description                            |
+| ----------------- | -------------------------------------- |
+| `npm run dev`     | Start development server               |
+| `npm run build`   | Build for production (output: `dist/`) |
+| `npm run preview` | Preview production build locally       |
+| `npm run lint`    | Run ESLint                             |
 
 ## Deployment
 
 Push to `main` — GitHub Actions runs lint + build + deploys to Firebase Hosting automatically.
 
 Manual deploy:
+
 ```bash
 npm run build
 firebase deploy --only hosting

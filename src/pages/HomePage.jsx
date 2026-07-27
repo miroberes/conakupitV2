@@ -1,33 +1,33 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
-import styled from 'styled-components';
-import { useAuth } from '../contexts/AuthContext';
+import React from "react";
+import { NavLink } from "react-router-dom";
+import styled from "styled-components";
+import { useAuth } from "../contexts/AuthContext";
 
 const HomeTitle = styled(NavLink)`
   font-weight: bold;
   font-size: larger;
   text-decoration: none;
-  color: ${props => props.theme.mainGray};
+  color: ${(props) => props.theme.mainGray};
   &:hover {
-    color: ${props => props.theme.mainDark};
+    color: ${(props) => props.theme.mainDark};
   }
 `;
 
 const HomeSubtitle = styled(NavLink)`
   font-size: larger;
   text-decoration: none;
-  color: ${props => props.theme.mainGray};
+  color: ${(props) => props.theme.mainGray};
   &:hover {
-    color: ${props => props.theme.mainDark};
+    color: ${(props) => props.theme.mainDark};
   }
 `;
 
 const LoginLink = styled(NavLink)`
   font-size: larger;
   text-decoration: none;
-  color: ${props => props.theme.mainGray};
+  color: ${(props) => props.theme.mainGray};
   &:hover {
-    color: ${props => props.theme.mainDark};
+    color: ${(props) => props.theme.mainDark};
   }
 `;
 
@@ -35,9 +35,9 @@ const LoginSubtitle = styled(NavLink)`
   font-weight: bold;
   font-size: larger;
   text-decoration: none;
-  color: ${props => props.theme.mainGray};
+  color: ${(props) => props.theme.mainGray};
   &:hover {
-    color: ${props => props.theme.mainDark};
+    color: ${(props) => props.theme.mainDark};
   }
 `;
 

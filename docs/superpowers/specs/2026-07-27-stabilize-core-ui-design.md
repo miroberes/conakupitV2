@@ -15,13 +15,15 @@ Additionally, no test infrastructure exists in the project at all (no runner, no
 ## Scope
 
 In scope:
+
 - A React error boundary wrapping the whole app.
 - A real, theme-sourced restyle of `Button.jsx`.
 - Fixing the delete-list button's ownership gating, plus adding error handling to `listDeleteConfirmedHandler` and `handleRemoveShare`.
-- A drive-by fix: `ShareListModal`'s `ownerId` prop, currently hardcoded to `user.uid` (the *current* user) in `ListEditorPage.jsx`, should be the list's actual `ownerId` (`lists?.[sharingListId]?.ownerId`). It's only correct today because the share button is itself gated to owners; this makes it correct by construction instead of by coincidence.
+- A drive-by fix: `ShareListModal`'s `ownerId` prop, currently hardcoded to `user.uid` (the _current_ user) in `ListEditorPage.jsx`, should be the list's actual `ownerId` (`lists?.[sharingListId]?.ownerId`). It's only correct today because the share button is itself gated to owners; this makes it correct by construction instead of by coincidence.
 - Setting up Vitest + React Testing Library, and writing tests for exactly the three fixes above.
 
 Out of scope (explicitly deferred, not part of this pass):
+
 - New user-facing features (item quantities/units, categories, etc.).
 - Broader test coverage of existing untested logic (`AuthContext`, `ListsContext` CRUD).
 - Any error-tracking/logging service integration (e.g. Sentry) — errors are only `console.error`'d.
