@@ -18,6 +18,29 @@ const ButtonRow = styled.div`
   margin-top: 8px;
 `;
 
+const SuggestionList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+`;
+
+const SuggestionChip = styled.button`
+  background: ${(props) => props.theme.lightGray};
+  border: none;
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font: inherit;
+  color: ${(props) => props.theme.mainDark};
+`;
+
+export function filterCatalogItems(catalogItems, inputValue) {
+  const trimmed = inputValue.trim().toLowerCase();
+  if (!trimmed) return [];
+  return catalogItems.filter((item) => item.text.toLowerCase().includes(trimmed));
+}
+
 function ListEditorForm({
   listItemText,
   listItemUpdating,
@@ -26,13 +49,28 @@ function ListEditorForm({
   onChange,
   submitButtonCaption,
   onCancel,
+  catalogItems = [],
+  onPickCatalogItem,
 }) {
+  const currentValue = updating ? listItemUpdating.listItemText : listItemText;
+  const suggestions = updating ? [] : filterCatalogItems(catalogItems, currentValue);
+
   return (
     <form onSubmit={onSubmit}>
-      <ListEditorFormTextarea
-        value={updating ? listItemUpdating.listItemText : listItemText}
-        onChange={onChange}
-      />
+      <ListEditorFormTextarea value={currentValue} onChange={onChange} />
+      {suggestions.length > 0 && (
+        <SuggestionList>
+          {suggestions.map((item) => (
+            <SuggestionChip
+              key={item.id}
+              type="button"
+              onClick={() => onPickCatalogItem(item.text)}
+            >
+              {item.text}
+            </SuggestionChip>
+          ))}
+        </SuggestionList>
+      )}
       <ButtonRow>
         <Button visible>{submitButtonCaption}</Button>
         <Button visible clicked={onCancel}>
