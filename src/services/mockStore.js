@@ -268,13 +268,11 @@ export function subscribeToItems(listId, onNext) {
 }
 
 export function createItem(listId, text) {
-  itemsByListId
-    .get(listId)
-    .set(nextId(), {
-      listItemText: text,
-      listItemDone: false,
-      createdAt: nextCreatedAt(),
-    });
+  itemsByListId.get(listId).set(nextId(), {
+    listItemText: text,
+    listItemDone: false,
+    createdAt: nextCreatedAt(),
+  });
   getItemsTopic(listId).publish();
 }
 
