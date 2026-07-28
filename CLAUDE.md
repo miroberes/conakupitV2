@@ -6,6 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 npm run dev        # start dev server
+npm run dev:mock   # start dev server against an in-memory mock (no .env / Firebase project needed)
 npm run build      # production build → dist/
 npm run lint       # ESLint (airbnb + prettier)
 npm run lint:fix   # auto-fix lint issues
@@ -78,4 +79,8 @@ All styles use `styled-components`. Design tokens (colors, max-width, box-shadow
 
 ### Dev flags
 
-`src/configuration/configuration.js` exports `mockMode`, `autologin`, `timestamping` — all `false` by default. `autologin` / `autoemail` / `autopass` can be set locally to skip the login screen during development.
+`src/configuration/configuration.js` exports `autologin`, `autoemail`, `autopass` — `autologin` is `false` by default. These can be set locally to skip the login screen during development.
+
+### Mock mode
+
+`npm run dev:mock` runs the app against an in-memory fake (see `src/services/mockStore.js`) — no `.env` needed. Seeded accounts: `alice@example.com` / `Alice1234` and `bob@example.com` / `Bob12345`.

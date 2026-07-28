@@ -1,13 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signOut,
-} from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
-import { auth, db } from "../firebase";
+  login as authLogin,
+  logout as authLogout,
+  resetPassword as authResetPassword,
+  signup as authSignup,
+  subscribeToAuthState,
+  upsertUserProfile,
+} from "../services/auth";
 
 const AuthContext = createContext(null);
 
@@ -18,30 +17,18 @@ export function AuthProvider({ children }) {
   const [passwordResetSent, setPasswordResetSent] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
+    const unsubscribe = subscribeToAuthState((currentUser) => {
+      setUser(currentUser);
       setLoading(false);
     });
     return unsubscribe;
   }, []);
 
-  const saveUserProfile = async (firebaseUser) => {
-    await setDoc(
-      doc(db, "users", firebaseUser.uid),
-      { email: firebaseUser.email },
-      { merge: true },
-    );
-  };
-
   const login = async (email, password) => {
     setAuthError(null);
     try {
-      const credential = await signInWithEmailAndPassword(
-        auth,
-        email,
-        password,
-      );
-      await saveUserProfile(credential.user);
+      const loggedInUser = await authLogin(email, password);
+      await upsertUserProfile(loggedInUser.uid, loggedInUser.email);
     } catch (err) {
       setAuthError(err.message);
     }
@@ -50,26 +37,22 @@ export function AuthProvider({ children }) {
   const signup = async (email, password) => {
     setAuthError(null);
     try {
-      const credential = await createUserWithEmailAndPassword(
-        auth,
-        email,
-        password,
-      );
-      await saveUserProfile(credential.user);
+      const signedUpUser = await authSignup(email, password);
+      await upsertUserProfile(signedUpUser.uid, signedUpUser.email);
     } catch (err) {
       setAuthError(err.message);
     }
   };
 
   const logout = async () => {
-    await signOut(auth);
+    await authLogout();
   };
 
   const resetPassword = async (email) => {
     setAuthError(null);
     setPasswordResetSent(false);
     try {
-      await sendPasswordResetEmail(auth, email);
+      await authResetPassword(email);
       setPasswordResetSent(true);
     } catch (err) {
       setAuthError(err.message);

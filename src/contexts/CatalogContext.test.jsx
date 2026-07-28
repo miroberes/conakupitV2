@@ -2,40 +2,33 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { addDoc, onSnapshot } from "firebase/firestore";
+import { saveToCatalog, subscribeToCatalog } from "../services/catalog";
 import { CatalogProvider, useCatalog } from "./CatalogContext";
 
-vi.mock("../firebase", () => ({ db: {} }));
 vi.mock("./AuthContext", () => ({
   useAuth: () => ({ user: { uid: "test-uid" } }),
 }));
-vi.mock("firebase/firestore", () => ({
-  collection: vi.fn(() => "catalogItems-ref"),
-  onSnapshot: vi.fn(),
-  addDoc: vi.fn(),
-  serverTimestamp: vi.fn(() => "mock-timestamp"),
+vi.mock("../services/catalog", () => ({
+  subscribeToCatalog: vi.fn(),
+  saveToCatalog: vi.fn(),
 }));
 
 let latestOnNext;
 
 beforeEach(() => {
   latestOnNext = null;
-  onSnapshot.mockReset();
-  onSnapshot.mockImplementation((ref, onNext) => {
+  subscribeToCatalog.mockReset();
+  subscribeToCatalog.mockImplementation((onNext) => {
     latestOnNext = onNext;
     return () => {};
   });
-  addDoc.mockReset();
+  saveToCatalog.mockReset();
 });
 
-function emitSnapshot(docs) {
+function emitCatalog(items) {
   act(() => {
-    latestOnNext({ docs });
+    latestOnNext(items);
   });
-}
-
-function makeDoc(id, data) {
-  return { id, data: () => data };
 }
 
 function IsInCatalogProbe({ text }) {
@@ -49,9 +42,9 @@ function renderIsInCatalog(text) {
       <IsInCatalogProbe text={text} />
     </CatalogProvider>,
   );
-  emitSnapshot([
-    makeDoc("1", { text: "Mlieko", category: "Mliečne" }),
-    makeDoc("2", { text: "Chlieb", category: "Pekáreň" }),
+  emitCatalog([
+    { id: "1", text: "Mlieko", category: "Mliečne" },
+    { id: "2", text: "Chlieb", category: "Pekáreň" },
   ]);
 }
 
@@ -78,14 +71,14 @@ describe("CatalogContext isInCatalog", () => {
 });
 
 function SaveProbe() {
-  const { saveToCatalog, catalogError } = useCatalog();
+  const { saveToCatalog: contextSaveToCatalog, catalogError } = useCatalog();
   const [result, setResult] = useState(null);
   return (
     <div>
       <button
         type="button"
         onClick={async () => {
-          const success = await saveToCatalog("Maslo", "Mliečne");
+          const success = await contextSaveToCatalog("Maslo", "Mliečne");
           setResult(success);
         }}
       >
@@ -99,7 +92,7 @@ function SaveProbe() {
 
 describe("CatalogContext saveToCatalog", () => {
   it("adds the item and returns true on success", async () => {
-    addDoc.mockResolvedValueOnce();
+    saveToCatalog.mockResolvedValueOnce();
     render(
       <CatalogProvider>
         <SaveProbe />
@@ -113,7 +106,7 @@ describe("CatalogContext saveToCatalog", () => {
   });
 
   it("returns false and surfaces the error message on failure", async () => {
-    addDoc.mockRejectedValueOnce(new Error("network down"));
+    saveToCatalog.mockRejectedValueOnce(new Error("network down"));
     render(
       <CatalogProvider>
         <SaveProbe />

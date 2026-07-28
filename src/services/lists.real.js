@@ -1,0 +1,150 @@
+import {
+  addDoc,
+  arrayRemove,
+  arrayUnion,
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  updateDoc,
+  where,
+  serverTimestamp,
+} from "firebase/firestore";
+import { getFirebaseDb } from "../firebase";
+
+export function subscribeToLists(uid, onNext, onError) {
+  const db = getFirebaseDb();
+  const listsQuery = query(
+    collection(db, "lists"),
+    where("members", "array-contains", uid),
+  );
+
+  return onSnapshot(
+    listsQuery,
+    async (snapshot) => {
+      const data = {};
+      const ownerIdsToFetch = new Set();
+      snapshot.forEach((d) => {
+        const listData = d.data();
+        data[d.id] = listData;
+        if (listData.ownerId !== uid && !listData.ownerEmail) {
+          ownerIdsToFetch.add(listData.ownerId);
+        }
+      });
+      if (ownerIdsToFetch.size > 0) {
+        await Promise.all(
+          [...ownerIdsToFetch].map(async (ownerId) => {
+            const userDoc = await getDoc(doc(db, "users", ownerId));
+            if (userDoc.exists()) {
+              Object.entries(data).forEach(([id, listData]) => {
+                if (listData.ownerId === ownerId) {
+                  data[id] = { ...listData, ownerEmail: userDoc.data().email };
+                }
+              });
+            }
+          }),
+        );
+      }
+      onNext(data);
+    },
+    onError,
+  );
+}
+
+export function subscribeToItems(listId, onNext, onError) {
+  const db = getFirebaseDb();
+  const itemsQuery = query(
+    collection(db, "lists", listId, "items"),
+    orderBy("createdAt"),
+  );
+
+  return onSnapshot(
+    itemsQuery,
+    (snapshot) => {
+      const data = {};
+      snapshot.forEach((d) => {
+        data[d.id] = d.data();
+      });
+      onNext(data);
+    },
+    onError,
+  );
+}
+
+export async function createList(uid, ownerEmail, name) {
+  const db = getFirebaseDb();
+  await addDoc(collection(db, "lists"), {
+    listName: name,
+    ownerId: uid,
+    ownerEmail,
+    members: [uid],
+    sharedWith: {},
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function updateList(listId, name) {
+  await updateDoc(doc(getFirebaseDb(), "lists", listId), { listName: name });
+}
+
+export async function hasItems(listId) {
+  const itemsSnap = await getDocs(
+    collection(getFirebaseDb(), "lists", listId, "items"),
+  );
+  return !itemsSnap.empty;
+}
+
+export async function deleteList(listId) {
+  await deleteDoc(doc(getFirebaseDb(), "lists", listId));
+}
+
+export async function createItem(listId, text) {
+  await addDoc(collection(getFirebaseDb(), "lists", listId, "items"), {
+    listItemText: text,
+    listItemDone: false,
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function updateItem(listId, itemId, fields) {
+  await updateDoc(
+    doc(getFirebaseDb(), "lists", listId, "items", itemId),
+    fields,
+  );
+}
+
+export async function deleteItem(listId, itemId) {
+  await deleteDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId));
+}
+
+export async function findUserByEmail(email) {
+  const usersQuery = query(
+    collection(getFirebaseDb(), "users"),
+    where("email", "==", email),
+    limit(1),
+  );
+  const snapshot = await getDocs(usersQuery);
+  if (snapshot.empty) return null;
+  const userDoc = snapshot.docs[0];
+  return { uid: userDoc.id, email: userDoc.data().email };
+}
+
+export async function shareList(listId, inviteeUid, inviteeEmail) {
+  await updateDoc(doc(getFirebaseDb(), "lists", listId), {
+    [`sharedWith.${inviteeUid}`]: inviteeEmail,
+    members: arrayUnion(inviteeUid),
+  });
+}
+
+export async function removeShare(listId, uid) {
+  await updateDoc(doc(getFirebaseDb(), "lists", listId), {
+    [`sharedWith.${uid}`]: deleteField(),
+    members: arrayRemove(uid),
+  });
+}
