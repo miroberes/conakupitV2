@@ -49,3 +49,49 @@ describe("ListOfLists delete-button ownership gating", () => {
     expect(screen.getByAltText("Zmazať zoznam")).toBeInTheDocument();
   });
 });
+
+function renderMultipleLists(lists) {
+  return render(
+    <ThemeProvider theme={theme}>
+      <ListOfLists
+        lists={lists}
+        currentListName={null}
+        clicked={() => {}}
+        loadingLists={false}
+        onDelete={() => {}}
+        isDeleteListModalVisible={false}
+        isListModalVisible={false}
+        onCreateList={() => {}}
+        onUpdateList={() => {}}
+        onShare={() => {}}
+        confirmDelete={() => {}}
+        cancelDelete={() => {}}
+        listContent={null}
+      />
+    </ThemeProvider>,
+  );
+}
+
+describe("ListOfLists ordering", () => {
+  it("sorts lists alphanumerically, case-insensitively, respecting Slovak accents", () => {
+    const lists = {
+      list1: { listName: "Nákup 10", ownerId: CURRENT_USER.uid },
+      list2: { listName: "nákup 2", ownerId: CURRENT_USER.uid },
+      list3: { listName: "Ulica", ownerId: CURRENT_USER.uid },
+      list4: { listName: "Auto", ownerId: CURRENT_USER.uid },
+      list5: { listName: "banán", ownerId: CURRENT_USER.uid },
+    };
+
+    const { container } = renderMultipleLists(lists);
+
+    const expectedOrder = ["Auto", "banán", "nákup 2", "Nákup 10", "Ulica"];
+    const positions = expectedOrder.map((name) =>
+      container.textContent.indexOf(name),
+    );
+
+    positions.forEach((pos, i) => {
+      expect(pos).toBeGreaterThanOrEqual(0);
+      if (i > 0) expect(pos).toBeGreaterThan(positions[i - 1]);
+    });
+  });
+});

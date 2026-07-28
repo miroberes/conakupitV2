@@ -72,6 +72,13 @@ function ListOfLists({
   if (loadingLists) return <Spinner />;
 
   if (lists && Object.keys(lists).length !== 0) {
+    const sortedEntries = Object.entries(lists).sort(([, a], [, b]) =>
+      a.listName.localeCompare(b.listName, "sk", {
+        numeric: true,
+        sensitivity: "accent",
+      }),
+    );
+
     return (
       <>
         <DeleteModal
@@ -89,7 +96,7 @@ function ListOfLists({
               altName="Vytvoriť nový zoznam"
             />
           </ListOfListsTitle>
-          {Object.entries(lists).map(([listId, listData]) => {
+          {sortedEntries.map(([listId, listData]) => {
             const isCurrentList = currentListName === listData.listName;
             const handleClick = () =>
               clicked([listId, listData], listId, listData.listName);
