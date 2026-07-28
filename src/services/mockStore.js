@@ -10,6 +10,7 @@ let listsTopic;
 let itemsTopics;
 let catalogTopic;
 let authTopic;
+let storeInitialized = false;
 
 function nextId() {
   idCounter += 1;
@@ -130,21 +131,29 @@ export function resetStore() {
   authTopic = createTopic();
 
   seed();
+  storeInitialized = true;
 }
 
-resetStore();
+function ensureStore() {
+  if (!storeInitialized) {
+    resetStore();
+  }
+}
 
 // ---- Auth ----
 
 export function getCurrentUser() {
+  ensureStore();
   return currentUser;
 }
 
 export function subscribeToAuthState(onChange) {
+  ensureStore();
   return authTopic.subscribe(() => onChange(currentUser));
 }
 
 export function loginWithCredentials(email, password) {
+  ensureStore();
   const entry = credentialsByEmail.get(email);
   if (!entry || entry.password !== password) {
     throw new Error("Nesprávny e-mail alebo heslo.");
@@ -155,6 +164,7 @@ export function loginWithCredentials(email, password) {
 }
 
 export function signupWithCredentials(email, password) {
+  ensureStore();
   if (credentialsByEmail.has(email)) {
     throw new Error("Tento e-mail je už zaregistrovaný.");
   }
@@ -167,19 +177,23 @@ export function signupWithCredentials(email, password) {
 }
 
 export function logoutCurrentUser() {
+  ensureStore();
   currentUser = null;
   authTopic.publish();
 }
 
 export function upsertUser(uid, email) {
+  ensureStore();
   usersById.set(uid, { email });
 }
 
 export function getUser(uid) {
+  ensureStore();
   return usersById.get(uid) ?? null;
 }
 
 export function findUserByEmail(email) {
+  ensureStore();
   const entry = credentialsByEmail.get(email);
   if (!entry) return null;
   return { uid: entry.uid, email };
@@ -188,6 +202,7 @@ export function findUserByEmail(email) {
 // ---- Lists ----
 
 export function subscribeToLists(uid, onNext) {
+  ensureStore();
   return listsTopic.subscribe(() => {
     const data = {};
     listsById.forEach((listData, id) => {
@@ -200,6 +215,7 @@ export function subscribeToLists(uid, onNext) {
 }
 
 export function createList(uid, ownerEmail, name) {
+  ensureStore();
   const id = nextId();
   listsById.set(id, {
     listName: name,
@@ -214,16 +230,19 @@ export function createList(uid, ownerEmail, name) {
 }
 
 export function updateListName(listId, name) {
+  ensureStore();
   listsById.set(listId, { ...listsById.get(listId), listName: name });
   listsTopic.publish();
 }
 
 export function hasItems(listId) {
+  ensureStore();
   const items = itemsByListId.get(listId);
   return !!items && items.size > 0;
 }
 
 export function deleteList(listId) {
+  ensureStore();
   listsById.delete(listId);
   itemsByListId.delete(listId);
   itemsTopics.delete(listId);
@@ -231,6 +250,7 @@ export function deleteList(listId) {
 }
 
 export function shareList(listId, inviteeUid, inviteeEmail) {
+  ensureStore();
   const list = listsById.get(listId);
   listsById.set(listId, {
     ...list,
@@ -241,6 +261,7 @@ export function shareList(listId, inviteeUid, inviteeEmail) {
 }
 
 export function removeShare(listId, uid) {
+  ensureStore();
   const list = listsById.get(listId);
   const sharedWith = { ...list.sharedWith };
   delete sharedWith[uid];
@@ -255,6 +276,7 @@ export function removeShare(listId, uid) {
 // ---- Items ----
 
 export function subscribeToItems(listId, onNext) {
+  ensureStore();
   return getItemsTopic(listId).subscribe(() => {
     const items = itemsByListId.get(listId) ?? new Map();
     const data = {};
@@ -268,6 +290,7 @@ export function subscribeToItems(listId, onNext) {
 }
 
 export function createItem(listId, text) {
+  ensureStore();
   itemsByListId.get(listId).set(nextId(), {
     listItemText: text,
     listItemDone: false,
@@ -277,12 +300,14 @@ export function createItem(listId, text) {
 }
 
 export function updateItem(listId, itemId, fields) {
+  ensureStore();
   const items = itemsByListId.get(listId);
   items.set(itemId, { ...items.get(itemId), ...fields });
   getItemsTopic(listId).publish();
 }
 
 export function deleteItem(listId, itemId) {
+  ensureStore();
   itemsByListId.get(listId).delete(itemId);
   getItemsTopic(listId).publish();
 }
@@ -290,12 +315,14 @@ export function deleteItem(listId, itemId) {
 // ---- Catalog ----
 
 export function subscribeToCatalog(onNext) {
+  ensureStore();
   return catalogTopic.subscribe(() => {
     onNext([...catalogItems.entries()].map(([id, item]) => ({ id, ...item })));
   });
 }
 
 export function saveToCatalog(text, category) {
+  ensureStore();
   catalogItems.set(nextId(), { text, category, createdAt: nextCreatedAt() });
   catalogTopic.publish();
 }
