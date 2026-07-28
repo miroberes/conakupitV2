@@ -49,4 +49,18 @@ describe("CatalogPickerModal", () => {
 
     expect(onPick).toHaveBeenCalledWith("Jogurt");
   });
+
+  it("renders no error text when errorMessage is not set", () => {
+    renderModal();
+    expect(screen.queryByText(/Chyba/)).not.toBeInTheDocument();
+  });
+
+  it("renders the errorMessage inline when set", () => {
+    renderModal(vi.fn(), {
+      errorMessage: "Táto položka sa už v zozname nachádza",
+    });
+    expect(
+      screen.getByText(/Táto položka sa už v zozname nachádza/),
+    ).toBeInTheDocument();
+  });
 });

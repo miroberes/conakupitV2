@@ -18,6 +18,14 @@ const ErrorText = styled.p`
   color: ${(props) => props.theme.error};
 `;
 
+export function isDuplicateListItem(items, text) {
+  if (!items) return false;
+  const normalized = text.trim().toLowerCase();
+  return Object.values(items).some(
+    (item) => item.listItemText.trim().toLowerCase() === normalized,
+  );
+}
+
 const LoginMessage = styled.div`
   a {
     text-decoration: none;
@@ -108,6 +116,10 @@ function ListEditorPage() {
         setLocalError("Položka zoznamu neobsahuje žiadny text");
         return;
       }
+      if (isDuplicateListItem(items, listItemText)) {
+        setLocalError("Táto položka sa už v zozname nachádza");
+        return;
+      }
       await createItem(listItemText);
       setListItemText("");
       setIsCreatingListItem(false);
@@ -128,6 +140,7 @@ function ListEditorPage() {
     setListModalMode(null);
     setDeletingItemId(null);
     setDeletingListId(null);
+    setLocalError(null);
   };
 
   const listItemMarkDoneClickHandler = async (id) => {
@@ -175,16 +188,27 @@ function ListEditorPage() {
     clearCatalogError();
   };
 
-  const handleOpenCatalogPicker = () => setIsCatalogPickerVisible(true);
+  const handleOpenCatalogPicker = () => {
+    setLocalError(null);
+    setIsCatalogPickerVisible(true);
+  };
 
   const handleCloseCatalogPicker = () => setIsCatalogPickerVisible(false);
 
   const handlePickCatalogItemFromPicker = async (text) => {
+    if (isDuplicateListItem(items, text)) {
+      setLocalError("Táto položka sa už v zozname nachádza");
+      return;
+    }
     await createItem(text);
     setIsCatalogPickerVisible(false);
   };
 
   const handlePickCatalogItemFromAutocomplete = async (text) => {
+    if (isDuplicateListItem(items, text)) {
+      setLocalError("Táto položka sa už v zozname nachádza");
+      return;
+    }
     await createItem(text);
     setListItemText("");
   };
@@ -371,6 +395,7 @@ function ListEditorPage() {
                   onCancel={cancelListItemEditingHandler}
                   catalogItems={catalogItems}
                   onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
+                  errorMessage={error}
                 />
               </ListEditorModal>
             )}
@@ -390,6 +415,7 @@ function ListEditorPage() {
                 setListModalMode(null);
                 setDeletingListId(null);
                 setDeletingItemId(null);
+                setLocalError(null);
               }}
               isCreateListItemButtonHidden={
                 isCreatingListItem || isUpdating || !!deletingItemId
@@ -418,6 +444,7 @@ function ListEditorPage() {
           catalogItems={catalogItems}
           onPick={handlePickCatalogItemFromPicker}
           onClose={handleCloseCatalogPicker}
+          errorMessage={error}
         />
       )}
     </div>
