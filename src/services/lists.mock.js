@@ -1,0 +1,49 @@
+import * as store from "./mockStore";
+
+export function subscribeToLists(uid, onNext) {
+  return store.subscribeToLists(uid, onNext);
+}
+
+export function subscribeToItems(listId, onNext) {
+  return store.subscribeToItems(listId, onNext);
+}
+
+export async function createList(uid, ownerEmail, name) {
+  store.createList(uid, ownerEmail, name);
+}
+
+export async function updateList(listId, name) {
+  store.updateListName(listId, name);
+}
+
+export async function hasItems(listId) {
+  return store.hasItems(listId);
+}
+
+export async function deleteList(listId) {
+  store.deleteList(listId);
+}
+
+export async function createItem(listId, text) {
+  store.createItem(listId, text);
+}
+
+export async function updateItem(listId, itemId, fields) {
+  store.updateItem(listId, itemId, fields);
+}
+
+export async function deleteItem(listId, itemId) {
+  store.deleteItem(listId, itemId);
+}
+
+export async function findUserByEmail(email) {
+  return store.findUserByEmail(email);
+}
+
+export async function shareList(listId, inviteeUid, inviteeEmail) {
+  store.shareList(listId, inviteeUid, inviteeEmail);
+}
+
+export async function removeShare(listId, uid) {
+  store.removeShare(listId, uid);
+}
