@@ -3,12 +3,15 @@ import { NavLink } from "react-router-dom";
 import styled from "styled-components";
 import { useLists } from "../contexts/ListsContext";
 import { useAuth } from "../contexts/AuthContext";
+import { useCatalog } from "../contexts/CatalogContext";
 import ListOfLists from "../components/lists/ListOfLists";
 import ListOfItems from "../components/lists/ListOfItems";
 import ListModal from "../components/modals/ListModal";
 import ListEditorModal from "../components/modals/ListEditorModal";
 import ListEditorForm from "../components/ListEditorForm/ListEditorForm";
 import ShareListModal from "../components/modals/ShareListModal";
+import SaveToCatalogModal from "../components/modals/SaveToCatalogModal";
+import CatalogPickerModal from "../components/modals/CatalogPickerModal";
 
 const ErrorText = styled.p`
   font-weight: bold;
@@ -48,6 +51,14 @@ function ListEditorPage() {
     removeShare,
     clearListsError,
   } = useLists();
+  const {
+    catalogItems,
+    categories,
+    isInCatalog,
+    saveToCatalog,
+    catalogError,
+    clearCatalogError,
+  } = useCatalog();
 
   // UI-only state
   const [listItemText, setListItemText] = useState("");
@@ -61,6 +72,8 @@ function ListEditorPage() {
   const [deletingListId, setDeletingListId] = useState(null);
   const [sharingListId, setSharingListId] = useState(null);
   const [localError, setLocalError] = useState(null);
+  const [savingCatalogItemText, setSavingCatalogItemText] = useState(null);
+  const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
 
   if (!user) {
     return (
@@ -119,11 +132,15 @@ function ListEditorPage() {
 
   const listItemMarkDoneClickHandler = async (id) => {
     const item = items[id];
-    await updateItem(id, { listItemDone: !item.listItemDone });
+    const markingDone = !item.listItemDone;
+    await updateItem(id, { listItemDone: markingDone });
     setListModalMode(null);
     setDeletingItemId(null);
     setIsCreatingListItem(false);
     setLocalError(null);
+    if (markingDone && !isInCatalog(item.listItemText)) {
+      setSavingCatalogItemText(item.listItemText);
+    }
   };
 
   const listItemDeleteClickHandler = (id) => {
@@ -135,11 +152,42 @@ function ListEditorPage() {
   };
 
   const listItemDeleteConfirmedHandler = async () => {
+    const deletedText = items[deletingItemId]?.listItemText;
     await deleteItem(deletingItemId);
     setDeletingItemId(null);
+    if (deletedText && !isInCatalog(deletedText)) {
+      setSavingCatalogItemText(deletedText);
+    }
   };
 
   const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
+
+  const handleSaveToCatalog = async (text, category) => {
+    const success = await saveToCatalog(text, category);
+    if (success) {
+      setSavingCatalogItemText(null);
+    }
+    return success;
+  };
+
+  const handleSkipCatalogSave = () => {
+    setSavingCatalogItemText(null);
+    clearCatalogError();
+  };
+
+  const handleOpenCatalogPicker = () => setIsCatalogPickerVisible(true);
+
+  const handleCloseCatalogPicker = () => setIsCatalogPickerVisible(false);
+
+  const handlePickCatalogItemFromPicker = async (text) => {
+    await createItem(text);
+    setIsCatalogPickerVisible(false);
+  };
+
+  const handlePickCatalogItemFromAutocomplete = async (text) => {
+    await createItem(text);
+    setListItemText("");
+  };
 
   // ---- List handlers ----
 
@@ -265,6 +313,15 @@ function ListEditorPage() {
     <div>
       {error && <ErrorText>Chyba: {error}</ErrorText>}
 
+      <SaveToCatalogModal
+        visible={!!savingCatalogItemText}
+        itemText={savingCatalogItemText}
+        categories={categories}
+        catalogError={catalogError}
+        onSave={handleSaveToCatalog}
+        onSkip={handleSkipCatalogSave}
+      />
+
       <ListModal
         isListModalVisible={isListModalVisible}
         listModalAction={listModalMode}
@@ -312,6 +369,8 @@ function ListEditorPage() {
                   }}
                   submitButtonCaption={submitButtonCaption}
                   onCancel={cancelListItemEditingHandler}
+                  catalogItems={catalogItems}
+                  onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
                 />
               </ListEditorModal>
             )}
@@ -336,6 +395,7 @@ function ListEditorPage() {
                 isCreatingListItem || isUpdating || !!deletingItemId
               }
               isListModalVisible={isListModalVisible}
+              onOpenCatalogPicker={handleOpenCatalogPicker}
             />
           </>
         }
@@ -349,6 +409,15 @@ function ListEditorPage() {
           onShare={handleShare}
           onRemoveShare={handleRemoveShare}
           onClose={() => setSharingListId(null)}
+        />
+      )}
+
+      {isCatalogPickerVisible && (
+        <CatalogPickerModal
+          visible
+          catalogItems={catalogItems}
+          onPick={handlePickCatalogItemFromPicker}
+          onClose={handleCloseCatalogPicker}
         />
       )}
     </div>

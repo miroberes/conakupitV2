@@ -5,6 +5,8 @@ import ListRow from "./ListRow";
 import InitialEmptyList from "./InitialEmptyList";
 import DeleteModal from "../modals/DeleteModal";
 import Button from "../ui/Button";
+import IconButton from "../ui/IconButton";
+import catalogPickerIcon from "../../assets/listEditorIcon.png";
 
 const StyledListOfItems = styled.div`
   margin: 0 auto;
@@ -30,6 +32,7 @@ function ListOfItems({
   isCreateListItemButtonHidden,
   onCreateButtonClick,
   isListModalVisible,
+  onOpenCatalogPicker,
 }) {
   const createListItemButton = (
     <Button
@@ -38,6 +41,14 @@ function ListOfItems({
     >
       Pridať novú položku do zoznamu
     </Button>
+  );
+
+  const catalogPickerButton = !isCreateListItemButtonHidden && (
+    <IconButton
+      icon={catalogPickerIcon}
+      altName="Vybrať z katalógu"
+      clicked={onOpenCatalogPicker}
+    />
   );
 
   const getContent = () => {
@@ -57,6 +68,7 @@ function ListOfItems({
             listItemDeleting={listItems[listItemDeletingKey]}
           />
           {createListItemButton}
+          {catalogPickerButton}
           {Object.entries(listItems).map(([id, item]) => (
             <div key={id}>
               <ListRow
@@ -81,6 +93,7 @@ function ListOfItems({
         <strong>{currentListName}</strong>
         {` je prázdny `}
         {createListItemButton}
+        {catalogPickerButton}
         <InitialEmptyList />
       </EmptyMessage>
     );
