@@ -44,9 +44,8 @@ const MemberEmail = styled.span`
 `;
 
 const ErrorText = styled.p`
+  font-weight: bold;
   color: ${(props) => props.theme.error};
-  font-size: 13px;
-  margin: 5px 0;
 `;
 
 const RemoveBtn = styled.button`

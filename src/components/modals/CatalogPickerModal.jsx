@@ -43,9 +43,8 @@ const CategoryHeading = styled.h4`
 `;
 
 const ErrorText = styled.p`
+  font-weight: bold;
   color: ${(props) => props.theme.error};
-  font-size: 13px;
-  margin: 5px 0;
 `;
 
 const ItemButton = styled.button`
