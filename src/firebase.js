@@ -15,11 +15,27 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-const app = initializeApp(firebaseConfig);
+let cached = null;
 
-export const auth = getAuth(app);
-export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({
-    tabManager: persistentMultipleTabManager(),
-  }),
-});
+function ensureFirebase() {
+  if (!cached) {
+    const app = initializeApp(firebaseConfig);
+    cached = {
+      auth: getAuth(app),
+      db: initializeFirestore(app, {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      }),
+    };
+  }
+  return cached;
+}
+
+export function getFirebaseAuth() {
+  return ensureFirebase().auth;
+}
+
+export function getFirebaseDb() {
+  return ensureFirebase().db;
+}
