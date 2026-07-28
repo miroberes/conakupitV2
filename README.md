@@ -4,20 +4,19 @@ Slovak shopping list PWA — "Čo nakúpiť" ("What to buy").
 
 ## Tech stack
 
-- **Vite** + React 18
-- **Firebase Auth** + **Realtime Database** (SDK v11)
+- **Vite** + React 19
+- **Firebase Auth** + **Firestore** (SDK v12)
 - **styled-components** (single theme source in `src/theme.js`)
 - **React Context + hooks** (no Redux)
 - **vite-plugin-pwa** (installable, app shell cached offline)
 
 ## Setup
 
-1. Copy `.env.example` to `.env` and fill in your Firebase config values:
+1. Create a `.env` file with your Firebase config values (from Firebase console → Project settings → Your apps):
 
    ```
    VITE_FIREBASE_API_KEY=...
    VITE_FIREBASE_AUTH_DOMAIN=...
-   VITE_FIREBASE_DATABASE_URL=...
    VITE_FIREBASE_PROJECT_ID=...
    VITE_FIREBASE_STORAGE_BUCKET=...
    VITE_FIREBASE_MESSAGING_SENDER_ID=...
@@ -30,10 +29,10 @@ Slovak shopping list PWA — "Čo nakúpiť" ("What to buy").
    npm install
    ```
 
-3. Deploy database security rules (required before first use):
+3. Deploy Firestore security rules (required before first use):
 
    ```bash
-   firebase deploy --only database
+   firebase deploy --only firestore
    ```
 
 4. Start dev server:
@@ -63,28 +62,20 @@ firebase deploy --only hosting
 
 ## Database backup & restore
 
+Firestore backups are managed exports/imports to a Cloud Storage bucket (not a single JSON file like Realtime Database). Requires the `gcloud` CLI and a GCS bucket on the `conakupit-v2` project.
+
 ### Create a backup
 
-Exports the entire Realtime Database to a local JSON file:
-
 ```bash
-firebase database:get / --project conakupit > conakupit_backup_$(date +%Y%m%d_%H%M%S).json
+gcloud firestore export gs://[YOUR_BUCKET]/backups/$(date +%Y%m%d_%H%M%S) --project conakupit-v2
 ```
-
-Requires Firebase CLI and an authenticated session (`firebase login`).
 
 ### Restore from a backup
 
-> **Warning:** This replaces all existing data in the database with the contents of the backup file.
+> **Warning:** This overwrites existing documents with the same IDs as those in the backup.
 
 ```bash
-firebase database:set / conakupit_backup_YYYYMMDD_HHMMSS.json --project conakupit
-```
-
-To merge backup data into the existing database instead of replacing it:
-
-```bash
-firebase database:update / conakupit_backup_YYYYMMDD_HHMMSS.json --project conakupit
+gcloud firestore import gs://[YOUR_BUCKET]/backups/YYYYMMDD_HHMMSS --project conakupit-v2
 ```
 
 ## Project structure
@@ -95,7 +86,7 @@ src/
 ├── theme.js                 Design tokens (single source of truth)
 ├── contexts/
 │   ├── AuthContext.jsx      Firebase Auth — login, signup, logout, password reset
-│   └── ListsContext.jsx     Realtime DB — lists, items, sharing (onValue listeners)
+│   └── ListsContext.jsx     Firestore — lists, items, sharing (onSnapshot listeners)
 ├── pages/
 │   ├── HomePage.jsx
 │   ├── LoginPage.jsx
@@ -106,5 +97,5 @@ src/
 │   ├── lists/               ListOfLists, ListOfItems, ListRow, ListItem
 │   ├── modals/              DeleteModal, ListModal, ListEditorModal, ShareListModal
 │   └── ui/                  Button, Input, IconButton, Spinner, Backdrop
-└── configuration/           Feature flags (mockMode, autologin)
+└── configuration/           Feature flags (autologin)
 ```
