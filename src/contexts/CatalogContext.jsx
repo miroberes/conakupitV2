@@ -7,12 +7,9 @@ import React, {
   useState,
 } from "react";
 import {
-  addDoc,
-  collection,
-  onSnapshot,
-  serverTimestamp,
-} from "firebase/firestore";
-import { db } from "../firebase";
+  saveToCatalog as serviceSaveToCatalog,
+  subscribeToCatalog,
+} from "../services/catalog";
 import { useAuth } from "./AuthContext";
 
 const CatalogContext = createContext(null);
@@ -31,10 +28,9 @@ export function CatalogProvider({ children }) {
     }
 
     setLoadingCatalog(true);
-    const unsubscribe = onSnapshot(
-      collection(db, "catalogItems"),
-      (snapshot) => {
-        setCatalogItems(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+    const unsubscribe = subscribeToCatalog(
+      (data) => {
+        setCatalogItems(data);
         setLoadingCatalog(false);
       },
       (err) => {
@@ -63,11 +59,7 @@ export function CatalogProvider({ children }) {
 
   const saveToCatalog = async (text, category) => {
     try {
-      await addDoc(collection(db, "catalogItems"), {
-        text: text.trim(),
-        category: category.trim(),
-        createdAt: serverTimestamp(),
-      });
+      await serviceSaveToCatalog(text, category);
       setCatalogError(null);
       return true;
     } catch (err) {
