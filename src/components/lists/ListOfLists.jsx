@@ -121,11 +121,13 @@ function ListOfLists({
                             clicked={() => onShare(listId)}
                           />
                         )}
-                        <IconButton
-                          icon={deleteIcon}
-                          altName="Zmazať zoznam"
-                          clicked={() => onDelete([listId, listData])}
-                        />
+                        {listData.ownerId === user?.uid && (
+                          <IconButton
+                            icon={deleteIcon}
+                            altName="Zmazať zoznam"
+                            clicked={() => onDelete([listId, listData])}
+                          />
+                        )}
                       </IconButtonRow>
                     </>
                   ) : (

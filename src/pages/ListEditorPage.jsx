@@ -226,7 +226,11 @@ function ListEditorPage() {
   };
 
   const listDeleteConfirmedHandler = async () => {
-    await deleteList(deletingListId);
+    try {
+      await deleteList(deletingListId);
+    } catch (err) {
+      setLocalError(err.message);
+    }
     setDeletingListId(null);
   };
 
@@ -243,7 +247,11 @@ function ListEditorPage() {
   };
 
   const handleRemoveShare = async (listId, uid) => {
-    await removeShare(listId, uid);
+    try {
+      await removeShare(listId, uid);
+    } catch (err) {
+      setLocalError(err.message);
+    }
   };
 
   // ---- Render ----
@@ -337,7 +345,7 @@ function ListEditorPage() {
         <ShareListModal
           listId={sharingListId}
           listData={lists?.[sharingListId]}
-          ownerId={user.uid}
+          ownerId={lists?.[sharingListId]?.ownerId}
           onShare={handleShare}
           onRemoveShare={handleRemoveShare}
           onClose={() => setSharingListId(null)}
