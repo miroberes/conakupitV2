@@ -42,6 +42,12 @@ const CategoryHeading = styled.h4`
   margin: 12px 0 4px;
 `;
 
+const ErrorText = styled.p`
+  color: ${(props) => props.theme.error};
+  font-size: 13px;
+  margin: 5px 0;
+`;
+
 const ItemButton = styled.button`
   display: block;
   width: 100%;
@@ -73,7 +79,13 @@ function groupByCategory(catalogItems) {
     }));
 }
 
-function CatalogPickerModal({ visible, catalogItems, onPick, onClose }) {
+function CatalogPickerModal({
+  visible,
+  catalogItems,
+  onPick,
+  onClose,
+  errorMessage,
+}) {
   if (!visible) return null;
 
   const groups = groupByCategory(catalogItems);
@@ -82,6 +94,7 @@ function CatalogPickerModal({ visible, catalogItems, onPick, onClose }) {
     <Overlay onClick={onClose}>
       <ModalInner onClick={(e) => e.stopPropagation()}>
         <Title>Vybrať z katalógu</Title>
+        {errorMessage && <ErrorText>Chyba: {errorMessage}</ErrorText>}
         <ModalContent>
           {groups.map(({ category, items }) => (
             <div key={category}>

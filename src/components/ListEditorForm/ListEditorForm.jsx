@@ -35,6 +35,12 @@ const SuggestionChip = styled.button`
   color: ${(props) => props.theme.mainDark};
 `;
 
+const ErrorText = styled.p`
+  color: ${(props) => props.theme.error};
+  font-size: 13px;
+  margin: 5px 0;
+`;
+
 export function filterCatalogItems(catalogItems, inputValue) {
   const trimmed = inputValue.trim().toLowerCase();
   if (!trimmed) return [];
@@ -51,6 +57,7 @@ function ListEditorForm({
   onCancel,
   catalogItems = [],
   onPickCatalogItem,
+  errorMessage,
 }) {
   const currentValue = updating ? listItemUpdating.listItemText : listItemText;
   const suggestions = updating ? [] : filterCatalogItems(catalogItems, currentValue);
@@ -58,6 +65,7 @@ function ListEditorForm({
   return (
     <form onSubmit={onSubmit}>
       <ListEditorFormTextarea value={currentValue} onChange={onChange} />
+      {errorMessage && <ErrorText>Chyba: {errorMessage}</ErrorText>}
       {suggestions.length > 0 && (
         <SuggestionList>
           {suggestions.map((item) => (

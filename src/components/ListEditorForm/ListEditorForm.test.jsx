@@ -83,3 +83,17 @@ describe("ListEditorForm autocomplete", () => {
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
   });
 });
+
+describe("ListEditorForm errorMessage", () => {
+  it("renders nothing when errorMessage is not set", () => {
+    renderForm();
+    expect(screen.queryByText(/Chyba/)).not.toBeInTheDocument();
+  });
+
+  it("renders the errorMessage inline when set", () => {
+    renderForm({ errorMessage: "Položka zoznamu neobsahuje žiadny text" });
+    expect(
+      screen.getByText(/Položka zoznamu neobsahuje žiadny text/),
+    ).toBeInTheDocument();
+  });
+});
