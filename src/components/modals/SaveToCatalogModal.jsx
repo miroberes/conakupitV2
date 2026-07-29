@@ -3,19 +3,18 @@ import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
+import Modal from "../ui/Modal";
 
-const StyledSaveToCatalogModal = styled.div`
+const Message = styled.div`
   color: ${(props) => props.theme.colors.text};
-  margin: 10px 12px;
-  padding: 14px;
-  font-size: 0.9rem;
-  background: ${(props) => props.theme.colors.surface};
-  border: 1px solid ${(props) => props.theme.colors.border};
-  border-radius: ${(props) => props.theme.radius.md};
+  font-size: 0.95rem;
+  margin-bottom: 12px;
+`;
+
+const Field = styled.div`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-sizing: border-box;
 `;
 
 const SuggestionList = styled.div`
@@ -51,6 +50,7 @@ const ButtonRow = styled.div`
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  margin-top: 16px;
 `;
 
 function SaveToCatalogModal({
@@ -96,35 +96,37 @@ function SaveToCatalogModal({
   };
 
   return (
-    <StyledSaveToCatalogModal>
-      <div>
+    <Modal onClose={handleSkip}>
+      <Message>
         <Trans i18nKey="catalog.saveModalPrompt" values={{ itemText }}>
           Uložiť <strong>{{ itemText }}</strong> do katalógu?
         </Trans>
-      </div>
-      <Input
-        placeholder={t("catalog.categoryPlaceholder")}
-        value={category}
-        inputChanged={(e) => setCategory(e.target.value)}
-      />
-      {suggestions.length > 0 && (
-        <SuggestionList>
-          {suggestions.map((c) => (
-            <SuggestionChip
-              key={c}
-              type="button"
-              onClick={() => setCategory(c)}
-            >
-              {c}
-            </SuggestionChip>
-          ))}
-        </SuggestionList>
-      )}
-      {(catalogError || localError) && (
-        <ErrorText>
-          {t("common.errorPrefix", { message: catalogError || localError })}
-        </ErrorText>
-      )}
+      </Message>
+      <Field>
+        <Input
+          placeholder={t("catalog.categoryPlaceholder")}
+          value={category}
+          inputChanged={(e) => setCategory(e.target.value)}
+        />
+        {suggestions.length > 0 && (
+          <SuggestionList>
+            {suggestions.map((c) => (
+              <SuggestionChip
+                key={c}
+                type="button"
+                onClick={() => setCategory(c)}
+              >
+                {c}
+              </SuggestionChip>
+            ))}
+          </SuggestionList>
+        )}
+        {(catalogError || localError) && (
+          <ErrorText>
+            {t("common.errorPrefix", { message: catalogError || localError })}
+          </ErrorText>
+        )}
+      </Field>
       <ButtonRow>
         <Button visible btnType="ghost" clicked={handleSkip}>
           {t("catalog.skip")}
@@ -137,7 +139,7 @@ function SaveToCatalogModal({
           {t("catalog.save")}
         </Button>
       </ButtonRow>
-    </StyledSaveToCatalogModal>
+    </Modal>
   );
 }
 
