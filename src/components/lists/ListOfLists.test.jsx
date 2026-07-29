@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import theme from "../../theme";
+import "../../i18n";
 import ListOfLists from "./ListOfLists";
 
 const CURRENT_USER = { uid: "current-user-uid" };
@@ -93,5 +94,38 @@ describe("ListOfLists ordering", () => {
       expect(pos).toBeGreaterThanOrEqual(0);
       if (i > 0) expect(pos).toBeGreaterThan(positions[i - 1]);
     });
+  });
+});
+
+describe("ListOfLists translated labels", () => {
+  it("shows the translated heading and create-list button", () => {
+    renderList(CURRENT_USER.uid);
+
+    expect(screen.getByText("Moje zoznamy")).toBeInTheDocument();
+    expect(screen.getByAltText("Vytvoriť nový zoznam")).toBeInTheDocument();
+  });
+
+  it("shows the translated empty-state message when there are no lists", () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListOfLists
+          lists={{}}
+          currentListName={null}
+          clicked={() => {}}
+          loadingLists={false}
+          onDelete={() => {}}
+          isDeleteListModalVisible={false}
+          isListModalVisible={false}
+          onCreateList={() => {}}
+          onUpdateList={() => {}}
+          onShare={() => {}}
+          confirmDelete={() => {}}
+          cancelDelete={() => {}}
+          listContent={null}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByText("Nemáte žiadne zoznamy")).toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
 import Spinner from "../ui/Spinner";
 import Button from "../ui/Button";
@@ -68,6 +69,7 @@ function ListOfLists({
   listContent,
 }) {
   const { user } = useAuth();
+  const { t } = useTranslation();
 
   if (loadingLists) return <Spinner />;
 
@@ -89,11 +91,11 @@ function ListOfLists({
         />
         <ListOfListsCard>
           <ListOfListsTitle>
-            Moje zoznamy
+            {t("list.myLists")}
             <IconButton
               clicked={onCreateList}
               icon={addListButtonIcon}
-              altName="Vytvoriť nový zoznam"
+              altName={t("list.createNew")}
             />
           </ListOfListsTitle>
           {sortedEntries.map(([listId, listData]) => {
@@ -118,20 +120,20 @@ function ListOfLists({
                       <IconButtonRow>
                         <IconButton
                           icon={updateListItemIcon}
-                          altName="Upraviť názov zoznamu"
+                          altName={t("list.renameTitle")}
                           clicked={() => onUpdateList(listId)}
                         />
                         {listData.ownerId === user?.uid && (
                           <IconButton
                             icon={shareIcon}
-                            altName="Zdieľať zoznam"
+                            altName={t("list.share")}
                             clicked={() => onShare(listId)}
                           />
                         )}
                         {listData.ownerId === user?.uid && (
                           <IconButton
                             icon={deleteIcon}
-                            altName="Zmazať zoznam"
+                            altName={t("list.delete")}
                             clicked={() => onDelete([listId, listData])}
                           />
                         )}
@@ -165,10 +167,10 @@ function ListOfLists({
   return (
     <div>
       <br />
-      Nemáte žiadne zoznamy
+      {t("list.noLists")}
       <br />
       <Button visible clicked={onCreateList}>
-        Vytvoriť nový zoznam
+        {t("list.createNew")}
       </Button>
     </div>
   );
