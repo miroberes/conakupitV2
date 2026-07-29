@@ -22,12 +22,14 @@ const ListOfListsTitle = styled.div`
 const ListOfListsCard = styled.div`
   background-color: ${(props) => props.theme.lightGray};
   margin: 10px auto;
+  padding: 0 10px;
   text-align: left;
 `;
 
 const ListOfListsRow = styled.div`
   display: flex;
   justify-content: space-between;
+  align-items: center;
   cursor: pointer;
   border-top: 3px solid ${(props) => props.theme.mainWhite};
 `;

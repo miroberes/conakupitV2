@@ -11,6 +11,7 @@ import catalogPickerIcon from "../../assets/listEditorIcon.png";
 
 const StyledListOfItems = styled.div`
   margin: 0 auto;
+  padding: 0 10px;
   box-sizing: border-box;
   text-align: left;
 `;

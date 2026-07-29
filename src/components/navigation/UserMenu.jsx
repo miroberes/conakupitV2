@@ -7,7 +7,10 @@ import logoutIcon from "../../assets/logoutIcon.png";
 
 const UserMenuLi = styled.li`
   position: relative;
-  margin-left: auto;
+
+  @media (min-width: 500px) {
+    margin-left: auto;
+  }
 
   figure {
     display: grid;
