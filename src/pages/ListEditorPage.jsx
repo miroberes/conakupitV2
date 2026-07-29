@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { NavLink } from "react-router-dom";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import { useLists } from "../contexts/ListsContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useCatalog } from "../contexts/CatalogContext";
@@ -44,6 +45,7 @@ const LoginMessage = styled.div`
 
 function ListEditorPage() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const {
     lists,
     loadingLists,
@@ -91,10 +93,10 @@ function ListEditorPage() {
     return (
       <LoginMessage>
         <br />
-        Pre prístup k zoznamom
+        {t("auth.accessPrompt")}
         <br />
         <br />
-        <NavLink to="/login">{`>> Prihlásenie << `}</NavLink>
+        <NavLink to="/login">{`>> ${t("auth.login")} << `}</NavLink>
       </LoginMessage>
     );
   }
@@ -107,11 +109,11 @@ function ListEditorPage() {
 
     if (editingItem) {
       if (!editingItem.listItemText.trim()) {
-        setLocalError("Položka zoznamu neobsahuje žiadny text");
+        setLocalError(t("item.textRequired"));
         return;
       }
       if (isNameTooShort(editingItem.listItemText)) {
-        setLocalError("Položka zoznamu musí mať aspoň 3 znaky");
+        setLocalError(t("item.textTooShort"));
         return;
       }
       await updateItem(editingItem.id, {
@@ -121,15 +123,15 @@ function ListEditorPage() {
       setIsCreatingListItem(false);
     } else {
       if (!listItemText.trim()) {
-        setLocalError("Položka zoznamu neobsahuje žiadny text");
+        setLocalError(t("item.textRequired"));
         return;
       }
       if (isNameTooShort(listItemText)) {
-        setLocalError("Položka zoznamu musí mať aspoň 3 znaky");
+        setLocalError(t("item.textTooShort"));
         return;
       }
       if (isDuplicateListItem(items, listItemText)) {
-        setLocalError("Táto položka sa už v zozname nachádza");
+        setLocalError(t("item.duplicate"));
         return;
       }
       await createItem(listItemText);
@@ -209,7 +211,7 @@ function ListEditorPage() {
 
   const handlePickCatalogItemFromPicker = async (text) => {
     if (isDuplicateListItem(items, text)) {
-      setLocalError("Táto položka sa už v zozname nachádza");
+      setLocalError(t("item.duplicate"));
       return;
     }
     await createItem(text);
@@ -218,7 +220,7 @@ function ListEditorPage() {
 
   const handlePickCatalogItemFromAutocomplete = async (text) => {
     if (isDuplicateListItem(items, text)) {
-      setLocalError("Táto položka sa už v zozname nachádza");
+      setLocalError(t("item.duplicate"));
       return;
     }
     await createItem(text);
@@ -251,15 +253,15 @@ function ListEditorPage() {
 
   const listCreateSubmitHandler = async () => {
     if (!newListName.trim()) {
-      setLocalError("Zoznam musí mať názov");
+      setLocalError(t("list.nameRequired"));
       return;
     }
     if (isNameTooShort(newListName)) {
-      setLocalError("Názov zoznamu musí mať aspoň 3 znaky");
+      setLocalError(t("list.nameTooShort"));
       return;
     }
     if (lists && Object.values(lists).some((l) => l.listName === newListName)) {
-      setLocalError(`Zoznam s názvom ${newListName} už existuje`);
+      setLocalError(t("list.duplicateName", { name: newListName }));
       return;
     }
     await createList(newListName);
@@ -280,15 +282,15 @@ function ListEditorPage() {
 
   const listUpdateSubmitHandler = async () => {
     if (!newListName.trim()) {
-      setLocalError("Zoznam musí mať názov");
+      setLocalError(t("list.nameRequired"));
       return;
     }
     if (isNameTooShort(newListName)) {
-      setLocalError("Názov zoznamu musí mať aspoň 3 znaky");
+      setLocalError(t("list.nameTooShort"));
       return;
     }
     if (lists && Object.values(lists).some((l) => l.listName === newListName)) {
-      setLocalError(`Zoznam s názvom ${newListName} už existuje`);
+      setLocalError(t("list.duplicateName", { name: newListName }));
       return;
     }
     await updateList(editingListId, newListName);
@@ -350,12 +352,16 @@ function ListEditorPage() {
 
   const error = listsError || localError;
   const isUpdating = !!editingItem;
-  const submitButtonCaption = isUpdating ? "Upraviť" : "Pridať";
+  const submitButtonCaption = isUpdating
+    ? t("item.editSubmit")
+    : t("item.addSubmit");
   const isListModalVisible = !!listModalMode;
 
   return (
     <div>
-      {error && <ErrorText>Chyba: {error}</ErrorText>}
+      {error && (
+        <ErrorText>{t("common.errorPrefix", { message: error })}</ErrorText>
+      )}
 
       <SaveToCatalogModal
         visible={!!savingCatalogItemText}
