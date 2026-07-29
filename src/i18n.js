@@ -23,4 +23,9 @@ i18next.use(initReactI18next).init({
   },
 });
 
+document.documentElement.lang = i18next.language;
+i18next.on("languageChanged", (lng) => {
+  document.documentElement.lang = lng;
+});
+
 export default i18next;
