@@ -4,7 +4,12 @@ import sk from "./locales/sk.json";
 import en from "./locales/en.json";
 
 const STORAGE_KEY = "language";
-const storedLanguage = localStorage.getItem(STORAGE_KEY);
+let storedLanguage = null;
+try {
+  storedLanguage = localStorage.getItem(STORAGE_KEY);
+} catch {
+  // storage unavailable (privacy mode, blocked site data, etc.) — fall through to the Slovak default
+}
 
 i18next.use(initReactI18next).init({
   lng: storedLanguage === "en" ? "en" : "sk",
