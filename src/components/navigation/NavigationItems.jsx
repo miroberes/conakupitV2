@@ -5,6 +5,7 @@ import logo from "../../assets/logo.png";
 import loginIcon from "../../assets/loginIcon.png";
 import NavigationItem from "./NavigationItem";
 import UserMenu from "./UserMenu";
+import LanguageSwitcher from "./LanguageSwitcher";
 import { useAuth } from "../../contexts/AuthContext";
 
 const NavigationItemsUl = styled.ul`
@@ -29,6 +30,7 @@ function NavigationItems({ isAuthenticated, close }) {
           caption={t("nav.home")}
         />
       )}
+      <LanguageSwitcher />
       {isAuthenticated && user ? (
         <UserMenu user={user} close={close} />
       ) : (
