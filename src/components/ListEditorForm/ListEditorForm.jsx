@@ -43,7 +43,9 @@ const ErrorText = styled.p`
 export function filterCatalogItems(catalogItems, inputValue) {
   const trimmed = inputValue.trim().toLowerCase();
   if (!trimmed) return [];
-  return catalogItems.filter((item) => item.text.toLowerCase().includes(trimmed));
+  return catalogItems.filter((item) =>
+    item.text.toLowerCase().includes(trimmed),
+  );
 }
 
 function ListEditorForm({
@@ -59,7 +61,9 @@ function ListEditorForm({
   errorMessage,
 }) {
   const currentValue = updating ? listItemUpdating.listItemText : listItemText;
-  const suggestions = updating ? [] : filterCatalogItems(catalogItems, currentValue);
+  const suggestions = updating
+    ? []
+    : filterCatalogItems(catalogItems, currentValue);
 
   return (
     <form onSubmit={onSubmit}>

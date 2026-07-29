@@ -79,8 +79,9 @@ New context (`src/contexts/CatalogContext.jsx`), following the existing `AuthCon
 New `SaveToCatalogModal` component (`src/components/modals/SaveToCatalogModal.jsx`), styled consistently with the existing `DeleteModal`/`ListModal`.
 
 Triggered from `ListEditorPage.jsx` in two places:
+
 - `listItemMarkDoneClickHandler`, only on the transition to `listItemDone: true` (not when un-marking) — after `updateItem` resolves, if `!isInCatalog(item.listItemText)`, open the modal with that text.
-- `listItemDeleteConfirmedHandler` — the item's text must be captured *before* calling `deleteItem` (it won't exist in `items` state afterward); after `deleteItem` resolves, if `!isInCatalog(capturedText)`, open the modal.
+- `listItemDeleteConfirmedHandler` — the item's text must be captured _before_ calling `deleteItem` (it won't exist in `items` state afterward); after `deleteItem` resolves, if `!isInCatalog(capturedText)`, open the modal.
 
 Modal contents: the item text (read-only), a single category text input with a tappable suggestion list of existing `categories` shown below it, filtered as you type (same interaction pattern as the item-name autocomplete in section 4, reused here for consistency) — tapping a suggestion fills the input with that category name; typing a value that matches no existing category is treated as a new one on save. Two actions: **Uložiť** (calls `saveToCatalog(text, category)` with the input's current value, closes on success, shows `catalogError` inline on failure) and **Preskočiť** (just closes, no save).
 
@@ -98,6 +99,7 @@ Modal contents: the item text (read-only), a single category text input with a t
 ### 6. Testing
 
 New Vitest/RTL tests:
+
 - `CatalogContext`'s `isInCatalog`: exact match, case-insensitive match, whitespace-trimmed match, no match.
 - `SaveToCatalogModal`: renders the given item text; picking an existing category vs. typing a new one both produce the expected `saveToCatalog` call; Skip closes without calling `saveToCatalog`.
 - `CatalogPickerModal`: groups a mixed-category item list correctly under the right headings; tapping an item calls the provided add-item callback with that item's text.

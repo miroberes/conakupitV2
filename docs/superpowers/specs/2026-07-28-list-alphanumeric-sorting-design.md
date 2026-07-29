@@ -30,7 +30,10 @@ The sort is implemented once, at render time, in `src/components/lists/ListOfLis
 
 ```js
 const sortedEntries = Object.entries(lists).sort(([, a], [, b]) =>
-  a.listName.localeCompare(b.listName, "sk", { numeric: true, sensitivity: "accent" }),
+  a.listName.localeCompare(b.listName, "sk", {
+    numeric: true,
+    sensitivity: "accent",
+  }),
 );
 ```
 

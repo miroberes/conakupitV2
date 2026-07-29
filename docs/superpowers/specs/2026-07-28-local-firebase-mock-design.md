@@ -54,7 +54,14 @@ import * as mock from "./auth.mock";
 
 const impl = import.meta.env.MODE === "mock" ? mock : real;
 
-export const { login, signup, logout, resetPassword, subscribeToAuthState, upsertUserProfile } = impl;
+export const {
+  login,
+  signup,
+  logout,
+  resetPassword,
+  subscribeToAuthState,
+  upsertUserProfile,
+} = impl;
 ```
 
 `AuthContext.jsx`, `ListsContext.jsx`, and `CatalogContext.jsx` import from these selector files instead of `firebase/auth`/`firebase/firestore` directly. All the business-rule composition that currently lives in the contexts (list-must-be-empty-before-delete, list-name-must-be-unique, "user not found" on share) stays in the contexts exactly as it is today — only the primitive Firebase calls move into `*.real.js`.
@@ -69,7 +76,9 @@ function ensureFirebase() {
     cached = {
       auth: getAuth(app),
       db: initializeFirestore(app, {
-        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
       }),
     };
   }
@@ -84,7 +93,7 @@ export function getFirebaseDb() {
 }
 ```
 
-`auth.real.js`/`lists.real.js`/`catalog.real.js` call `getFirebaseAuth()`/`getFirebaseDb()` from *inside* their exported functions, never at module top level. Since `import.meta.env.MODE === "mock"` means the selectors never call into the real branch's functions, `ensureFirebase()` never runs in mock mode — real Firebase is never initialized, and no `.env` file is required.
+`auth.real.js`/`lists.real.js`/`catalog.real.js` call `getFirebaseAuth()`/`getFirebaseDb()` from _inside_ their exported functions, never at module top level. Since `import.meta.env.MODE === "mock"` means the selectors never call into the real branch's functions, `ensureFirebase()` never runs in mock mode — real Firebase is never initialized, and no `.env` file is required.
 
 `package.json` gains one script: `"dev:mock": "vite --mode mock"`. `npm run dev` and `npm run build` use Vite's default modes ("development"/"production"), so `import.meta.env.MODE === "mock"` is never true for them — zero risk of mock code shipping to production.
 
@@ -130,6 +139,7 @@ upsertUserProfile(uid, email): Promise<void>
 `auth.real.js` is today's `AuthContext.jsx` Firebase calls relocated as-is (using the lazy `getFirebaseAuth()`/`getFirebaseDb()` accessors). `AuthContext.jsx` itself keeps composing these exactly as today — e.g. its `login` function still calls `service.login(...)` then `service.upsertUserProfile(user.uid, user.email)` itself; the service doesn't bundle that composition.
 
 `auth.mock.js`:
+
 - `subscribeToAuthState` calls back immediately with `mockStore.currentUser`, and again whenever `login`/`signup`/`logout` change it.
 - `login(email, password)` checks `mockStore.credentials`; on success sets `currentUser` and returns it; on failure rejects with `new Error("Nesprávny e-mail alebo heslo.")`.
 - `signup(email, password)` works fully in mock mode too — generates a new uid, adds a credentials/user entry, logs in as the new account. This isn't restricted to the two seeded accounts.
@@ -158,6 +168,7 @@ getUserProfile(uid): Promise<{ email } | null>
 ```
 
 `ListsContext.jsx` keeps composing these exactly as today:
+
 - `deleteList(listId)` still calls `service.hasItems(listId)` first, and only calls `service.deleteList(listId)` if that's `false` — otherwise it sets the same "Zoznam ... nie je prázdny" error as today.
 - `createList`/`updateList` still check name-uniqueness against the already-loaded `lists` state before calling the service.
 - `shareList(listId, email)` still calls `service.findUserByEmail(email)` first, sets "Používateľ s týmto e-mailom neexistuje." if null, otherwise calls `service.shareList(listId, uid, email)`.

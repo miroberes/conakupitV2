@@ -9,13 +9,19 @@ const ButtonBasic = styled.button`
   cursor: pointer;
   font: inherit;
   background-color: ${(props) =>
-    props.$btnType === "warning" ? props.theme.mainYellow : props.theme.mainBlue};
+    props.$btnType === "warning"
+      ? props.theme.mainYellow
+      : props.theme.mainBlue};
   color: ${(props) =>
-    props.$btnType === "warning" ? props.theme.mainDark : props.theme.mainWhite};
+    props.$btnType === "warning"
+      ? props.theme.mainDark
+      : props.theme.mainWhite};
 
   &:hover {
     background-color: ${(props) =>
-      props.$btnType === "warning" ? props.theme.mainYellow : props.theme.lightBlue};
+      props.$btnType === "warning"
+        ? props.theme.mainYellow
+        : props.theme.lightBlue};
     opacity: ${(props) => (props.$btnType === "warning" ? 0.85 : 1)};
   }
 
@@ -28,7 +34,12 @@ const ButtonBasic = styled.button`
 
 function Button({ visible, disabled, clicked, children, type, btnType }) {
   return visible ? (
-    <ButtonBasic type={type} disabled={disabled} onClick={clicked} $btnType={btnType}>
+    <ButtonBasic
+      type={type}
+      disabled={disabled}
+      onClick={clicked}
+      $btnType={btnType}
+    >
       {children}
     </ButtonBasic>
   ) : null;
