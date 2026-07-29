@@ -14,6 +14,10 @@ const NavigationItemsUl = styled.ul`
   display: flex;
   justify-content: space-between;
   list-style-type: none;
+
+  @media (max-width: 499px) {
+    flex-direction: column;
+  }
 `;
 
 function NavigationItems({ isAuthenticated, close }) {
