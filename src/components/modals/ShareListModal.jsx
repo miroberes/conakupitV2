@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
 
@@ -65,6 +66,7 @@ function ShareListModal({
   onRemoveShare,
   onClose,
 }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [localError, setLocalError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -93,30 +95,30 @@ function ShareListModal({
   return (
     <Overlay onClick={onClose}>
       <ModalInner onClick={(e) => e.stopPropagation()}>
-        <Title>Zdieľať zoznam</Title>
+        <Title>{t("list.share")}</Title>
 
         <div>
           <Input
             type="email"
-            placeholder="e-mailová adresa"
+            placeholder={t("common.emailPlaceholder")}
             value={email}
             inputChanged={(e) => setEmail(e.target.value)}
           />
           {localError && <ErrorText>{localError}</ErrorText>}
           <Button visible clicked={handleShare} disabled={submitting}>
-            Pozvať
+            {t("share.invite")}
           </Button>
         </div>
 
         {members.length > 0 && (
           <div style={{ marginTop: "15px" }}>
-            <strong>Zdieľané s:</strong>
+            <strong>{t("share.sharedWith")}</strong>
             {members.map((member) => (
               <MemberRow key={member.uid}>
                 <MemberEmail>{member.email}</MemberEmail>
                 {member.uid !== ownerId && (
                   <RemoveBtn onClick={() => onRemoveShare(listId, member.uid)}>
-                    Odobrať
+                    {t("share.remove")}
                   </RemoveBtn>
                 )}
               </MemberRow>
@@ -125,7 +127,7 @@ function ShareListModal({
         )}
 
         <Button visible clicked={onClose} style={{ marginTop: "10px" }}>
-          Zatvoriť
+          {t("common.close")}
         </Button>
       </ModalInner>
     </Overlay>
