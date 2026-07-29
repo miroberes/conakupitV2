@@ -30,21 +30,29 @@ Out of scope (explicitly deferred):
 
 ### Touch points
 
-**`src/pages/ListEditorPage.jsx` — `listCreateSubmitHandler`** (list creation): after the existing `if (!newListName.trim())` block and before the duplicate-name check, add:
+**`src/pages/ListEditorPage.jsx`** gets one new exported pure helper, added right next to the existing `isDuplicateListItem` (which is exported from this file for the same reason: it lets `ListEditorPage.test.jsx` unit-test the logic directly without rendering the whole page):
 
 ```js
-if (newListName.trim().length < 3) {
+export function isNameTooShort(text) {
+  return text.trim().length < 3;
+}
+```
+
+**`listCreateSubmitHandler`** (list creation): after the existing `if (!newListName.trim())` block and before the duplicate-name check, add:
+
+```js
+if (isNameTooShort(newListName)) {
   setLocalError("Názov zoznamu musí mať aspoň 3 znaky");
   return;
 }
 ```
 
-**`src/pages/ListEditorPage.jsx` — `listUpdateSubmitHandler`** (list rename): identical block, same message, in the same relative position (after empty check, before duplicate-name check).
+**`listUpdateSubmitHandler`** (list rename): identical block, same message, same relative position (after empty check, before duplicate-name check).
 
-**`src/pages/ListEditorPage.jsx` — `listItemFormSubmitHandler`** (add/edit item): both branches (`editingItem` truthy and the new-item `else` branch) get, after their respective `if (!...trim())` empty checks:
+**`listItemFormSubmitHandler`** (add/edit item): both branches (`editingItem` truthy and the new-item `else` branch) get, after their respective `if (!...trim())` empty checks:
 
 ```js
-if (editingItem.listItemText.trim().length < 3) {
+if (isNameTooShort(editingItem.listItemText)) {
   setLocalError("Položka zoznamu musí mať aspoň 3 znaky");
   return;
 }
@@ -53,13 +61,13 @@ if (editingItem.listItemText.trim().length < 3) {
 and, in the new-item branch, before the existing duplicate check:
 
 ```js
-if (listItemText.trim().length < 3) {
+if (isNameTooShort(listItemText)) {
   setLocalError("Položka zoznamu musí mať aspoň 3 znaky");
   return;
 }
 ```
 
-**`src/components/modals/SaveToCatalogModal.jsx` — `handleSave`** (catalog category): this component has no local error state today (`catalogError` is a prop sourced from `CatalogContext`, representing save failures, not pre-save client validation — reusing it for a client-side check would make it briefly show a stale save-failure message if the user retries after fixing their input). Add a new `const [localError, setLocalError] = useState(null)` alongside the existing `category`/`submitting` state, and render it the same way `catalogError` is rendered today (a second `{localError && <ErrorText>...}` line, or combine both into one conditional — implementer's call, whichever reads cleaner in the existing JSX). `handleSave` becomes:
+**`src/components/modals/SaveToCatalogModal.jsx` — `handleSave`** (catalog category): this check stays inline (`trimmedCategory.length < 3`) rather than importing `isNameTooShort` from `ListEditorPage.jsx` — a modal component reaching into a page module for a one-line check would be backwards layering for no real benefit, since the rule itself (`trim().length < 3`) is trivial enough that duplicating it costs nothing. This component has no local error state today (`catalogError` is a prop sourced from `CatalogContext`, representing save failures, not pre-save client validation — reusing it for a client-side check would make it briefly show a stale save-failure message if the user retries after fixing their input). Add a new `const [localError, setLocalError] = useState(null)` alongside the existing `category`/`submitting` state, and render it the same way `catalogError` is rendered today (a second `{localError && <ErrorText>...}` line, or combine both into one conditional — implementer's call, whichever reads cleaner in the existing JSX). `handleSave` becomes:
 
 ```js
 const handleSave = async () => {
@@ -81,4 +89,10 @@ The existing `disabled={submitting || !trimmedCategory}` on the "Uložiť" butto
 
 ### Testing
 
-No test file exists today for `ListEditorPage.jsx` (mirrors the rest of that file — verified via the full suite, no dedicated RED/GREEN cycle). `SaveToCatalogModal.jsx` likewise has no existing test file. Both are small, self-contained logic additions matching an already-untested file's existing pattern, so this follows the same precedent rather than introducing new test infrastructure for one component out of many that don't have it. Verification is via `npm run test && npm run lint && npm run build` plus a manual smoke check (attempt to create a list/item/catalog category with a 1-2 character name in the mock-mode dev server, confirm the error appears and nothing is saved).
+Both touched files already have test files, each with an established pattern to extend — no new test infrastructure needed, and this feature must ship with real automated test coverage of the new behavior (not a manual smoke check standing in for it):
+
+**`src/pages/ListEditorPage.test.jsx`** currently only unit-tests the exported `isDuplicateListItem` helper (it does not render the page — `ListEditorPage` depends on three contexts, which is exactly why the file already avoids full rendering in favor of testing exported pure logic directly). Add a new `describe("isNameTooShort", ...)` block, parallel to the existing `describe("isDuplicateListItem", ...)`, covering: a 1-character string is too short, a 2-character string is too short, a 3-character string is not too short, and a string that trims down to fewer than 3 characters (e.g. `"  ab  "`) is too short.
+
+**`src/components/modals/SaveToCatalogModal.test.jsx`** already fully renders the component via its `renderModal` helper (no context mocking needed — everything is props). Add a new test in the existing `describe("SaveToCatalogModal", ...)` block: typing a 1-2 character category (e.g. `"ab"`) and clicking "Uložiť" shows the `"Kategória musí mať aspoň 3 znaky"` error and `onSave` is not called — mirroring the existing "shows catalogError inline when present" test's shape.
+
+Verification: `npm run test && npm run lint && npm run build`, plus the same manual smoke check as before (attempt a 1-2 character list/item/category name in the mock-mode dev server) as a final end-to-end confirmation, not a substitute for the automated tests above.
