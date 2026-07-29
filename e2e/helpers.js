@@ -1,0 +1,48 @@
+export const ALICE = { email: "alice@example.com", password: "Alice1234" };
+
+export async function login(page, { email, password } = ALICE) {
+  await page.goto("/login");
+  await page.getByPlaceholder("e-mailová adresa").fill(email);
+  await page.getByPlaceholder("heslo").fill(password);
+  await page.getByRole("button", { name: "Prihlásenie" }).click();
+  await page.waitForURL("**/list-editor");
+  await page.getByText("Moje zoznamy").waitFor();
+}
+
+// Opens whichever nav surface currently holds the trigger: the mobile
+// hamburger side-menu below the 500px breakpoint, or the inline header
+// nav at wider viewports.
+export async function openNav(page) {
+  const toggle = page.getByRole("button", { name: "Menu" });
+  if (await toggle.isVisible()) {
+    await toggle.click();
+  }
+}
+
+export function assertWithinViewport(page, box) {
+  const viewport = page.viewportSize();
+  expectWithinBounds(box, viewport);
+}
+
+function expectWithinBounds(box, viewport) {
+  if (!box) throw new Error("Element has no bounding box (not rendered?)");
+  if (box.x < 0 || box.y < 0) {
+    throw new Error(
+      `Element renders off the top/left edge of the viewport: x=${box.x}, y=${box.y}`,
+    );
+  }
+  if (box.x + box.width > viewport.width) {
+    throw new Error(
+      `Element overflows the right edge of the viewport: right=${
+        box.x + box.width
+      }, viewport width=${viewport.width}`,
+    );
+  }
+  if (box.y + box.height > viewport.height) {
+    throw new Error(
+      `Element overflows the bottom edge of the viewport: bottom=${
+        box.y + box.height
+      }, viewport height=${viewport.height}`,
+    );
+  }
+}
