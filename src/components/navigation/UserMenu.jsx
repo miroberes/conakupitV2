@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import avatarIcon from "../../assets/avatarIcon.svg";
 import logoutIcon from "../../assets/logoutIcon.png";
 
@@ -59,6 +60,7 @@ const Dropdown = styled.div`
 `;
 
 function UserMenu({ user, close }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const nickname = user.email.split("@")[0];
@@ -86,8 +88,8 @@ function UserMenu({ user, close }) {
               close && close();
             }}
           >
-            <img src={logoutIcon} alt="Odhlásiť" />
-            Odhlásiť
+            <img src={logoutIcon} alt={t("userMenu.logout")} />
+            {t("userMenu.logout")}
           </NavLink>
         </Dropdown>
       )}
