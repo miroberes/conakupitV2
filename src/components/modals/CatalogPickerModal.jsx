@@ -2,50 +2,29 @@ import React from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
-
-const Overlay = styled.div`
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 2000;
-  position: fixed;
-  background-color: rgba(0, 0, 0, 0.7);
-  padding-top: 2%;
-`;
-
-const ModalInner = styled.div`
-  width: 95vw;
-  max-width: 600px;
-  max-height: 700px;
-  position: relative;
-  overflow: hidden;
-  border-radius: 4px;
-  margin: 0 auto;
-  background-color: #ffffff;
-  display: flex;
-  flex-direction: column;
-`;
+import Modal from "../ui/Modal";
 
 const Title = styled.h3`
-  margin: 15px 15px 0;
-  color: ${(props) => props.theme.mainDark};
-`;
-
-const ModalContent = styled.div`
-  flex: 1;
-  overflow: auto;
-  padding: 12px;
+  font-family: ${(props) => props.theme.font.display};
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  color: ${(props) => props.theme.colors.text};
 `;
 
 const CategoryHeading = styled.h4`
-  color: ${(props) => props.theme.mainGray};
-  margin: 12px 0 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: ${(props) => props.theme.colors.textMuted};
+  margin: 16px 0 4px;
 `;
 
 const ErrorText = styled.p`
-  font-weight: bold;
-  color: ${(props) => props.theme.error};
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.danger};
+  margin: 0 0 8px;
 `;
 
 const ItemButton = styled.button`
@@ -54,15 +33,22 @@ const ItemButton = styled.button`
   text-align: left;
   background: none;
   border: none;
-  border-bottom: 1px solid ${(props) => props.theme.thinGray};
-  padding: 8px 4px;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
+  padding: 9px 4px;
   cursor: pointer;
   font: inherit;
-  color: ${(props) => props.theme.mainDark};
+  font-size: 0.9rem;
+  color: ${(props) => props.theme.colors.text};
 
   &:hover {
-    font-weight: bold;
+    color: ${(props) => props.theme.colors.ink};
   }
+`;
+
+const CloseRow = styled.div`
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
 `;
 
 function groupByCategory(catalogItems) {
@@ -93,35 +79,33 @@ function CatalogPickerModal({
   const groups = groupByCategory(catalogItems);
 
   return (
-    <Overlay onClick={onClose}>
-      <ModalInner onClick={(e) => e.stopPropagation()}>
-        <Title>{t("item.pickFromCatalog")}</Title>
-        {errorMessage && (
-          <ErrorText>
-            {t("common.errorPrefix", { message: errorMessage })}
-          </ErrorText>
-        )}
-        <ModalContent>
-          {groups.map(({ category, items }) => (
-            <div key={category}>
-              <CategoryHeading>{category}</CategoryHeading>
-              {items.map((item) => (
-                <ItemButton
-                  key={item.id}
-                  type="button"
-                  onClick={() => onPick(item.text)}
-                >
-                  {item.text}
-                </ItemButton>
-              ))}
-            </div>
+    <Modal onClose={onClose} wide>
+      <Title>{t("item.pickFromCatalog")}</Title>
+      {errorMessage && (
+        <ErrorText>
+          {t("common.errorPrefix", { message: errorMessage })}
+        </ErrorText>
+      )}
+      {groups.map(({ category, items }) => (
+        <div key={category}>
+          <CategoryHeading>{category}</CategoryHeading>
+          {items.map((item) => (
+            <ItemButton
+              key={item.id}
+              type="button"
+              onClick={() => onPick(item.text)}
+            >
+              {item.text}
+            </ItemButton>
           ))}
-        </ModalContent>
-        <Button visible clicked={onClose}>
+        </div>
+      ))}
+      <CloseRow>
+        <Button visible btnType="ghost" clicked={onClose}>
           {t("common.close")}
         </Button>
-      </ModalInner>
-    </Overlay>
+      </CloseRow>
+    </Modal>
   );
 }
 

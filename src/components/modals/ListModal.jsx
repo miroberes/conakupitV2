@@ -5,18 +5,28 @@ import Input from "../ui/Input";
 import Button from "../ui/Button";
 
 const StyledListModal = styled.div`
-  font-weight: bold;
-  font-size: larger;
-  color: ${(props) => props.theme.mainBlack};
-  margin: 10px auto;
-  padding: 15px;
-  text-align: center;
-  border: 1px solid darkgray;
+  color: ${(props) => props.theme.colors.text};
+  margin: 10px 12px;
+  padding: 14px;
+  background: ${(props) => props.theme.colors.surface};
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.md};
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   box-sizing: border-box;
+`;
 
-  @media (max-width: 700px) {
-    margin: 10px;
-  }
+const Title = styled.div`
+  font-family: ${(props) => props.theme.font.display};
+  font-weight: 700;
+  font-size: 0.98rem;
+`;
+
+const ButtonRow = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 `;
 
 function ListModal({
@@ -42,17 +52,19 @@ function ListModal({
 
   return (
     <StyledListModal>
-      {title}
+      <Title>{title}</Title>
       <Input
         inputChanged={listModalInputChangeHandler}
         value={listNameModalInputValue}
       />
-      <Button visible clicked={onListSubmit}>
-        {submitCaption}
-      </Button>
-      <Button visible clicked={onListModalCancel}>
-        {t("common.cancel")}
-      </Button>
+      <ButtonRow>
+        <Button visible btnType="ghost" clicked={onListModalCancel}>
+          {t("common.cancel")}
+        </Button>
+        <Button visible clicked={onListSubmit}>
+          {submitCaption}
+        </Button>
+      </ButtonRow>
     </StyledListModal>
   );
 }

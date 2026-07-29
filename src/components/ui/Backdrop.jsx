@@ -8,7 +8,7 @@ const StyledBackdrop = styled.div`
   z-index: 100;
   left: 0;
   top: 0;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: rgba(20, 19, 18, 0.4);
 
   @media (min-width: 500px) {
     display: none;

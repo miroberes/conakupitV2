@@ -1,0 +1,45 @@
+import React from "react";
+import styled from "styled-components";
+
+const Overlay = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background-color: rgba(20, 19, 18, 0.4);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4vh 16px;
+  overflow-y: auto;
+`;
+
+const ModalInner = styled.div`
+  width: 100%;
+  max-width: ${(props) => (props.$wide ? "600px" : "440px")};
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: ${(props) => props.theme.colors.surface};
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.lg};
+  box-shadow: ${(props) => props.theme.shadow};
+  overflow: hidden;
+`;
+
+const ModalContent = styled.div`
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+`;
+
+function Modal({ onClose, wide, children }) {
+  return (
+    <Overlay onClick={onClose}>
+      <ModalInner $wide={wide} onClick={(e) => e.stopPropagation()}>
+        <ModalContent>{children}</ModalContent>
+      </ModalInner>
+    </Overlay>
+  );
+}
+
+export default Modal;

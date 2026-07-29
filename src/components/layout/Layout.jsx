@@ -1,6 +1,11 @@
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/manrope/600.css";
+import "@fontsource/manrope/700.css";
 import React, { useEffect, useState } from "react";
 import styled, { ThemeProvider, createGlobalStyle } from "styled-components";
-import theme from "../../theme";
+import { buildTheme } from "../../theme";
 import { useAuth } from "../../contexts/AuthContext";
 import {
   autoemail,
@@ -18,35 +23,51 @@ const GlobalStyle = createGlobalStyle`
   body {
     margin: 0;
     padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-      "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+    font-family: ${(props) => props.theme.font.body};
+    background: ${(props) => props.theme.colors.bg};
+    color: ${(props) => props.theme.colors.text};
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 `;
 
 const Page = styled.div`
-  background: #eef0f5;
   min-height: 100vh;
-  color: ${(props) => props.theme.mainBlack};
 `;
 
 const Inner = styled.div`
   max-width: ${(props) => props.theme.maxWidth};
   margin: 0 auto;
-  background: ${(props) => props.theme.mainWhite};
+  background: ${(props) => props.theme.colors.surface};
   min-height: 100vh;
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.12);
-  white-space: pre-line;
+  border-left: 1px solid ${(props) => props.theme.colors.border};
+  border-right: 1px solid ${(props) => props.theme.colors.border};
 `;
 
-const Main = styled.main`
-  text-align: center;
-`;
+const Main = styled.main``;
+
+function useColorScheme() {
+  const [scheme, setScheme] = useState(() =>
+    window.matchMedia?.("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light",
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleChange = (event) => setScheme(event.matches ? "dark" : "light");
+    media.addEventListener("change", handleChange);
+    return () => media.removeEventListener("change", handleChange);
+  }, []);
+
+  return scheme;
+}
 
 function Layout({ children }) {
   const { user, login } = useAuth();
   const [isSideMenuShown, setIsSideMenuShown] = useState(false);
+  const scheme = useColorScheme();
+  const theme = buildTheme(scheme);
 
   useEffect(() => {
     if (autologin) {

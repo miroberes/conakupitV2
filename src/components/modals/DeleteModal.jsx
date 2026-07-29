@@ -4,16 +4,23 @@ import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 
 const StyledDeleteModal = styled.div`
-  color: ${(props) => props.theme.mainDark};
-  margin: 10px auto;
-  padding: 15px;
-  text-align: center;
-  border: 1px solid darkgray;
+  color: ${(props) => props.theme.colors.text};
+  margin: 10px 12px;
+  padding: 14px;
+  font-size: 0.9rem;
+  background: ${(props) => props.theme.colors.surface};
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.md};
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   box-sizing: border-box;
+`;
 
-  @media (max-width: 700px) {
-    margin: 10px;
-  }
+const ButtonRow = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 `;
 
 function DeleteModal({
@@ -38,12 +45,14 @@ function DeleteModal({
           Naozaj chcete zmazať <strong>{{ name: caption }}</strong>?
         </Trans>
       </div>
-      <Button visible clicked={confirm}>
-        {t("deleteModal.delete")}
-      </Button>
-      <Button visible clicked={cancel}>
-        {t("common.cancel")}
-      </Button>
+      <ButtonRow>
+        <Button visible btnType="ghost" clicked={cancel}>
+          {t("common.cancel")}
+        </Button>
+        <Button visible btnType="warning" clicked={confirm}>
+          {t("deleteModal.delete")}
+        </Button>
+      </ButtonRow>
     </StyledDeleteModal>
   );
 }

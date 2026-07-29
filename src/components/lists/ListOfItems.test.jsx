@@ -39,18 +39,24 @@ function renderListOfItems(props = {}) {
 describe("ListOfItems catalog picker button", () => {
   it("renders the catalog picker button when the add-item button is visible", () => {
     renderListOfItems();
-    expect(screen.getByAltText("Vybrať z katalógu")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Vybrať z katalógu" }),
+    ).toBeInTheDocument();
   });
 
   it("hides the catalog picker button when the add-item button is hidden", () => {
     renderListOfItems({ isCreateListItemButtonHidden: true });
-    expect(screen.queryByAltText("Vybrať z katalógu")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Vybrať z katalógu" }),
+    ).not.toBeInTheDocument();
   });
 
   it("calls onOpenCatalogPicker when clicked", async () => {
     const { onOpenCatalogPicker } = renderListOfItems();
 
-    await userEvent.click(screen.getByAltText("Vybrať z katalógu"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vybrať z katalógu" }),
+    );
 
     expect(onOpenCatalogPicker).toHaveBeenCalledTimes(1);
   });
@@ -101,6 +107,8 @@ describe("ListOfItems empty state", () => {
     expect(
       screen.getByText("Pridať novú položku do zoznamu"),
     ).toBeInTheDocument();
-    expect(screen.getByAltText("Vybrať z katalógu")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Vybrať z katalógu" }),
+    ).toBeInTheDocument();
   });
 });

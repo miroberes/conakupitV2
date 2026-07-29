@@ -6,16 +6,21 @@ const LanguageSwitcherLi = styled.li`
   position: relative;
 
   figure {
-    display: grid;
+    display: flex;
+    align-items: center;
     margin: 0;
+    padding: 6px 4px;
     cursor: pointer;
-    padding-top: 10px;
   }
 
   figcaption {
-    align-self: center;
-    justify-self: center;
-    color: ${(props) => props.theme.mainGray};
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: ${(props) => props.theme.colors.textMuted};
+  }
+
+  &:hover figcaption {
+    color: ${(props) => props.theme.colors.text};
   }
 `;
 
@@ -23,24 +28,30 @@ const Dropdown = styled.div`
   position: absolute;
   right: 0;
   top: 100%;
-  background: white;
-  border: 1px solid ${(props) => props.theme.thinGray};
+  margin-top: 4px;
+  background: ${(props) => props.theme.colors.surface};
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.md};
+  box-shadow: ${(props) => props.theme.shadow};
   white-space: nowrap;
   z-index: 100;
+  overflow: hidden;
 
   button {
     display: block;
     width: 100%;
     text-align: left;
-    padding: 8px 12px;
+    padding: 10px 14px;
     background: none;
     border: none;
     cursor: pointer;
     font: inherit;
-    color: ${(props) => props.theme.mainGray};
+    font-size: 0.88rem;
+    color: ${(props) => props.theme.colors.textMuted};
 
     &:hover {
-      color: ${(props) => props.theme.mainDark};
+      background: ${(props) => props.theme.colors.surfaceSunken};
+      color: ${(props) => props.theme.colors.text};
     }
   }
 `;

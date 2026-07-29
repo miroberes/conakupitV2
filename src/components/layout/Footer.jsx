@@ -3,13 +3,12 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 
 const Version = styled.div`
-  font-style: italic;
-  font-size: xx-small;
-  background: ${(props) => props.theme.lightGray};
+  font-size: 0.7rem;
+  color: ${(props) => props.theme.colors.textMuted};
 `;
 
 const StyledFooter = styled.footer`
-  margin-top: 20px;
+  padding: 20px 0 24px;
   text-align: center;
 `;
 

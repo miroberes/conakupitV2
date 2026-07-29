@@ -1,30 +1,49 @@
 import React from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
+import { MenuIcon } from "../ui/icons";
 
-const StyledSideMenuToggle = styled.div`
-  width: 40px;
-  height: 100%;
-  box-sizing: border-box;
+const StyledSideMenuToggle = styled.button`
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: ${(props) => props.theme.radius.sm};
+  background: transparent;
+  color: ${(props) => props.theme.colors.text};
   cursor: pointer;
-  margin: 0 5px 0 auto;
 
-  div {
-    height: 4px;
-    margin: 5px;
-    background-color: ${(props) => props.theme.mainDark};
+  svg {
+    width: 20px;
+    height: 20px;
   }
 
-  @media (min-width: 500px) {
-    display: none;
+  &:hover {
+    background: ${(props) => props.theme.colors.surfaceSunken};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${(props) => props.theme.colors.ink};
+    outline-offset: 1px;
+  }
+
+  @media (max-width: 499px) {
+    display: flex;
   }
 `;
 
 function SideMenuToggle({ clicked }) {
+  const { t } = useTranslation();
   return (
-    <StyledSideMenuToggle onClick={clicked}>
-      <div />
-      <div />
-      <div />
+    <StyledSideMenuToggle
+      type="button"
+      onClick={clicked}
+      aria-label={t("nav.menu")}
+    >
+      <MenuIcon />
     </StyledSideMenuToggle>
   );
 }

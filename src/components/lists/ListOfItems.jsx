@@ -5,19 +5,26 @@ import Spinner from "../ui/Spinner";
 import ListRow from "./ListRow";
 import InitialEmptyList from "./InitialEmptyList";
 import DeleteModal from "../modals/DeleteModal";
-import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
-import catalogPickerIcon from "../../assets/listEditorIcon.png";
+import AddRowTrigger from "../ui/AddRowTrigger";
+import { CatalogIcon } from "../ui/icons";
 
 const StyledListOfItems = styled.div`
-  margin: 0 auto;
-  padding: 0 10px;
-  box-sizing: border-box;
+  background: ${(props) => props.theme.colors.surfaceSunken};
   text-align: left;
 `;
 
+const TriggerRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px;
+`;
+
 const EmptyMessage = styled.div`
-  padding: 0 0 0 10px;
+  padding: 16px 12px;
+  color: ${(props) => props.theme.colors.textMuted};
+  font-size: 0.9rem;
 `;
 
 function ListOfItems({
@@ -38,21 +45,17 @@ function ListOfItems({
 }) {
   const { t } = useTranslation();
 
-  const createListItemButton = (
-    <Button
-      visible={!isCreateListItemButtonHidden}
-      clicked={onCreateButtonClick}
-    >
-      {t("item.addNew")}
-    </Button>
-  );
-
-  const catalogPickerButton = !isCreateListItemButtonHidden && (
-    <IconButton
-      icon={catalogPickerIcon}
-      altName={t("item.pickFromCatalog")}
-      clicked={onOpenCatalogPicker}
-    />
+  const triggerRow = !isCreateListItemButtonHidden && (
+    <TriggerRow>
+      <AddRowTrigger onClick={onCreateButtonClick}>
+        {t("item.addNew")}
+      </AddRowTrigger>
+      <IconButton
+        icon={CatalogIcon}
+        altName={t("item.pickFromCatalog")}
+        clicked={onOpenCatalogPicker}
+      />
+    </TriggerRow>
   );
 
   const getContent = () => {
@@ -78,20 +81,18 @@ function ListOfItems({
             cancel={cancelDelete}
             listItemDeleting={listItems[listItemDeletingKey]}
           />
-          {createListItemButton}
-          {catalogPickerButton}
           {sortedEntries.map(([id, item]) => (
-            <div key={id}>
-              <ListRow
-                itemKey={id}
-                clicked={() => clicked(id)}
-                content={item.listItemText}
-                done={item.listItemDone}
-                onDelete={onDelete}
-                markdone={markdone}
-              />
-            </div>
+            <ListRow
+              key={id}
+              itemKey={id}
+              clicked={() => clicked(id)}
+              content={item.listItemText}
+              done={item.listItemDone}
+              onDelete={onDelete}
+              markdone={markdone}
+            />
           ))}
+          {triggerRow}
         </div>
       );
     }
@@ -103,8 +104,7 @@ function ListOfItems({
         <Trans i18nKey="item.listEmpty" values={{ name: currentListName }}>
           Zoznam <strong>{{ name: currentListName }}</strong> je prázdny
         </Trans>
-        {createListItemButton}
-        {catalogPickerButton}
+        {triggerRow}
         <InitialEmptyList />
       </EmptyMessage>
     );

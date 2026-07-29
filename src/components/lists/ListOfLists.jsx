@@ -6,53 +6,85 @@ import Spinner from "../ui/Spinner";
 import Button from "../ui/Button";
 import DeleteModal from "../modals/DeleteModal";
 import IconButton from "../ui/IconButton";
-import IconButtonRow from "../ui/IconButtonRow";
-import updateListItemIcon from "../../assets/updateListItemIcon.png";
-import addListButtonIcon from "../../assets/addListButtonIcon.png";
-import deleteIcon from "../../assets/delete.png";
-import shareIcon from "../../assets/shareIcon.svg";
+import {
+  AddIcon,
+  ChevronIcon,
+  DeleteIcon,
+  EditIcon,
+  ShareIcon,
+} from "../ui/icons";
 
-const ListOfListsTitle = styled.div`
+const SectionLabel = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px;
+  padding: 18px 12px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: ${(props) => props.theme.colors.textMuted};
 `;
 
-const ListOfListsCard = styled.div`
-  background-color: ${(props) => props.theme.lightGray};
-  margin: 10px auto;
-  padding: 0 10px;
-  text-align: left;
-`;
-
-const ListOfListsRow = styled.div`
+const ListRowStyled = styled.div`
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
   cursor: pointer;
-  border-top: 3px solid ${(props) => props.theme.mainWhite};
-`;
+  position: relative;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
+  background: ${(props) =>
+    props.$selected ? props.theme.colors.inkTint : "transparent"};
 
-const ListOfListsName = styled.div`
-  color: ${(props) => props.theme.mainGray};
-  width: 80%;
-  padding: 10px 0 10px 10px;
-  min-height: 20px;
-  &:hover {
-    font-weight: bold;
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: ${(props) => (props.$selected ? props.theme.colors.ink : "transparent")};
   }
 `;
 
-const CurrentListName = styled(ListOfListsName)`
-  color: ${(props) => props.theme.mainDark};
-  font-weight: bold;
+const ListName = styled.span`
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.92rem;
+  font-weight: ${(props) => (props.$selected ? 600 : 500)};
+  color: ${(props) =>
+    props.$selected ? props.theme.colors.ink : props.theme.colors.text};
 `;
 
 const OwnerTag = styled.span`
-  font-size: 0.8em;
-  color: ${(props) => props.theme.thinGray};
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: ${(props) => props.theme.colors.textMuted};
   margin-left: 4px;
+`;
+
+const RowActions = styled.div`
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+`;
+
+const Chevron = styled(ChevronIcon)`
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: ${(props) => props.theme.colors.textMuted};
+`;
+
+const EmptyState = styled.div`
+  padding: 24px 12px;
+  text-align: center;
+  color: ${(props) => props.theme.colors.textMuted};
+  font-size: 0.9rem;
 `;
 
 function ListOfLists({
@@ -91,75 +123,59 @@ function ListOfLists({
           cancel={cancelDelete}
           listDeleting={currentListName}
         />
-        <ListOfListsCard>
-          <ListOfListsTitle>
-            {t("list.myLists")}
-            <IconButton
-              clicked={onCreateList}
-              icon={addListButtonIcon}
-              altName={t("list.createNew")}
-            />
-          </ListOfListsTitle>
-          {sortedEntries.map(([listId, listData]) => {
-            const isCurrentList = currentListName === listData.listName;
-            const handleClick = () =>
-              clicked([listId, listData], listId, listData.listName);
+        <SectionLabel>
+          {t("list.myLists")}
+          <IconButton
+            clicked={onCreateList}
+            icon={AddIcon}
+            altName={t("list.createNew")}
+          />
+        </SectionLabel>
+        {sortedEntries.map(([listId, listData]) => {
+          const isCurrentList = currentListName === listData.listName;
+          const isOwner = listData.ownerId === user?.uid;
+          const handleClick = () =>
+            clicked([listId, listData], listId, listData.listName);
 
-            return (
-              <React.Fragment key={listId}>
-                <ListOfListsRow>
-                  {isCurrentList ? (
-                    <>
-                      <CurrentListName onClick={handleClick}>
-                        {listData.listName}
-                        {listData.ownerId !== user?.uid &&
-                          listData.ownerEmail && (
-                            <OwnerTag>
-                              ({listData.ownerEmail.split("@")[0]})
-                            </OwnerTag>
-                          )}
-                      </CurrentListName>
-                      <IconButtonRow>
-                        <IconButton
-                          icon={updateListItemIcon}
-                          altName={t("list.renameTitle")}
-                          clicked={() => onUpdateList(listId)}
-                        />
-                        {listData.ownerId === user?.uid && (
-                          <IconButton
-                            icon={shareIcon}
-                            altName={t("list.share")}
-                            clicked={() => onShare(listId)}
-                          />
-                        )}
-                        {listData.ownerId === user?.uid && (
-                          <IconButton
-                            icon={deleteIcon}
-                            altName={t("list.delete")}
-                            clicked={() => onDelete([listId, listData])}
-                          />
-                        )}
-                      </IconButtonRow>
-                    </>
-                  ) : (
-                    <ListOfListsName onClick={handleClick}>
-                      {listData.listName}
-                      {listData.ownerId !== user?.uid &&
-                        listData.ownerEmail && (
-                          <OwnerTag>
-                            ({listData.ownerEmail.split("@")[0]})
-                          </OwnerTag>
-                        )}
-                    </ListOfListsName>
+          return (
+            <React.Fragment key={listId}>
+              <ListRowStyled $selected={isCurrentList} onClick={handleClick}>
+                <ListName $selected={isCurrentList}>
+                  {listData.listName}
+                  {!isOwner && listData.ownerEmail && (
+                    <OwnerTag>({listData.ownerEmail.split("@")[0]})</OwnerTag>
                   )}
-                </ListOfListsRow>
-                {isCurrentList && (
-                  <div style={{ background: "white" }}>{listContent}</div>
+                </ListName>
+                {isCurrentList ? (
+                  <RowActions onClick={(e) => e.stopPropagation()}>
+                    <IconButton
+                      icon={EditIcon}
+                      altName={t("list.renameTitle")}
+                      clicked={() => onUpdateList(listId)}
+                    />
+                    {isOwner && (
+                      <IconButton
+                        icon={ShareIcon}
+                        altName={t("list.share")}
+                        clicked={() => onShare(listId)}
+                      />
+                    )}
+                    {isOwner && (
+                      <IconButton
+                        icon={DeleteIcon}
+                        altName={t("list.delete")}
+                        clicked={() => onDelete([listId, listData])}
+                      />
+                    )}
+                  </RowActions>
+                ) : (
+                  <Chevron />
                 )}
-              </React.Fragment>
-            );
-          })}
-        </ListOfListsCard>
+              </ListRowStyled>
+              {isCurrentList && listContent}
+            </React.Fragment>
+          );
+        })}
       </>
     );
   }
@@ -167,14 +183,14 @@ function ListOfLists({
   if (isListModalVisible || loadingLists) return null;
 
   return (
-    <div>
-      <br />
+    <EmptyState>
       {t("list.noLists")}
-      <br />
-      <Button visible clicked={onCreateList}>
-        {t("list.createNew")}
-      </Button>
-    </div>
+      <div>
+        <Button visible clicked={onCreateList}>
+          {t("list.createNew")}
+        </Button>
+      </div>
+    </EmptyState>
   );
 }
 

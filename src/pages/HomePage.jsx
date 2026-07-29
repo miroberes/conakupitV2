@@ -4,41 +4,34 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
 
-const HomeTitle = styled(NavLink)`
-  font-weight: bold;
-  font-size: larger;
+const Wrapper = styled.div`
+  max-width: 320px;
+  margin: 64px auto;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+`;
+
+const Subtitle = styled(NavLink)`
+  font-size: 0.95rem;
   text-decoration: none;
-  color: ${(props) => props.theme.mainGray};
+  color: ${(props) => props.theme.colors.textMuted};
   &:hover {
-    color: ${(props) => props.theme.mainDark};
+    color: ${(props) => props.theme.colors.ink};
   }
 `;
 
-const HomeSubtitle = styled(NavLink)`
-  font-size: larger;
+const Title = styled(NavLink)`
+  font-family: ${(props) => props.theme.font.display};
+  font-weight: 700;
+  font-size: 1.3rem;
   text-decoration: none;
-  color: ${(props) => props.theme.mainGray};
+  color: ${(props) => props.theme.colors.text};
   &:hover {
-    color: ${(props) => props.theme.mainDark};
-  }
-`;
-
-const LoginLink = styled(NavLink)`
-  font-size: larger;
-  text-decoration: none;
-  color: ${(props) => props.theme.mainGray};
-  &:hover {
-    color: ${(props) => props.theme.mainDark};
-  }
-`;
-
-const LoginSubtitle = styled(NavLink)`
-  font-weight: bold;
-  font-size: larger;
-  text-decoration: none;
-  color: ${(props) => props.theme.mainGray};
-  &:hover {
-    color: ${(props) => props.theme.mainDark};
+    color: ${(props) => props.theme.colors.ink};
   }
 `;
 
@@ -48,23 +41,18 @@ function HomePage() {
 
   if (user) {
     return (
-      <div>
-        <HomeSubtitle to="/list-editor">
-          <p>{t("home.shoppingListLink")}</p>
-        </HomeSubtitle>
-        <HomeTitle to="/list-editor">Čo nakúpiť</HomeTitle>
-      </div>
+      <Wrapper>
+        <Subtitle to="/list-editor">{t("home.shoppingListLink")}</Subtitle>
+        <Title to="/list-editor">Čo nakúpiť</Title>
+      </Wrapper>
     );
   }
 
   return (
-    <div>
-      <br />
-      <LoginLink to="/login">{t("auth.accessPrompt")}</LoginLink>
-      <br />
-      <br />
-      <LoginSubtitle to="/login">{t("auth.login")}</LoginSubtitle>
-    </div>
+    <Wrapper>
+      <Subtitle to="/login">{t("auth.accessPrompt")}</Subtitle>
+      <Title to="/login">{t("auth.login")}</Title>
+    </Wrapper>
   );
 }
 

@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import "../i18n";
+import theme from "../theme";
 import { useAuth } from "../contexts/AuthContext";
 import HomePage from "./HomePage";
 
@@ -12,7 +14,9 @@ vi.mock("../contexts/AuthContext", () => ({
 function renderHomePage() {
   return render(
     <MemoryRouter>
-      <HomePage />
+      <ThemeProvider theme={theme}>
+        <HomePage />
+      </ThemeProvider>
     </MemoryRouter>,
   );
 }
