@@ -4,6 +4,7 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import avatarIcon from "../../assets/avatarIcon.svg";
 import { LogoutIcon } from "../ui/icons";
+import Dropdown from "../ui/Dropdown";
 
 const UserMenuLi = styled.li`
   position: relative;
@@ -34,40 +35,6 @@ const Trigger = styled.button`
   &:focus-visible {
     outline: 2px solid ${(props) => props.theme.colors.ink};
     outline-offset: 2px;
-  }
-`;
-
-const Dropdown = styled.div`
-  position: absolute;
-  right: 0;
-  top: 100%;
-  margin-top: 4px;
-  background: ${(props) => props.theme.colors.surface};
-  border: 1px solid ${(props) => props.theme.colors.border};
-  border-radius: ${(props) => props.theme.radius.md};
-  box-shadow: ${(props) => props.theme.shadow};
-  white-space: nowrap;
-  z-index: 100;
-  overflow: hidden;
-
-  a {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
-    text-decoration: none;
-    font-size: 0.88rem;
-    color: ${(props) => props.theme.colors.textMuted};
-
-    &:hover {
-      background: ${(props) => props.theme.colors.surfaceSunken};
-      color: ${(props) => props.theme.colors.text};
-    }
-
-    svg {
-      width: 16px;
-      height: 16px;
-    }
   }
 `;
 

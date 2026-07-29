@@ -1,58 +1,31 @@
 import React, { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
+import Dropdown from "../ui/Dropdown";
 
 const LanguageSwitcherLi = styled.li`
   position: relative;
-
-  figure {
-    display: flex;
-    align-items: center;
-    margin: 0;
-    padding: 6px 4px;
-    cursor: pointer;
-  }
-
-  figcaption {
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: ${(props) => props.theme.colors.textMuted};
-  }
-
-  &:hover figcaption {
-    color: ${(props) => props.theme.colors.text};
-  }
 `;
 
-const Dropdown = styled.div`
-  position: absolute;
-  right: 0;
-  top: 100%;
-  margin-top: 4px;
-  background: ${(props) => props.theme.colors.surface};
-  border: 1px solid ${(props) => props.theme.colors.border};
-  border-radius: ${(props) => props.theme.radius.md};
-  box-shadow: ${(props) => props.theme.shadow};
-  white-space: nowrap;
-  z-index: 100;
-  overflow: hidden;
+const Trigger = styled.button`
+  display: flex;
+  align-items: center;
+  padding: 6px 4px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: ${(props) => props.theme.colors.textMuted};
 
-  button {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 10px 14px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font: inherit;
-    font-size: 0.88rem;
-    color: ${(props) => props.theme.colors.textMuted};
+  &:hover {
+    color: ${(props) => props.theme.colors.text};
+  }
 
-    &:hover {
-      background: ${(props) => props.theme.colors.surfaceSunken};
-      color: ${(props) => props.theme.colors.text};
-    }
+  &:focus-visible {
+    outline: 2px solid ${(props) => props.theme.colors.ink};
+    outline-offset: 2px;
   }
 `;
 
@@ -83,9 +56,9 @@ function LanguageSwitcher() {
 
   return (
     <LanguageSwitcherLi ref={ref}>
-      <figure onClick={() => setOpen((prev) => !prev)}>
-        <figcaption>🌐 {i18n.language.toUpperCase()}</figcaption>
-      </figure>
+      <Trigger type="button" onClick={() => setOpen((prev) => !prev)}>
+        🌐 {i18n.language.toUpperCase()}
+      </Trigger>
       {open && (
         <Dropdown>
           <button type="button" onClick={() => changeLanguage("sk")}>

@@ -6,3 +6,6 @@ dist/
 *.log
 .superpowers/
 mockups/
+playwright-report/
+test-results/
+e2e/screenshots/
