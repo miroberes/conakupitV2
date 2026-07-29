@@ -27,7 +27,9 @@ describe("DeleteModal", () => {
       />,
     );
 
-    expect(screen.getByText("Nákup", { selector: "strong" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Nákup", { selector: "strong" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Naozaj chcete zmazať/)).toBeInTheDocument();
   });
 
@@ -35,7 +37,12 @@ describe("DeleteModal", () => {
     const confirm = vi.fn();
     const cancel = vi.fn();
     render(
-      <DeleteModal visible confirm={confirm} cancel={cancel} listDeleting="Nákup" />,
+      <DeleteModal
+        visible
+        confirm={confirm}
+        cancel={cancel}
+        listDeleting="Nákup"
+      />,
     );
 
     await userEvent.click(screen.getByText("Zmazať"));

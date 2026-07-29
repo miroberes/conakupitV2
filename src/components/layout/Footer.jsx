@@ -18,7 +18,9 @@ function Footer() {
   return (
     <StyledFooter>
       <Version>
-        {t("footer.version", { version: import.meta.env.VITE_APP_VERSION || "" })}
+        {t("footer.version", {
+          version: import.meta.env.VITE_APP_VERSION || "",
+        })}
       </Version>
     </StyledFooter>
   );

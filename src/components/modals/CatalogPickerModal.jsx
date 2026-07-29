@@ -97,7 +97,9 @@ function CatalogPickerModal({
       <ModalInner onClick={(e) => e.stopPropagation()}>
         <Title>{t("item.pickFromCatalog")}</Title>
         {errorMessage && (
-          <ErrorText>{t("common.errorPrefix", { message: errorMessage })}</ErrorText>
+          <ErrorText>
+            {t("common.errorPrefix", { message: errorMessage })}
+          </ErrorText>
         )}
         <ModalContent>
           {groups.map(({ category, items }) => (

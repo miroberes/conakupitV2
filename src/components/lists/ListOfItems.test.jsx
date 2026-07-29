@@ -16,7 +16,7 @@ function renderListOfItems(props = {}) {
     <ThemeProvider theme={theme}>
       <ListOfItems
         loadingListItems={false}
-        currentListName="Zoznam"
+        currentListName="Nákup"
         listItems={LIST_ITEMS}
         clicked={() => {}}
         markdone={() => {}}
@@ -60,7 +60,7 @@ describe("ListOfItems empty state", () => {
   it("renders the list name in bold within the translated empty message", () => {
     renderListOfItems({ listItems: {} });
 
-    const bold = screen.getByText("Zoznam", { selector: "strong" });
+    const bold = screen.getByText("Nákup", { selector: "strong" });
     expect(bold).toBeInTheDocument();
     expect(screen.getByText(/je prázdny/)).toBeInTheDocument();
   });

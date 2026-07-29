@@ -71,7 +71,9 @@ function ListEditorForm({
     <form onSubmit={onSubmit}>
       <ListEditorFormTextarea value={currentValue} onChange={onChange} />
       {errorMessage && (
-        <ErrorText>{t("common.errorPrefix", { message: errorMessage })}</ErrorText>
+        <ErrorText>
+          {t("common.errorPrefix", { message: errorMessage })}
+        </ErrorText>
       )}
       {suggestions.length > 0 && (
         <SuggestionList>

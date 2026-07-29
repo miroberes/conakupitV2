@@ -80,7 +80,9 @@ function LoginPage() {
   };
 
   const submitButtonCaption = isSigningUp ? t("auth.signup") : t("auth.login");
-  const switchAuthModeCaption = isSigningUp ? t("auth.login") : t("auth.signup");
+  const switchAuthModeCaption = isSigningUp
+    ? t("auth.login")
+    : t("auth.signup");
 
   const errorEl = authError ? (
     <ErrorText>{t("common.errorPrefix", { message: authError })}</ErrorText>

@@ -64,11 +64,16 @@ describe("LoginPage", () => {
     });
 
     renderLoginPage();
+    await userEvent.type(
+      screen.getByPlaceholderText("e-mailová adresa"),
+      "alice@example.com",
+    );
     await userEvent.click(screen.getByText("Zabudnuté heslo?"));
 
     expect(
       screen.getByText(/Na e-mail.*bude zaslaný odkaz/),
     ).toBeInTheDocument();
+    expect(screen.getByText(/alice@example\.com/)).toBeInTheDocument();
   });
 
   it("shows the translated error prefix when authError is set", () => {

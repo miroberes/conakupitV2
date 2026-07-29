@@ -114,7 +114,9 @@ describe("ListEditorPage logged-out view", () => {
 
 describe("ListEditorPage logged-in empty state", () => {
   it("shows the translated 'no lists' message", () => {
-    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
     useLists.mockReturnValue({ ...baseLists, lists: {} });
     useCatalog.mockReturnValue(baseCatalog);
 
