@@ -11,6 +11,8 @@ npm run build      # production build → dist/
 npm run lint       # ESLint (airbnb + prettier)
 npm run lint:fix   # auto-fix lint issues
 npm run format     # prettier on all JS/JSX/JSON/CSS/MD
+npm test           # Vitest unit/component tests
+npm run test:e2e   # Playwright end-to-end scenarios (starts dev:mock automatically)
 ```
 
 Deploying — usually automatic. `.github/workflows/deploy.yml` runs lint + build on every PR/push to `main`, and on push to `main` deploys hosting + firestore rules to `conakupit-v2`. Manual deploy:
@@ -20,7 +22,7 @@ firebase deploy --only hosting     # uploads dist/ (run npm run build first)
 firebase deploy --only firestore   # uploads firestore.rules
 ```
 
-No test suite exists.
+Unit/component tests live alongside their source files (`*.test.jsx`). End-to-end scenarios live in `e2e/*.spec.js` and drive the app in a real browser via Playwright — see `playwright.config.js` (it starts `dev:mock` for you). Add new scenarios there for user-facing regression coverage.
 
 ## Environment
 

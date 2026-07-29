@@ -5,8 +5,8 @@ const StyledIconButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: none;
   border-radius: ${(props) => props.theme.radius.sm};
@@ -15,8 +15,8 @@ const StyledIconButton = styled.button`
   cursor: pointer;
 
   svg {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
   }
 
   &:hover {
@@ -30,12 +30,12 @@ const StyledIconButton = styled.button`
   }
 
   @media (max-width: 499px) {
-    width: 30px;
-    height: 30px;
+    width: 40px;
+    height: 40px;
 
     svg {
-      width: 16px;
-      height: 16px;
+      width: 21px;
+      height: 21px;
     }
   }
 `;

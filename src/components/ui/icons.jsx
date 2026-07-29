@@ -64,25 +64,38 @@ export function DeleteIcon(props) {
 export function ShareIcon(props) {
   return (
     <svg {...base} {...props}>
-      <path
-        d="M14 6.5a2.5 2.5 0 10-2.3-3.5L7.6 5.4a2.5 2.5 0 100 3.2l4.1 2.4a2.5 2.5 0 102.3-3.5"
+      <line
+        x1="6.9"
+        y1="8.9"
+        x2="13.1"
+        y2="5.3"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <line
+        x1="6.9"
+        y1="11.1"
+        x2="13.1"
+        y2="14.7"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <circle
+        cx="15"
+        cy="4.2"
+        r="2.2"
         stroke="currentColor"
         strokeWidth="1.4"
       />
+      <circle cx="5" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.4" />
       <circle
-        cx="14"
-        cy="4.5"
-        r="1.7"
+        cx="15"
+        cy="15.8"
+        r="2.2"
         stroke="currentColor"
-        strokeWidth="1.3"
-      />
-      <circle cx="5.5" cy="7" r="1.7" stroke="currentColor" strokeWidth="1.3" />
-      <circle
-        cx="14"
-        cy="14.5"
-        r="1.7"
-        stroke="currentColor"
-        strokeWidth="1.3"
+        strokeWidth="1.4"
       />
     </svg>
   );

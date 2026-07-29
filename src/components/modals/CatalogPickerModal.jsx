@@ -12,7 +12,7 @@ const Title = styled.h3`
 `;
 
 const CategoryHeading = styled.h4`
-  font-size: 0.78rem;
+  font-size: 0.88rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;

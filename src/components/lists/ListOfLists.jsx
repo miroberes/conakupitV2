@@ -19,10 +19,10 @@ const SectionLabel = styled.div`
   justify-content: space-between;
   align-items: center;
   padding: 18px 12px 8px;
-  font-size: 0.72rem;
+  font-size: 0.88rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.05em;
   color: ${(props) => props.theme.colors.textMuted};
 `;
 
@@ -69,7 +69,7 @@ const OwnerTag = styled.span`
 
 const RowActions = styled.div`
   display: flex;
-  gap: 2px;
+  gap: 4px;
   flex-shrink: 0;
 `;
 
