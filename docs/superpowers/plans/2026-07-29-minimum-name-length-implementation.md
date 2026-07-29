@@ -210,17 +210,17 @@ git commit -m "Reject list/item names shorter than 3 characters"
 Add this test to the existing `describe("SaveToCatalogModal", ...)` block in `src/components/modals/SaveToCatalogModal.test.jsx` (after the "shows catalogError inline when present" test):
 
 ```jsx
-  it("shows an error and does not call onSave for a too-short category", async () => {
-    const { onSave } = renderModal();
+it("shows an error and does not call onSave for a too-short category", async () => {
+  const { onSave } = renderModal();
 
-    await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
-    await userEvent.click(screen.getByText("Uložiť"));
+  await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
+  await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(
-      screen.getByText(/Kategória musí mať aspoň 3 znaky/),
-    ).toBeInTheDocument();
-    expect(onSave).not.toHaveBeenCalled();
-  });
+  expect(
+    screen.getByText(/Kategória musí mať aspoň 3 znaky/),
+  ).toBeInTheDocument();
+  expect(onSave).not.toHaveBeenCalled();
+});
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
@@ -233,63 +233,67 @@ Expected: FAIL — typing "ab" and clicking "Uložiť" currently calls `onSave("
 In `src/components/modals/SaveToCatalogModal.jsx`, change:
 
 ```js
-  const [category, setCategory] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+const [category, setCategory] = useState("");
+const [submitting, setSubmitting] = useState(false);
 ```
 
 to:
 
 ```js
-  const [category, setCategory] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [localError, setLocalError] = useState(null);
+const [category, setCategory] = useState("");
+const [submitting, setSubmitting] = useState(false);
+const [localError, setLocalError] = useState(null);
 ```
 
 Change `handleSave` from:
 
 ```js
-  const handleSave = async () => {
-    if (!trimmedCategory) return;
-    setSubmitting(true);
-    const success = await onSave(itemText, category);
-    setSubmitting(false);
-    if (success) {
-      setCategory("");
-    }
-  };
+const handleSave = async () => {
+  if (!trimmedCategory) return;
+  setSubmitting(true);
+  const success = await onSave(itemText, category);
+  setSubmitting(false);
+  if (success) {
+    setCategory("");
+  }
+};
 ```
 
 to:
 
 ```js
-  const handleSave = async () => {
-    if (!trimmedCategory) return;
-    setLocalError(null);
-    if (trimmedCategory.length < 3) {
-      setLocalError("Kategória musí mať aspoň 3 znaky");
-      return;
-    }
-    setSubmitting(true);
-    const success = await onSave(itemText, category);
-    setSubmitting(false);
-    if (success) {
-      setCategory("");
-    }
-  };
+const handleSave = async () => {
+  if (!trimmedCategory) return;
+  setLocalError(null);
+  if (trimmedCategory.length < 3) {
+    setLocalError("Kategória musí mať aspoň 3 znaky");
+    return;
+  }
+  setSubmitting(true);
+  const success = await onSave(itemText, category);
+  setSubmitting(false);
+  if (success) {
+    setCategory("");
+  }
+};
 ```
 
 Change the render's error line from:
 
 ```jsx
-      {catalogError && <ErrorText>Chyba: {catalogError}</ErrorText>}
+{
+  catalogError && <ErrorText>Chyba: {catalogError}</ErrorText>;
+}
 ```
 
 to:
 
 ```jsx
-      {(catalogError || localError) && (
-        <ErrorText>Chyba: {catalogError || localError}</ErrorText>
-      )}
+{
+  (catalogError || localError) && (
+    <ErrorText>Chyba: {catalogError || localError}</ErrorText>
+  );
+}
 ```
 
 - [ ] **Step 4: Run the test to verify it passes**

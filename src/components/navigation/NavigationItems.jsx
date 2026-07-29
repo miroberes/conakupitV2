@@ -1,9 +1,11 @@
 import React from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import logo from "../../assets/logo.png";
 import loginIcon from "../../assets/loginIcon.png";
 import NavigationItem from "./NavigationItem";
 import UserMenu from "./UserMenu";
+import LanguageSwitcher from "./LanguageSwitcher";
 import { useAuth } from "../../contexts/AuthContext";
 
 const NavigationItemsUl = styled.ul`
@@ -16,6 +18,7 @@ const NavigationItemsUl = styled.ul`
 
 function NavigationItems({ isAuthenticated, close }) {
   const { user } = useAuth();
+  const { t } = useTranslation();
   return (
     <NavigationItemsUl>
       {!isAuthenticated && (
@@ -24,9 +27,10 @@ function NavigationItems({ isAuthenticated, close }) {
           link="/"
           icon={logo}
           altText="Čo nakúpiť - Domov"
-          caption="Domov"
+          caption={t("nav.home")}
         />
       )}
+      <LanguageSwitcher />
       {isAuthenticated && user ? (
         <UserMenu user={user} close={close} />
       ) : (
@@ -35,7 +39,7 @@ function NavigationItems({ isAuthenticated, close }) {
           link="/login"
           icon={loginIcon}
           altText="Čo nakúpiť - Prihlásiť"
-          caption="Prihlásiť"
+          caption={t("nav.login")}
         />
       )}
     </NavigationItemsUl>

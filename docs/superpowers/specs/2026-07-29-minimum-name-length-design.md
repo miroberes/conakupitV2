@@ -18,7 +18,7 @@ In scope:
 
 Out of scope (explicitly deferred):
 
-- Catalog item *text* is not independently checked — it's always derived from an already-created (and therefore already-validated) list item; there is no UI path to type a brand-new catalog name from scratch.
+- Catalog item _text_ is not independently checked — it's always derived from an already-created (and therefore already-validated) list item; there is no UI path to type a brand-new catalog name from scratch.
 - Live/on-blur validation (showing the error before the user attempts to submit). This stays submit-time only, matching every other validation already in the app (the empty-name check, the duplicate-name check). No new "touched field" UI state is introduced.
 - Any change to the minimum for existing saved data — this only guards new writes going forward.
 

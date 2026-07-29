@@ -39,7 +39,11 @@ class ErrorBoundary extends React.Component {
         <ThemeProvider theme={theme}>
           <ErrorWrapper>
             <p>Niečo sa pokazilo.</p>
-            <Button visible btnType="plain" clicked={() => window.location.reload()}>
+            <Button
+              visible
+              btnType="plain"
+              clicked={() => window.location.reload()}
+            >
               Obnoviť stránku
             </Button>
           </ErrorWrapper>

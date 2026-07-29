@@ -41,8 +41,12 @@ describe("Button", () => {
       </>,
     );
 
-    const plainColor = getComputedStyle(screen.getByText("Plain")).backgroundColor;
-    const warningColor = getComputedStyle(screen.getByText("Warning")).backgroundColor;
+    const plainColor = getComputedStyle(
+      screen.getByText("Plain"),
+    ).backgroundColor;
+    const warningColor = getComputedStyle(
+      screen.getByText("Warning"),
+    ).backgroundColor;
 
     expect(plainColor).not.toBe(warningColor);
     expect(plainColor).toBe("rgb(42, 42, 114)"); // theme.mainBlue #2a2a72

@@ -23,9 +23,11 @@
 ### Task 1: Firestore security rule for `catalogItems`
 
 **Files:**
+
 - Modify: `firestore.rules`
 
 **Interfaces:**
+
 - Produces: a `catalogItems/{itemId}` rule allowing `read`/`create` for any authenticated user and denying `update`/`delete`, which every later task's Firestore calls rely on being permitted.
 
 - [ ] **Step 1: Add the `catalogItems` match block**
@@ -91,11 +93,13 @@ git commit -m "Add catalogItems Firestore security rules"
 ### Task 2: `CatalogContext`
 
 **Files:**
+
 - Create: `src/contexts/CatalogContext.jsx`
 - Test: `src/contexts/CatalogContext.test.jsx`
 - Modify: `src/main.jsx`
 
 **Interfaces:**
+
 - Consumes: `useAuth()` from `src/contexts/AuthContext.jsx` (`{ user }`); `db` from `src/firebase.js`.
 - Produces (used by every later task): `useCatalog()` returning
   - `catalogItems: Array<{ id: string, text: string, category: string, createdAt: unknown }>`
@@ -407,10 +411,12 @@ git commit -m "Add CatalogContext for the catalogItems collection"
 ### Task 3: `SaveToCatalogModal`
 
 **Files:**
+
 - Create: `src/components/modals/SaveToCatalogModal.jsx`
 - Test: `src/components/modals/SaveToCatalogModal.test.jsx`
 
 **Interfaces:**
+
 - Consumes: none from earlier tasks directly (receives everything as props — follows the `DeleteModal`/`ListModal` convention of being purely presentational, not calling `useCatalog()` itself).
 - Props: `visible: boolean`, `itemText: string`, `categories: string[]`, `catalogError: string | null`, `onSave: (text: string, category: string) => Promise<boolean>`, `onSkip: () => void`.
 - Produces: a component `ListEditorPage` (Task 6) renders with `categories`/`catalogError` from `useCatalog()` and `onSave`/`onSkip` wired to its own handlers.
@@ -600,7 +606,11 @@ function SaveToCatalogModal({
         </SuggestionList>
       )}
       {catalogError && <ErrorText>Chyba: {catalogError}</ErrorText>}
-      <Button visible clicked={handleSave} disabled={submitting || !trimmedCategory}>
+      <Button
+        visible
+        clicked={handleSave}
+        disabled={submitting || !trimmedCategory}
+      >
         Uložiť
       </Button>
       <Button visible clicked={handleSkip}>
@@ -630,10 +640,12 @@ git commit -m "Add SaveToCatalogModal"
 ### Task 4: `CatalogPickerModal`
 
 **Files:**
+
 - Create: `src/components/modals/CatalogPickerModal.jsx`
 - Test: `src/components/modals/CatalogPickerModal.test.jsx`
 
 **Interfaces:**
+
 - Props: `visible: boolean`, `catalogItems: Array<{ id: string, text: string, category: string }>`, `onPick: (text: string) => void`, `onClose: () => void`.
 - Produces: a component `ListEditorPage` (Task 6) renders with `catalogItems` from `useCatalog()`.
 
@@ -832,12 +844,14 @@ git commit -m "Add CatalogPickerModal"
 ### Task 5: Autocomplete in `ListEditorForm` + browse button in `ListOfItems`
 
 **Files:**
+
 - Modify: `src/components/ListEditorForm/ListEditorForm.jsx`
 - Test: `src/components/ListEditorForm/ListEditorForm.test.jsx` (new)
 - Modify: `src/components/lists/ListOfItems.jsx`
 - Test: `src/components/lists/ListOfItems.test.jsx` (new)
 
 **Interfaces:**
+
 - Consumes: none from earlier tasks directly — both are presentational, receiving `catalogItems` and callbacks as props from `ListEditorPage` (Task 6).
 - Produces:
   - `filterCatalogItems(catalogItems, inputValue)` — exported pure function from `ListEditorForm.jsx`, case-insensitive substring match, returns `[]` for empty/whitespace input.
@@ -984,7 +998,9 @@ const SuggestionChip = styled.button`
 export function filterCatalogItems(catalogItems, inputValue) {
   const trimmed = inputValue.trim().toLowerCase();
   if (!trimmed) return [];
-  return catalogItems.filter((item) => item.text.toLowerCase().includes(trimmed));
+  return catalogItems.filter((item) =>
+    item.text.toLowerCase().includes(trimmed),
+  );
 }
 
 function ListEditorForm({
@@ -999,7 +1015,9 @@ function ListEditorForm({
   onPickCatalogItem,
 }) {
   const currentValue = updating ? listItemUpdating.listItemText : listItemText;
-  const suggestions = updating ? [] : filterCatalogItems(catalogItems, currentValue);
+  const suggestions = updating
+    ? []
+    : filterCatalogItems(catalogItems, currentValue);
 
   return (
     <form onSubmit={onSubmit}>
@@ -1237,9 +1255,11 @@ git commit -m "Add catalog autocomplete to ListEditorForm and browse button to L
 ### Task 6: Wire everything up in `ListEditorPage`
 
 **Files:**
+
 - Modify: `src/pages/ListEditorPage.jsx`
 
 **Interfaces:**
+
 - Consumes:
   - `useCatalog()` → `{ catalogItems, categories, isInCatalog, saveToCatalog, catalogError, clearCatalogError }` (Task 2).
   - `SaveToCatalogModal` (Task 3): `visible, itemText, categories, catalogError, onSave, onSkip`.
@@ -1259,21 +1279,21 @@ import { useCatalog } from "../contexts/CatalogContext";
 and inside `ListEditorPage`, add alongside the existing `useLists()` destructure:
 
 ```jsx
-  const {
-    catalogItems,
-    categories,
-    isInCatalog,
-    saveToCatalog,
-    catalogError,
-    clearCatalogError,
-  } = useCatalog();
+const {
+  catalogItems,
+  categories,
+  isInCatalog,
+  saveToCatalog,
+  catalogError,
+  clearCatalogError,
+} = useCatalog();
 ```
 
 Add two new pieces of UI-only state next to the existing ones (after `const [localError, setLocalError] = useState(null);`):
 
 ```jsx
-  const [savingCatalogItemText, setSavingCatalogItemText] = useState(null);
-  const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
+const [savingCatalogItemText, setSavingCatalogItemText] = useState(null);
+const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
 ```
 
 - [ ] **Step 2: Trigger the save prompt after marking an item done**
@@ -1281,18 +1301,18 @@ Add two new pieces of UI-only state next to the existing ones (after `const [loc
 Replace `listItemMarkDoneClickHandler`:
 
 ```jsx
-  const listItemMarkDoneClickHandler = async (id) => {
-    const item = items[id];
-    const markingDone = !item.listItemDone;
-    await updateItem(id, { listItemDone: markingDone });
-    setListModalMode(null);
-    setDeletingItemId(null);
-    setIsCreatingListItem(false);
-    setLocalError(null);
-    if (markingDone && !isInCatalog(item.listItemText)) {
-      setSavingCatalogItemText(item.listItemText);
-    }
-  };
+const listItemMarkDoneClickHandler = async (id) => {
+  const item = items[id];
+  const markingDone = !item.listItemDone;
+  await updateItem(id, { listItemDone: markingDone });
+  setListModalMode(null);
+  setDeletingItemId(null);
+  setIsCreatingListItem(false);
+  setLocalError(null);
+  if (markingDone && !isInCatalog(item.listItemText)) {
+    setSavingCatalogItemText(item.listItemText);
+  }
+};
 ```
 
 - [ ] **Step 3: Trigger the save prompt after deleting an item**
@@ -1300,14 +1320,14 @@ Replace `listItemMarkDoneClickHandler`:
 Replace `listItemDeleteConfirmedHandler` (the item's text must be captured before `deleteItem` removes it from `items` state):
 
 ```jsx
-  const listItemDeleteConfirmedHandler = async () => {
-    const deletedText = items[deletingItemId]?.listItemText;
-    await deleteItem(deletingItemId);
-    setDeletingItemId(null);
-    if (deletedText && !isInCatalog(deletedText)) {
-      setSavingCatalogItemText(deletedText);
-    }
-  };
+const listItemDeleteConfirmedHandler = async () => {
+  const deletedText = items[deletingItemId]?.listItemText;
+  await deleteItem(deletingItemId);
+  setDeletingItemId(null);
+  if (deletedText && !isInCatalog(deletedText)) {
+    setSavingCatalogItemText(deletedText);
+  }
+};
 ```
 
 - [ ] **Step 4: Add the new handlers**
@@ -1315,32 +1335,32 @@ Replace `listItemDeleteConfirmedHandler` (the item's text must be captured befor
 Add near the other list/item handlers (e.g. after `listItemDeleteCanceledHandler`):
 
 ```jsx
-  const handleSaveToCatalog = async (text, category) => {
-    const success = await saveToCatalog(text, category);
-    if (success) {
-      setSavingCatalogItemText(null);
-    }
-    return success;
-  };
-
-  const handleSkipCatalogSave = () => {
+const handleSaveToCatalog = async (text, category) => {
+  const success = await saveToCatalog(text, category);
+  if (success) {
     setSavingCatalogItemText(null);
-    clearCatalogError();
-  };
+  }
+  return success;
+};
 
-  const handleOpenCatalogPicker = () => setIsCatalogPickerVisible(true);
+const handleSkipCatalogSave = () => {
+  setSavingCatalogItemText(null);
+  clearCatalogError();
+};
 
-  const handleCloseCatalogPicker = () => setIsCatalogPickerVisible(false);
+const handleOpenCatalogPicker = () => setIsCatalogPickerVisible(true);
 
-  const handlePickCatalogItemFromPicker = async (text) => {
-    await createItem(text);
-    setIsCatalogPickerVisible(false);
-  };
+const handleCloseCatalogPicker = () => setIsCatalogPickerVisible(false);
 
-  const handlePickCatalogItemFromAutocomplete = async (text) => {
-    await createItem(text);
-    setListItemText("");
-  };
+const handlePickCatalogItemFromPicker = async (text) => {
+  await createItem(text);
+  setIsCatalogPickerVisible(false);
+};
+
+const handlePickCatalogItemFromAutocomplete = async (text) => {
+  await createItem(text);
+  setListItemText("");
+};
 ```
 
 - [ ] **Step 5: Pass the new props down and render the two new modals**
@@ -1348,80 +1368,82 @@ Add near the other list/item handlers (e.g. after `listItemDeleteCanceledHandler
 In the `ListEditorForm` usage, add `catalogItems` and `onPickCatalogItem`:
 
 ```jsx
-                <ListEditorForm
-                  onSubmit={listItemFormSubmitHandler}
-                  updating={isUpdating}
-                  listItemUpdating={editingItem}
-                  listItemText={listItemText}
-                  onChange={(e) => {
-                    if (isUpdating) {
-                      setEditingItem((prev) => ({
-                        ...prev,
-                        listItemText: e.target.value,
-                      }));
-                    } else {
-                      setListItemText(e.target.value);
-                    }
-                  }}
-                  submitButtonCaption={submitButtonCaption}
-                  onCancel={cancelListItemEditingHandler}
-                  catalogItems={catalogItems}
-                  onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
-                />
+<ListEditorForm
+  onSubmit={listItemFormSubmitHandler}
+  updating={isUpdating}
+  listItemUpdating={editingItem}
+  listItemText={listItemText}
+  onChange={(e) => {
+    if (isUpdating) {
+      setEditingItem((prev) => ({
+        ...prev,
+        listItemText: e.target.value,
+      }));
+    } else {
+      setListItemText(e.target.value);
+    }
+  }}
+  submitButtonCaption={submitButtonCaption}
+  onCancel={cancelListItemEditingHandler}
+  catalogItems={catalogItems}
+  onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
+/>
 ```
 
 In the `ListOfItems` usage, add `onOpenCatalogPicker`:
 
 ```jsx
-            <ListOfItems
-              currentListName={currentListName}
-              listItems={items}
-              loadingListItems={loadingItems}
-              clicked={listItemClickHandler}
-              markdone={listItemMarkDoneClickHandler}
-              onDelete={listItemDeleteClickHandler}
-              isDeleteModalVisible={!!deletingItemId}
-              listItemDeletingKey={deletingItemId}
-              confirmDelete={listItemDeleteConfirmedHandler}
-              cancelDelete={listItemDeleteCanceledHandler}
-              onCreateButtonClick={() => {
-                setIsCreatingListItem(true);
-                setListModalMode(null);
-                setDeletingListId(null);
-                setDeletingItemId(null);
-              }}
-              isCreateListItemButtonHidden={
-                isCreatingListItem || isUpdating || !!deletingItemId
-              }
-              isListModalVisible={isListModalVisible}
-              onOpenCatalogPicker={handleOpenCatalogPicker}
-            />
+<ListOfItems
+  currentListName={currentListName}
+  listItems={items}
+  loadingListItems={loadingItems}
+  clicked={listItemClickHandler}
+  markdone={listItemMarkDoneClickHandler}
+  onDelete={listItemDeleteClickHandler}
+  isDeleteModalVisible={!!deletingItemId}
+  listItemDeletingKey={deletingItemId}
+  confirmDelete={listItemDeleteConfirmedHandler}
+  cancelDelete={listItemDeleteCanceledHandler}
+  onCreateButtonClick={() => {
+    setIsCreatingListItem(true);
+    setListModalMode(null);
+    setDeletingListId(null);
+    setDeletingItemId(null);
+  }}
+  isCreateListItemButtonHidden={
+    isCreatingListItem || isUpdating || !!deletingItemId
+  }
+  isListModalVisible={isListModalVisible}
+  onOpenCatalogPicker={handleOpenCatalogPicker}
+/>
 ```
 
 At the top of the rendered `<div>` (next to `<ListModal .../>`, before `<ListOfLists .../>`), add:
 
 ```jsx
-      <SaveToCatalogModal
-        visible={!!savingCatalogItemText}
-        itemText={savingCatalogItemText}
-        categories={categories}
-        catalogError={catalogError}
-        onSave={handleSaveToCatalog}
-        onSkip={handleSkipCatalogSave}
-      />
+<SaveToCatalogModal
+  visible={!!savingCatalogItemText}
+  itemText={savingCatalogItemText}
+  categories={categories}
+  catalogError={catalogError}
+  onSave={handleSaveToCatalog}
+  onSkip={handleSkipCatalogSave}
+/>
 ```
 
 After the existing `{sharingListId && (...)}` block, add:
 
 ```jsx
-      {isCatalogPickerVisible && (
-        <CatalogPickerModal
-          visible
-          catalogItems={catalogItems}
-          onPick={handlePickCatalogItemFromPicker}
-          onClose={handleCloseCatalogPicker}
-        />
-      )}
+{
+  isCatalogPickerVisible && (
+    <CatalogPickerModal
+      visible
+      catalogItems={catalogItems}
+      onPick={handlePickCatalogItemFromPicker}
+      onClose={handleCloseCatalogPicker}
+    />
+  );
+}
 ```
 
 Add the two new imports at the top with the other modal imports:
@@ -1439,6 +1461,7 @@ Expected: all tests PASS, lint reports no new errors, build succeeds.
 - [ ] **Step 7: Manual smoke test**
 
 Run: `npm run dev`, log in against the real `conakupit-v2` project, and:
+
 1. Add an item, mark it done — confirm the save prompt appears with a working category picker (typing filters suggestions, tapping a suggestion fills the input, saving with a brand-new category also works).
 2. Delete an item not yet in the catalog — confirm the same prompt appears.
 3. Add an item whose text is already in the catalog and mark it done (or delete it) — confirm no prompt appears.

@@ -23,10 +23,12 @@
 ### Task 1: `firebase.js` lazy singleton
 
 **Files:**
+
 - Modify: `src/firebase.js`
 - Test: `src/firebase.test.js` (new)
 
 **Interfaces:**
+
 - Produces: `getFirebaseAuth(): Auth` and `getFirebaseDb(): Firestore`, both lazily initializing on first call and returning the same cached instance thereafter. Replaces the previous `auth`/`db` named exports entirely — every later task's `*.real.js` file calls these two functions instead.
 
 - [ ] **Step 1: Write the failing tests**
@@ -153,10 +155,12 @@ git commit -m "Make firebase.js lazily initialize Firebase"
 ### Task 2: `mockStore.js` — shared in-memory fake database
 
 **Files:**
+
 - Create: `src/services/mockStore.js`
 - Test: `src/services/mockStore.test.js`
 
 **Interfaces:**
+
 - Produces (used by Tasks 3-5's `*.mock.js` files):
   - Auth: `resetStore()`, `getCurrentUser()`, `subscribeToAuthState(onChange): unsubscribe`, `loginWithCredentials(email, password): {uid, email}` (throws on failure), `signupWithCredentials(email, password): {uid, email}` (throws if email taken), `logoutCurrentUser()`, `upsertUser(uid, email)`, `getUser(uid): {email} | null`, `findUserByEmail(email): {uid, email} | null`.
   - Lists/items: `subscribeToLists(uid, onNext): unsubscribe`, `createList(uid, ownerEmail, name)`, `updateListName(listId, name)`, `hasItems(listId): boolean`, `deleteList(listId)`, `subscribeToItems(listId, onNext): unsubscribe`, `createItem(listId, text)`, `updateItem(listId, itemId, fields)`, `deleteItem(listId, itemId)`, `shareList(listId, inviteeUid, inviteeEmail)`, `removeShare(listId, uid)`.
@@ -694,13 +698,11 @@ export function subscribeToItems(listId, onNext) {
 }
 
 export function createItem(listId, text) {
-  itemsByListId
-    .get(listId)
-    .set(nextId(), {
-      listItemText: text,
-      listItemDone: false,
-      createdAt: nextCreatedAt(),
-    });
+  itemsByListId.get(listId).set(nextId(), {
+    listItemText: text,
+    listItemDone: false,
+    createdAt: nextCreatedAt(),
+  });
   getItemsTopic(listId).publish();
 }
 
@@ -746,11 +748,13 @@ git commit -m "Add mockStore: shared in-memory fake database with seed data"
 ### Task 3: Auth service (`auth.js` / `auth.real.js` / `auth.mock.js`)
 
 **Files:**
+
 - Create: `src/services/auth.real.js`
 - Create: `src/services/auth.mock.js`
 - Create: `src/services/auth.js`
 
 **Interfaces:**
+
 - Consumes: `getFirebaseAuth`, `getFirebaseDb` (Task 1); `mockStore`'s auth functions (Task 2).
 - Produces (used by Task 6): `subscribeToAuthState(onUserChanged): unsubscribe`, `login(email, password): Promise<{uid, email}>`, `signup(email, password): Promise<{uid, email}>`, `logout(): Promise<void>`, `resetPassword(email): Promise<void>`, `upsertUserProfile(uid, email): Promise<void>`.
 
@@ -772,7 +776,9 @@ import { getFirebaseAuth, getFirebaseDb } from "../firebase";
 export function subscribeToAuthState(onUserChanged) {
   return onAuthStateChanged(getFirebaseAuth(), (firebaseUser) => {
     onUserChanged(
-      firebaseUser ? { uid: firebaseUser.uid, email: firebaseUser.email } : null,
+      firebaseUser
+        ? { uid: firebaseUser.uid, email: firebaseUser.email }
+        : null,
     );
   });
 }
@@ -879,11 +885,13 @@ git commit -m "Add auth service (real + mock)"
 ### Task 4: Lists/items/sharing service (`lists.js` / `lists.real.js` / `lists.mock.js`)
 
 **Files:**
+
 - Create: `src/services/lists.real.js`
 - Create: `src/services/lists.mock.js`
 - Create: `src/services/lists.js`
 
 **Interfaces:**
+
 - Consumes: `getFirebaseDb` (Task 1); `mockStore`'s lists/items functions (Task 2).
 - Produces (used by Task 7): `subscribeToLists(uid, onNext, onError): unsubscribe`, `subscribeToItems(listId, onNext, onError): unsubscribe`, `createList(uid, ownerEmail, name): Promise<void>`, `updateList(listId, name): Promise<void>`, `hasItems(listId): Promise<boolean>`, `deleteList(listId): Promise<void>`, `createItem(listId, text): Promise<void>`, `updateItem(listId, itemId, fields): Promise<void>`, `deleteItem(listId, itemId): Promise<void>`, `findUserByEmail(email): Promise<{uid, email} | null>`, `shareList(listId, inviteeUid, inviteeEmail): Promise<void>`, `removeShare(listId, uid): Promise<void>`.
 
@@ -1139,11 +1147,13 @@ git commit -m "Add lists/items/sharing service (real + mock)"
 ### Task 5: Catalog service (`catalog.js` / `catalog.real.js` / `catalog.mock.js`)
 
 **Files:**
+
 - Create: `src/services/catalog.real.js`
 - Create: `src/services/catalog.mock.js`
 - Create: `src/services/catalog.js`
 
 **Interfaces:**
+
 - Consumes: `getFirebaseDb` (Task 1); `mockStore`'s catalog functions (Task 2).
 - Produces (used by Task 8): `subscribeToCatalog(onNext, onError): unsubscribe`, `saveToCatalog(text, category): Promise<void>`.
 
@@ -1152,7 +1162,12 @@ No dedicated test file — same reasoning as Tasks 3-4. `CatalogContext.test.jsx
 - [ ] **Step 1: Create `src/services/catalog.real.js`**
 
 ```js
-import { addDoc, collection, onSnapshot, serverTimestamp } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  onSnapshot,
+  serverTimestamp,
+} from "firebase/firestore";
 import { getFirebaseDb } from "../firebase";
 
 export function subscribeToCatalog(onNext, onError) {
@@ -1216,9 +1231,11 @@ git commit -m "Add catalog service (real + mock)"
 ### Task 6: Refactor `AuthContext.jsx` to use the auth service
 
 **Files:**
+
 - Modify: `src/contexts/AuthContext.jsx`
 
 **Interfaces:**
+
 - Consumes: `subscribeToAuthState`, `login`, `signup`, `logout`, `resetPassword`, `upsertUserProfile` from `../services/auth` (Task 3).
 - Produces: `useAuth()` — same shape as before (`user`, `loading`, `authError`, `passwordResetSent`, `login`, `signup`, `logout`, `resetPassword`, `clearAuthError`). No consumer of `useAuth()` needs to change.
 
@@ -1331,9 +1348,11 @@ git commit -m "Route AuthContext through the auth service"
 ### Task 7: Refactor `ListsContext.jsx` to use the lists service
 
 **Files:**
+
 - Modify: `src/contexts/ListsContext.jsx`
 
 **Interfaces:**
+
 - Consumes: `subscribeToLists`, `subscribeToItems`, `createList`, `updateList`, `hasItems`, `deleteList`, `createItem`, `updateItem`, `deleteItem`, `findUserByEmail`, `shareList`, `removeShare` from `../services/lists` (Task 4).
 - Produces: `useLists()` — same shape as before (unchanged: `lists`, `loadingLists`, `currentListId`, `currentListName`, `items`, `loadingItems`, `listsError`, `selectList`, `createList`, `updateList`, `deleteList`, `createItem`, `updateItem`, `deleteItem`, `shareList`, `removeShare`, `clearListsError`). No consumer of `useLists()` needs to change.
 
@@ -1555,10 +1574,12 @@ git commit -m "Route ListsContext through the lists service"
 ### Task 8: Refactor `CatalogContext.jsx` and its test to use the catalog service
 
 **Files:**
+
 - Modify: `src/contexts/CatalogContext.jsx`
 - Modify: `src/contexts/CatalogContext.test.jsx`
 
 **Interfaces:**
+
 - Consumes: `subscribeToCatalog`, `saveToCatalog` from `../services/catalog` (Task 5).
 - Produces: `useCatalog()` — unchanged shape (`catalogItems`, `loadingCatalog`, `categories`, `isInCatalog`, `saveToCatalog`, `catalogError`, `clearCatalogError`).
 
@@ -1706,7 +1727,10 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { saveToCatalog as serviceSaveToCatalog, subscribeToCatalog } from "../services/catalog";
+import {
+  saveToCatalog as serviceSaveToCatalog,
+  subscribeToCatalog,
+} from "../services/catalog";
 import { useAuth } from "./AuthContext";
 
 const CatalogContext = createContext(null);
@@ -1813,9 +1837,11 @@ git commit -m "Route CatalogContext through the catalog service"
 ### Task 9: `dev:mock` script and end-to-end verification
 
 **Files:**
+
 - Modify: `package.json`
 
 **Interfaces:**
+
 - Produces: `npm run dev:mock`, the feature's user-facing entry point. No further tasks depend on this one.
 
 - [ ] **Step 1: Add the script**
@@ -1857,6 +1883,7 @@ Expected: app loads and logs in against the real `conakupit-v2` project exactly 
 Temporarily rename `.env` out of the way (e.g. `mv .env .env.bak`), then run: `npm run dev:mock`
 
 Expected, using the browser at the printed local URL:
+
 1. App loads with no errors about missing Firebase config.
 2. Logging in as `alice@example.com` / `Alice1234` works; both "Nákup" (shared) and, after logging out and back in as `bob@example.com` / `Bob12345`, "Drogéria" (private) are visible with their seeded items.
 3. Adding, marking done, and deleting items works and updates immediately.
