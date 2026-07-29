@@ -4,6 +4,7 @@ import { ThemeProvider } from "styled-components";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import theme from "../../theme";
+import { ColorSchemeProvider } from "../../contexts/ColorSchemeContext";
 import Header from "./Header";
 
 vi.mock("../../contexts/AuthContext", () => ({
@@ -14,7 +15,13 @@ function renderHeader(props = {}) {
   return render(
     <MemoryRouter>
       <ThemeProvider theme={theme}>
-        <Header isAuthenticated={false} toggleSideMenu={() => {}} {...props} />
+        <ColorSchemeProvider>
+          <Header
+            isAuthenticated={false}
+            toggleSideMenu={() => {}}
+            {...props}
+          />
+        </ColorSchemeProvider>
       </ThemeProvider>
     </MemoryRouter>,
   );

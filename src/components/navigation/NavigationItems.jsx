@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import NavigationItem from "./NavigationItem";
 import UserMenu from "./UserMenu";
 import LanguageSwitcher from "./LanguageSwitcher";
+import ThemeSwitcher from "./ThemeSwitcher";
 import { useAuth } from "../../contexts/AuthContext";
 
 const NavigationItemsUl = styled.ul`
@@ -30,6 +31,7 @@ function NavigationItems({ isAuthenticated, close }) {
         <NavigationItem clicked={close} link="/" caption={t("nav.home")} />
       )}
       <LanguageSwitcher />
+      <ThemeSwitcher />
       {isAuthenticated && user ? (
         <UserMenu user={user} close={close} />
       ) : (

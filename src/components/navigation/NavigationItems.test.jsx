@@ -4,6 +4,7 @@ import { ThemeProvider } from "styled-components";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import theme from "../../theme";
+import { ColorSchemeProvider } from "../../contexts/ColorSchemeContext";
 import NavigationItems from "./NavigationItems";
 
 vi.mock("../../contexts/AuthContext", () => ({
@@ -14,7 +15,12 @@ function renderNavigationItems(isAuthenticated) {
   return render(
     <MemoryRouter>
       <ThemeProvider theme={theme}>
-        <NavigationItems isAuthenticated={isAuthenticated} close={() => {}} />
+        <ColorSchemeProvider>
+          <NavigationItems
+            isAuthenticated={isAuthenticated}
+            close={() => {}}
+          />
+        </ColorSchemeProvider>
       </ThemeProvider>
     </MemoryRouter>,
   );
