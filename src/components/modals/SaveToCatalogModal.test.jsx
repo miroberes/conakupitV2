@@ -66,4 +66,16 @@ describe("SaveToCatalogModal", () => {
     renderModal({ catalogError: "network down" });
     expect(screen.getByText(/network down/)).toBeInTheDocument();
   });
+
+  it("shows an error and does not call onSave for a too-short category", async () => {
+    const { onSave } = renderModal();
+
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(
+      screen.getByText(/Kategória musí mať aspoň 3 znaky/),
+    ).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
 });

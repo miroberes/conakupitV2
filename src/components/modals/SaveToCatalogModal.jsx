@@ -49,6 +49,7 @@ function SaveToCatalogModal({
 }) {
   const [category, setCategory] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [localError, setLocalError] = useState(null);
 
   if (!visible) return null;
 
@@ -61,6 +62,11 @@ function SaveToCatalogModal({
 
   const handleSave = async () => {
     if (!trimmedCategory) return;
+    setLocalError(null);
+    if (trimmedCategory.length < 3) {
+      setLocalError("Kategória musí mať aspoň 3 znaky");
+      return;
+    }
     setSubmitting(true);
     const success = await onSave(itemText, category);
     setSubmitting(false);
@@ -87,14 +93,24 @@ function SaveToCatalogModal({
       {suggestions.length > 0 && (
         <SuggestionList>
           {suggestions.map((c) => (
-            <SuggestionChip key={c} type="button" onClick={() => setCategory(c)}>
+            <SuggestionChip
+              key={c}
+              type="button"
+              onClick={() => setCategory(c)}
+            >
               {c}
             </SuggestionChip>
           ))}
         </SuggestionList>
       )}
-      {catalogError && <ErrorText>Chyba: {catalogError}</ErrorText>}
-      <Button visible clicked={handleSave} disabled={submitting || !trimmedCategory}>
+      {(catalogError || localError) && (
+        <ErrorText>Chyba: {catalogError || localError}</ErrorText>
+      )}
+      <Button
+        visible
+        clicked={handleSave}
+        disabled={submitting || !trimmedCategory}
+      >
         Uložiť
       </Button>
       <Button visible clicked={handleSkip}>
