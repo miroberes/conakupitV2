@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 
 const Overlay = styled.div`
@@ -85,6 +86,8 @@ function CatalogPickerModal({
   onClose,
   errorMessage,
 }) {
+  const { t } = useTranslation();
+
   if (!visible) return null;
 
   const groups = groupByCategory(catalogItems);
@@ -92,8 +95,10 @@ function CatalogPickerModal({
   return (
     <Overlay onClick={onClose}>
       <ModalInner onClick={(e) => e.stopPropagation()}>
-        <Title>Vybrať z katalógu</Title>
-        {errorMessage && <ErrorText>Chyba: {errorMessage}</ErrorText>}
+        <Title>{t("item.pickFromCatalog")}</Title>
+        {errorMessage && (
+          <ErrorText>{t("common.errorPrefix", { message: errorMessage })}</ErrorText>
+        )}
         <ModalContent>
           {groups.map(({ category, items }) => (
             <div key={category}>
@@ -111,7 +116,7 @@ function CatalogPickerModal({
           ))}
         </ModalContent>
         <Button visible clicked={onClose}>
-          Zatvoriť
+          {t("common.close")}
         </Button>
       </ModalInner>
     </Overlay>

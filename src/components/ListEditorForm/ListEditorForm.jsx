@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 
 const ListEditorFormTextarea = styled.textarea`
@@ -60,6 +61,7 @@ function ListEditorForm({
   onPickCatalogItem,
   errorMessage,
 }) {
+  const { t } = useTranslation();
   const currentValue = updating ? listItemUpdating.listItemText : listItemText;
   const suggestions = updating
     ? []
@@ -68,7 +70,9 @@ function ListEditorForm({
   return (
     <form onSubmit={onSubmit}>
       <ListEditorFormTextarea value={currentValue} onChange={onChange} />
-      {errorMessage && <ErrorText>Chyba: {errorMessage}</ErrorText>}
+      {errorMessage && (
+        <ErrorText>{t("common.errorPrefix", { message: errorMessage })}</ErrorText>
+      )}
       {suggestions.length > 0 && (
         <SuggestionList>
           {suggestions.map((item) => (
@@ -85,7 +89,7 @@ function ListEditorForm({
       <ButtonRow>
         <Button visible>{submitButtonCaption}</Button>
         <Button visible clicked={onCancel}>
-          Zrušiť
+          {t("common.cancel")}
         </Button>
       </ButtonRow>
     </form>
