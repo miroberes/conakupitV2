@@ -7,6 +7,7 @@ import React, { useEffect, useState } from "react";
 import styled, { ThemeProvider, createGlobalStyle } from "styled-components";
 import { buildTheme } from "../../theme";
 import { useAuth } from "../../contexts/AuthContext";
+import { useColorScheme } from "../../contexts/ColorSchemeContext";
 import {
   autoemail,
   autologin,
@@ -46,27 +47,10 @@ const Inner = styled.div`
 
 const Main = styled.main``;
 
-function useColorScheme() {
-  const [scheme, setScheme] = useState(() =>
-    window.matchMedia?.("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light",
-  );
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleChange = (event) => setScheme(event.matches ? "dark" : "light");
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, []);
-
-  return scheme;
-}
-
 function Layout({ children }) {
   const { user, login } = useAuth();
   const [isSideMenuShown, setIsSideMenuShown] = useState(false);
-  const scheme = useColorScheme();
+  const { scheme } = useColorScheme();
   const theme = buildTheme(scheme);
 
   useEffect(() => {
