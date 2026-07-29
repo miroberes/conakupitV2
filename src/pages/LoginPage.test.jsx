@@ -1,0 +1,81 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+import "../i18n";
+import { useAuth } from "../contexts/AuthContext";
+import LoginPage from "./LoginPage";
+
+const baseAuth = {
+  user: null,
+  loading: false,
+  authError: null,
+  passwordResetSent: false,
+  login: vi.fn(),
+  signup: vi.fn(),
+  resetPassword: vi.fn(),
+  clearAuthError: vi.fn(),
+};
+
+vi.mock("../contexts/AuthContext", () => ({
+  useAuth: vi.fn(),
+}));
+
+function renderLoginPage() {
+  return render(
+    <MemoryRouter>
+      <LoginPage />
+    </MemoryRouter>,
+  );
+}
+
+describe("LoginPage", () => {
+  it("shows the translated login submit button and switch-mode link by default", () => {
+    useAuth.mockReturnValue({ ...baseAuth });
+
+    renderLoginPage();
+
+    expect(screen.getByText("Prihlásenie")).toBeInTheDocument();
+    expect(
+      screen.getByText("Registrácia", { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Zabudnuté heslo?")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("e-mailová adresa")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("heslo")).toBeInTheDocument();
+  });
+
+  it("shows the translated password-reset modal instructions", async () => {
+    useAuth.mockReturnValue({ ...baseAuth });
+
+    renderLoginPage();
+    await userEvent.click(screen.getByText("Zabudnuté heslo?"));
+
+    expect(
+      screen.getByText(/Skontrolujte alebo vypíšte prihlasovaciu/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Vytvoriť nové heslo")).toBeInTheDocument();
+    expect(screen.getByText("Späť na prihlásenie")).toBeInTheDocument();
+  });
+
+  it("shows the translated reset-sent confirmation with the interpolated email", async () => {
+    useAuth.mockReturnValue({
+      ...baseAuth,
+      passwordResetSent: true,
+    });
+
+    renderLoginPage();
+    await userEvent.click(screen.getByText("Zabudnuté heslo?"));
+
+    expect(
+      screen.getByText(/Na e-mail.*bude zaslaný odkaz/),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the translated error prefix when authError is set", () => {
+    useAuth.mockReturnValue({ ...baseAuth, authError: "invalid credentials" });
+
+    renderLoginPage();
+
+    expect(screen.getByText(/Chyba: invalid credentials/)).toBeInTheDocument();
+  });
+});
