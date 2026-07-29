@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDuplicateListItem } from "./ListEditorPage";
+import { isDuplicateListItem, isNameTooShort } from "./ListEditorPage";
 
 const ITEMS = {
   item1: { listItemText: "Mlieko", listItemDone: false },
@@ -25,5 +25,23 @@ describe("isDuplicateListItem", () => {
 
   it("returns false when there are no items yet", () => {
     expect(isDuplicateListItem(null, "Mlieko")).toBe(false);
+  });
+});
+
+describe("isNameTooShort", () => {
+  it("returns true for a 1-character string", () => {
+    expect(isNameTooShort("a")).toBe(true);
+  });
+
+  it("returns true for a 2-character string", () => {
+    expect(isNameTooShort("ab")).toBe(true);
+  });
+
+  it("returns false for a 3-character string", () => {
+    expect(isNameTooShort("abc")).toBe(false);
+  });
+
+  it("returns true when trimming brings it under 3 characters", () => {
+    expect(isNameTooShort("  ab  ")).toBe(true);
   });
 });

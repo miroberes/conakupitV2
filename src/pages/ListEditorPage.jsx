@@ -26,6 +26,10 @@ export function isDuplicateListItem(items, text) {
   );
 }
 
+export function isNameTooShort(text) {
+  return text.trim().length < 3;
+}
+
 const LoginMessage = styled.div`
   a {
     text-decoration: none;
@@ -106,6 +110,10 @@ function ListEditorPage() {
         setLocalError("Položka zoznamu neobsahuje žiadny text");
         return;
       }
+      if (isNameTooShort(editingItem.listItemText)) {
+        setLocalError("Položka zoznamu musí mať aspoň 3 znaky");
+        return;
+      }
       await updateItem(editingItem.id, {
         listItemText: editingItem.listItemText,
       });
@@ -114,6 +122,10 @@ function ListEditorPage() {
     } else {
       if (!listItemText.trim()) {
         setLocalError("Položka zoznamu neobsahuje žiadny text");
+        return;
+      }
+      if (isNameTooShort(listItemText)) {
+        setLocalError("Položka zoznamu musí mať aspoň 3 znaky");
         return;
       }
       if (isDuplicateListItem(items, listItemText)) {
@@ -242,6 +254,10 @@ function ListEditorPage() {
       setLocalError("Zoznam musí mať názov");
       return;
     }
+    if (isNameTooShort(newListName)) {
+      setLocalError("Názov zoznamu musí mať aspoň 3 znaky");
+      return;
+    }
     if (lists && Object.values(lists).some((l) => l.listName === newListName)) {
       setLocalError(`Zoznam s názvom ${newListName} už existuje`);
       return;
@@ -265,6 +281,10 @@ function ListEditorPage() {
   const listUpdateSubmitHandler = async () => {
     if (!newListName.trim()) {
       setLocalError("Zoznam musí mať názov");
+      return;
+    }
+    if (isNameTooShort(newListName)) {
+      setLocalError("Názov zoznamu musí mať aspoň 3 znaky");
       return;
     }
     if (lists && Object.values(lists).some((l) => l.listName === newListName)) {
