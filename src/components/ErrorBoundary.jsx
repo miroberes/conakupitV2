@@ -1,6 +1,7 @@
 import React from "react";
 import PropTypes from "prop-types";
 import styled, { ThemeProvider } from "styled-components";
+import { withTranslation } from "react-i18next";
 import Button from "./ui/Button";
 import theme from "../theme";
 
@@ -28,7 +29,7 @@ class ErrorBoundary extends React.Component {
 
   render() {
     const { hasError } = this.state;
-    const { children } = this.props;
+    const { children, t } = this.props;
 
     if (hasError) {
       // This boundary sits outside AuthProvider/ListsProvider so it can catch
@@ -38,13 +39,13 @@ class ErrorBoundary extends React.Component {
       return (
         <ThemeProvider theme={theme}>
           <ErrorWrapper>
-            <p>Niečo sa pokazilo.</p>
+            <p>{t("errorBoundary.message")}</p>
             <Button
               visible
               btnType="plain"
               clicked={() => window.location.reload()}
             >
-              Obnoviť stránku
+              {t("errorBoundary.reload")}
             </Button>
           </ErrorWrapper>
         </ThemeProvider>
@@ -57,6 +58,7 @@ class ErrorBoundary extends React.Component {
 
 ErrorBoundary.propTypes = {
   children: PropTypes.node.isRequired,
+  t: PropTypes.func.isRequired,
 };
 
-export default ErrorBoundary;
+export default withTranslation()(ErrorBoundary);
