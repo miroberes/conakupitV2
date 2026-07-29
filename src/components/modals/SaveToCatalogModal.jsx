@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import styled from "styled-components";
+import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
 
@@ -47,6 +48,7 @@ function SaveToCatalogModal({
   onSave,
   onSkip,
 }) {
+  const { t } = useTranslation();
   const [category, setCategory] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState(null);
@@ -64,7 +66,7 @@ function SaveToCatalogModal({
     if (!trimmedCategory) return;
     setLocalError(null);
     if (trimmedCategory.length < 3) {
-      setLocalError("Kategória musí mať aspoň 3 znaky");
+      setLocalError(t("catalog.categoryTooShort"));
       return;
     }
     setSubmitting(true);
@@ -83,10 +85,12 @@ function SaveToCatalogModal({
   return (
     <StyledSaveToCatalogModal>
       <div>
-        Uložiť <strong>{itemText}</strong> do katalógu?
+        <Trans i18nKey="catalog.saveModalPrompt" values={{ itemText }}>
+          Uložiť <strong>{{ itemText }}</strong> do katalógu?
+        </Trans>
       </div>
       <Input
-        placeholder="Kategória"
+        placeholder={t("catalog.categoryPlaceholder")}
         value={category}
         inputChanged={(e) => setCategory(e.target.value)}
       />
@@ -104,17 +108,19 @@ function SaveToCatalogModal({
         </SuggestionList>
       )}
       {(catalogError || localError) && (
-        <ErrorText>Chyba: {catalogError || localError}</ErrorText>
+        <ErrorText>
+          {t("common.errorPrefix", { message: catalogError || localError })}
+        </ErrorText>
       )}
       <Button
         visible
         clicked={handleSave}
         disabled={submitting || !trimmedCategory}
       >
-        Uložiť
+        {t("catalog.save")}
       </Button>
       <Button visible clicked={handleSkip}>
-        Preskočiť
+        {t("catalog.skip")}
       </Button>
     </StyledSaveToCatalogModal>
   );

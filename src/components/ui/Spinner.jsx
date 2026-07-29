@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import spinnerImg from "../../assets/spinnerRight.gif";
 
 const SpinnerWrapper = styled.div`
@@ -8,9 +9,10 @@ const SpinnerWrapper = styled.div`
 `;
 
 function Spinner() {
+  const { t } = useTranslation();
   return (
     <SpinnerWrapper>
-      <img src={spinnerImg} alt="Loading..." />
+      <img src={spinnerImg} alt={t("spinner.loading")} />
     </SpinnerWrapper>
   );
 }

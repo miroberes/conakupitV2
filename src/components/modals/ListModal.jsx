@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 
@@ -26,14 +27,18 @@ function ListModal({
   onListModalCancel,
   listModalAction,
 }) {
+  const { t } = useTranslation();
+
   if (!isListModalVisible) return null;
 
   const submitCaption =
-    listModalAction === "updateList" ? "Zmeniť názov zoznamu" : "Pridať zoznam";
+    listModalAction === "updateList"
+      ? t("listModal.renameSubmit")
+      : t("listModal.createSubmit");
   const title =
     listModalAction === "updateList"
-      ? "Zmeňte názov zoznamu"
-      : "Vytvorte nový zoznam";
+      ? t("listModal.renameTitle")
+      : t("listModal.createTitle");
 
   return (
     <StyledListModal>
@@ -46,7 +51,7 @@ function ListModal({
         {submitCaption}
       </Button>
       <Button visible clicked={onListModalCancel}>
-        Zrušiť
+        {t("common.cancel")}
       </Button>
     </StyledListModal>
   );

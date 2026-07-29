@@ -1,6 +1,7 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
 
 const HomeTitle = styled(NavLink)`
@@ -43,12 +44,13 @@ const LoginSubtitle = styled(NavLink)`
 
 function HomePage() {
   const { user } = useAuth();
+  const { t } = useTranslation();
 
   if (user) {
     return (
       <div>
         <HomeSubtitle to="/list-editor">
-          <p>Nákupný zoznam</p>
+          <p>{t("home.shoppingListLink")}</p>
         </HomeSubtitle>
         <HomeTitle to="/list-editor">Čo nakúpiť</HomeTitle>
       </div>
@@ -58,10 +60,10 @@ function HomePage() {
   return (
     <div>
       <br />
-      <LoginLink to="/login">Pre prístup k zoznamom</LoginLink>
+      <LoginLink to="/login">{t("auth.accessPrompt")}</LoginLink>
       <br />
       <br />
-      <LoginSubtitle to="/login">Prihlásenie</LoginSubtitle>
+      <LoginSubtitle to="/login">{t("auth.login")}</LoginSubtitle>
     </div>
   );
 }

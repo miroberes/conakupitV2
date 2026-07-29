@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import ListItem from "./ListItem";
 import IconButtonRow from "../ui/IconButtonRow";
 import IconButton from "../ui/IconButton";
@@ -14,6 +15,7 @@ const StyledListRow = styled.div`
 `;
 
 function ListRow({ clicked, content, done, markdone, onDelete, itemKey }) {
+  const { t } = useTranslation();
   return (
     <StyledListRow>
       <ListItem content={content} done={done} clicked={clicked} />
@@ -21,12 +23,12 @@ function ListRow({ clicked, content, done, markdone, onDelete, itemKey }) {
         <IconButtonRow>
           <IconButton
             icon={doneIcon}
-            altName="mark list item as done"
+            altName={t("item.markDone")}
             clicked={() => markdone(itemKey)}
           />
           <IconButton
             icon={deleteIcon}
-            altName="delete list item"
+            altName={t("item.delete")}
             clicked={() => onDelete(itemKey)}
           />
         </IconButtonRow>

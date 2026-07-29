@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import {
   createItem as serviceCreateItem,
   createList as serviceCreateList,
@@ -26,6 +27,7 @@ const ListsContext = createContext(null);
 
 export function ListsProvider({ children }) {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [lists, setLists] = useState(null);
   const [loadingLists, setLoadingLists] = useState(false);
   const [currentListId, setCurrentListId] = useState(null);
@@ -117,9 +119,7 @@ export function ListsProvider({ children }) {
     const listHasItems = await hasItems(listId);
     if (listHasItems) {
       const listName = lists?.[listId]?.listName || listId;
-      setListsError(
-        `Zoznam "${listName}" nie je prázdny. Pred zmazaním zoznamu vymažte položky.`,
-      );
+      setListsError(t("list.notEmpty", { name: listName }));
       return;
     }
 
@@ -148,7 +148,7 @@ export function ListsProvider({ children }) {
   const shareList = async (listId, email) => {
     const invitee = await findUserByEmail(email);
     if (!invitee) {
-      setListsError("Používateľ s týmto e-mailom neexistuje.");
+      setListsError(t("share.userNotFound"));
       return;
     }
     await serviceShareList(listId, invitee.uid, invitee.email);

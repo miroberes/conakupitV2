@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
+import "../../i18n";
 import theme from "../../theme";
 import CatalogPickerModal from "./CatalogPickerModal";
 
@@ -62,5 +63,11 @@ describe("CatalogPickerModal", () => {
     expect(
       screen.getByText(/Táto položka sa už v zozname nachádza/),
     ).toBeInTheDocument();
+  });
+
+  it("shows the translated modal title and close button", () => {
+    renderModal();
+    expect(screen.getByText("Vybrať z katalógu")).toBeInTheDocument();
+    expect(screen.getByText("Zatvoriť")).toBeInTheDocument();
   });
 });

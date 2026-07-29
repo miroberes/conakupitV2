@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 
 const Version = styled.div`
   font-style: italic;
@@ -13,9 +14,14 @@ const StyledFooter = styled.footer`
 `;
 
 function Footer() {
+  const { t } = useTranslation();
   return (
     <StyledFooter>
-      <Version>{`ver. ${import.meta.env.VITE_APP_VERSION || ""}`}</Version>
+      <Version>
+        {t("footer.version", {
+          version: import.meta.env.VITE_APP_VERSION || "",
+        })}
+      </Version>
     </StyledFooter>
   );
 }

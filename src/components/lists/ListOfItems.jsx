@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { Trans, useTranslation } from "react-i18next";
 import Spinner from "../ui/Spinner";
 import ListRow from "./ListRow";
 import InitialEmptyList from "./InitialEmptyList";
@@ -34,19 +35,21 @@ function ListOfItems({
   isListModalVisible,
   onOpenCatalogPicker,
 }) {
+  const { t } = useTranslation();
+
   const createListItemButton = (
     <Button
       visible={!isCreateListItemButtonHidden}
       clicked={onCreateButtonClick}
     >
-      Pridať novú položku do zoznamu
+      {t("item.addNew")}
     </Button>
   );
 
   const catalogPickerButton = !isCreateListItemButtonHidden && (
     <IconButton
       icon={catalogPickerIcon}
-      altName="Vybrať z katalógu"
+      altName={t("item.pickFromCatalog")}
       clicked={onOpenCatalogPicker}
     />
   );
@@ -89,9 +92,9 @@ function ListOfItems({
 
     return (
       <EmptyMessage>
-        {`Zoznam `}
-        <strong>{currentListName}</strong>
-        {` je prázdny `}
+        <Trans i18nKey="item.listEmpty" values={{ name: currentListName }}>
+          Zoznam <strong>{{ name: currentListName }}</strong> je prázdny
+        </Trans>
         {createListItemButton}
         {catalogPickerButton}
         <InitialEmptyList />

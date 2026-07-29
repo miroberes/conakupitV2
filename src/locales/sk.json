@@ -2,5 +2,73 @@
   "nav.home": "Domov",
   "nav.login": "Prihlásiť",
   "languageSwitcher.slovak": "Slovenčina",
-  "languageSwitcher.english": "English"
+  "languageSwitcher.english": "English",
+
+  "common.cancel": "Zrušiť",
+  "common.close": "Zatvoriť",
+  "common.errorPrefix": "Chyba: {{message}}",
+  "common.emailPlaceholder": "e-mailová adresa",
+
+  "errorBoundary.message": "Niečo sa pokazilo.",
+  "errorBoundary.reload": "Obnoviť stránku",
+
+  "footer.version": "ver. {{version}}",
+
+  "item.markDone": "mark list item as done",
+  "item.delete": "delete list item",
+  "item.addNew": "Pridať novú položku do zoznamu",
+  "item.pickFromCatalog": "Vybrať z katalógu",
+  "item.listEmpty": "Zoznam <1>{{name}}</1> je prázdny",
+  "item.textRequired": "Položka zoznamu neobsahuje žiadny text",
+  "item.textTooShort": "Položka zoznamu musí mať aspoň 3 znaky",
+  "item.duplicate": "Táto položka sa už v zozname nachádza",
+  "item.editSubmit": "Upraviť",
+  "item.addSubmit": "Pridať",
+
+  "list.myLists": "Moje zoznamy",
+  "list.createNew": "Vytvoriť nový zoznam",
+  "list.renameTitle": "Upraviť názov zoznamu",
+  "list.share": "Zdieľať zoznam",
+  "list.delete": "Zmazať zoznam",
+  "list.noLists": "Nemáte žiadne zoznamy",
+  "list.nameRequired": "Zoznam musí mať názov",
+  "list.nameTooShort": "Názov zoznamu musí mať aspoň 3 znaky",
+  "list.duplicateName": "Zoznam s názvom {{name}} už existuje",
+  "list.notEmpty": "Zoznam \"{{name}}\" nie je prázdny. Pred zmazaním zoznamu vymažte položky.",
+
+  "listModal.renameSubmit": "Zmeniť názov zoznamu",
+  "listModal.createSubmit": "Pridať zoznam",
+  "listModal.renameTitle": "Zmeňte názov zoznamu",
+  "listModal.createTitle": "Vytvorte nový zoznam",
+
+  "deleteModal.confirm": "Naozaj chcete zmazať <1>{{name}}</1>?",
+  "deleteModal.delete": "Zmazať",
+
+  "catalog.categoryTooShort": "Kategória musí mať aspoň 3 znaky",
+  "catalog.saveModalPrompt": "Uložiť <1>{{itemText}}</1> do katalógu?",
+  "catalog.categoryPlaceholder": "Kategória",
+  "catalog.save": "Uložiť",
+  "catalog.skip": "Preskočiť",
+
+  "share.invite": "Pozvať",
+  "share.sharedWith": "Zdieľané s:",
+  "share.remove": "Odobrať",
+  "share.userNotFound": "Používateľ s týmto e-mailom neexistuje.",
+
+  "userMenu.logout": "Odhlásiť",
+
+  "spinner.loading": "Loading...",
+
+  "home.shoppingListLink": "Nákupný zoznam",
+
+  "auth.login": "Prihlásenie",
+  "auth.signup": "Registrácia",
+  "auth.accessPrompt": "Pre prístup k zoznamom",
+  "auth.switchToPrefix": "Prepnúť na:",
+  "auth.resetInstructions": "Skontrolujte alebo vypíšte prihlasovaciu e-mailovú adresu:",
+  "auth.passwordPlaceholder": "heslo",
+  "auth.createNewPassword": "Vytvoriť nové heslo",
+  "auth.backToLogin": "Späť na prihlásenie",
+  "auth.resetLinkSent": "Na e-mail {{email}} bude zaslaný odkaz na vytvorenie nového hesla.",
+  "auth.forgotPassword": "Zabudnuté heslo?"
 }

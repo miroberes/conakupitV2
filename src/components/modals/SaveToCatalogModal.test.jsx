@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import theme from "../../theme";
+import "../../i18n";
 import SaveToCatalogModal from "./SaveToCatalogModal";
 
 function renderModal(props = {}) {
@@ -77,5 +78,13 @@ describe("SaveToCatalogModal", () => {
       screen.getByText(/Kategória musí mať aspoň 3 znaky/),
     ).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("renders the item text in bold within the translated save prompt", () => {
+    renderModal();
+    expect(
+      screen.getByText("Mlieko", { selector: "strong" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/do katalógu\?/)).toBeInTheDocument();
   });
 });

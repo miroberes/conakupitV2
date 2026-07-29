@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
@@ -35,6 +36,7 @@ const ErrorText = styled.div`
 
 function LoginPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const {
     user,
     loading,
@@ -77,10 +79,14 @@ function LoginPage() {
     clearAuthError();
   };
 
-  const submitButtonCaption = isSigningUp ? "Registrácia" : "Prihlásenie";
-  const switchAuthModeCaption = isSigningUp ? "Prihlásenie" : "Registrácia";
+  const submitButtonCaption = isSigningUp ? t("auth.signup") : t("auth.login");
+  const switchAuthModeCaption = isSigningUp
+    ? t("auth.login")
+    : t("auth.signup");
 
-  const errorEl = authError ? <ErrorText>Chyba: {authError}</ErrorText> : null;
+  const errorEl = authError ? (
+    <ErrorText>{t("common.errorPrefix", { message: authError })}</ErrorText>
+  ) : null;
 
   if (loading) return <Spinner />;
 
@@ -90,12 +96,10 @@ function LoginPage() {
         {!passwordResetSent ? (
           <>
             {errorEl}
-            <div>
-              Skontrolujte alebo vypíšte prihlasovaciu e-mailovú adresu:
-            </div>
+            <div>{t("auth.resetInstructions")}</div>
             <Input
               type="email"
-              placeholder="e-mailová adresa"
+              placeholder={t("common.emailPlaceholder")}
               value={email}
               inputChanged={(e) => setEmail(e.target.value)}
             />
@@ -104,25 +108,25 @@ function LoginPage() {
               clicked={() => resetPassword(email)}
               btnType="plain"
             >
-              Vytvoriť nové heslo
+              {t("auth.createNewPassword")}
             </Button>
             <Button
               visible
               clicked={hidePasswordResetModalHandler}
               btnType="plain"
             >
-              Späť na prihlásenie
+              {t("auth.backToLogin")}
             </Button>
           </>
         ) : (
           <>
-            {`Na e-mail ${email} bude zaslaný odkaz na vytvorenie nového hesla.`}
+            {t("auth.resetLinkSent", { email })}
             <Button
               visible
               clicked={hidePasswordResetModalHandler}
               btnType="plain"
             >
-              Späť na prihlásenie
+              {t("auth.backToLogin")}
             </Button>
           </>
         )}
@@ -136,13 +140,13 @@ function LoginPage() {
       <form onSubmit={submitHandler}>
         <Input
           type="email"
-          placeholder="e-mailová adresa"
+          placeholder={t("common.emailPlaceholder")}
           value={email}
           inputChanged={(e) => setEmail(e.target.value)}
         />
         <Input
           type="password"
-          placeholder="heslo"
+          placeholder={t("auth.passwordPlaceholder")}
           value={password}
           inputChanged={(e) => setPassword(e.target.value)}
         />
@@ -155,10 +159,10 @@ function LoginPage() {
         clicked={() => setIsSigningUp((prev) => !prev)}
         btnType="warning"
       >
-        Prepnúť na: {switchAuthModeCaption}
+        {t("auth.switchToPrefix")} {switchAuthModeCaption}
       </Button>
       <Button visible clicked={showPasswordResetModalHandler} btnType="plain">
-        Zabudnuté heslo?
+        {t("auth.forgotPassword")}
       </Button>
     </AuthWrapper>
   );

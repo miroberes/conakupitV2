@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import "../i18n";
 import ErrorBoundary from "./ErrorBoundary";
 
 function Bomb() {
@@ -8,7 +9,16 @@ function Bomb() {
 }
 
 describe("ErrorBoundary", () => {
-  it("renders the fallback instead of the crashing child", () => {
+  it("renders children when there is no error", () => {
+    render(
+      <ErrorBoundary>
+        <div>all good</div>
+      </ErrorBoundary>,
+    );
+    expect(screen.getByText("all good")).toBeInTheDocument();
+  });
+
+  it("shows the translated error message and reload button after a crash", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(
@@ -18,37 +28,27 @@ describe("ErrorBoundary", () => {
     );
 
     expect(screen.getByText("Niečo sa pokazilo.")).toBeInTheDocument();
-    expect(screen.queryByText("boom")).not.toBeInTheDocument();
+    expect(screen.getByText("Obnoviť stránku")).toBeInTheDocument();
 
     console.error.mockRestore();
   });
 
-  it("reloads the page when the reload button is clicked", async () => {
+  it("reloads the page when the button is clicked", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const reload = vi.fn();
-    vi.stubGlobal("location", { ...window.location, reload });
+    const reloadSpy = vi.fn();
+    Object.defineProperty(window, "location", {
+      value: { reload: reloadSpy },
+      writable: true,
+    });
 
     render(
       <ErrorBoundary>
         <Bomb />
       </ErrorBoundary>,
     );
-
     await userEvent.click(screen.getByText("Obnoviť stránku"));
 
-    expect(reload).toHaveBeenCalledTimes(1);
-
+    expect(reloadSpy).toHaveBeenCalledTimes(1);
     console.error.mockRestore();
-    vi.unstubAllGlobals();
-  });
-
-  it("renders children normally when nothing throws", () => {
-    render(
-      <ErrorBoundary>
-        <div>all good</div>
-      </ErrorBoundary>,
-    );
-
-    expect(screen.getByText("all good")).toBeInTheDocument();
   });
 });
