@@ -1174,6 +1174,8 @@ git commit -m "Translate ListOfLists"
 - Consumes: `deleteModal.confirm`, `deleteModal.delete`, `common.cancel` (`DeleteModal.jsx`); `listModal.renameSubmit`, `listModal.createSubmit`, `listModal.renameTitle`, `listModal.createTitle`, `common.cancel` (`ListModal.jsx`) — all from `sk.json` (Task 1).
 - `deleteModal.confirm` is the second `Trans`-based migration in this plan (same pattern as Task 5's `item.listEmpty`).
 
+**Correction from Task 5's discovery:** `sk.json`'s `deleteModal.confirm` currently reads `"Naozaj chcete zmazať <0>{{name}}</0>?"` (written before this was known) — the `<0>` index is wrong. Task 5 found that `react-i18next`'s `Trans` numbers ALL children in document order, including leading text nodes, not just element children as originally assumed. This string's `Trans` children are: `"Naozaj chcete zmazať "` (leading text, index 0), `<strong>` (index 1), `"?"` (trailing text, index 2) — so the `<strong>` is index **1**, not 0. As part of this task's Step 3, also edit `src/locales/sk.json` to change `deleteModal.confirm` to `"Naozaj chcete zmazať <1>{{name}}</1>?"`. The covering test (Step 1's bold-text assertion, using `{ selector: "strong" }`) will fail if this index is wrong — trust that test, not assumption.
+
 Grouped into one task: both are small modals with no shared logic between them, but similar shape (a title/prompt plus Zrušiť/confirm buttons), so reviewing them together is efficient without conflating anything.
 
 - [ ] **Step 1: Write the failing tests**
@@ -1711,6 +1713,8 @@ git commit -m "Translate CatalogPickerModal and ListEditorForm"
 
 - Consumes: `catalog.categoryTooShort`, `catalog.saveModalPrompt`, `catalog.categoryPlaceholder`, `common.errorPrefix`, `catalog.save`, `catalog.skip` from `sk.json` (Task 1).
 - `catalog.saveModalPrompt` is the third and last `Trans`-based migration in this plan.
+
+**Correction from Task 5's discovery:** `sk.json`'s `catalog.saveModalPrompt` currently reads `"Uložiť <0>{{itemText}}</0> do katalógu?"` (written before this was known) — the `<0>` index is wrong, for the same reason as Task 7's `deleteModal.confirm` correction. This string's `Trans` children are: `"Uložiť "` (leading text, index 0), `<strong>` (index 1), `" do katalógu?"` (trailing text, index 2) — so the `<strong>` is index **1**, not 0. As part of this task's Step 3, also edit `src/locales/sk.json` to change `catalog.saveModalPrompt` to `"Uložiť <1>{{itemText}}</1> do katalógu?"`. Trust the covering bold-text test over assumption if anything still looks off.
 
 - [ ] **Step 1: Write the failing test**
 
