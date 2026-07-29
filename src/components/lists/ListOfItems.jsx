@@ -62,6 +62,13 @@ function ListOfItems({
 
   const getContentComponents = () => {
     if (listItems && Object.keys(listItems).length !== 0) {
+      const sortedEntries = Object.entries(listItems).sort(([, a], [, b]) =>
+        a.listItemText.localeCompare(b.listItemText, "sk", {
+          numeric: true,
+          sensitivity: "accent",
+        }),
+      );
+
       return (
         <div>
           <DeleteModal
@@ -72,7 +79,7 @@ function ListOfItems({
           />
           {createListItemButton}
           {catalogPickerButton}
-          {Object.entries(listItems).map(([id, item]) => (
+          {sortedEntries.map(([id, item]) => (
             <div key={id}>
               <ListRow
                 itemKey={id}

@@ -48,7 +48,9 @@ describe("LoginPage", () => {
     renderLoginPage();
     await userEvent.click(screen.getByText("Zaregistrovať sa"));
 
-    expect(screen.getByText("Registrácia", { exact: false })).toBeInTheDocument();
+    expect(
+      screen.getByText("Registrácia", { exact: false }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Prihlásiť sa")).toBeInTheDocument();
   });
 

@@ -12,7 +12,7 @@ const LIST_ITEMS = {
 
 function renderListOfItems(props = {}) {
   const onOpenCatalogPicker = vi.fn();
-  render(
+  const { container } = render(
     <ThemeProvider theme={theme}>
       <ListOfItems
         loadingListItems={false}
@@ -33,7 +33,7 @@ function renderListOfItems(props = {}) {
       />
     </ThemeProvider>,
   );
-  return { onOpenCatalogPicker };
+  return { onOpenCatalogPicker, container };
 }
 
 describe("ListOfItems catalog picker button", () => {
@@ -53,6 +53,36 @@ describe("ListOfItems catalog picker button", () => {
     await userEvent.click(screen.getByAltText("Vybrať z katalógu"));
 
     expect(onOpenCatalogPicker).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ListOfItems ordering", () => {
+  it("sorts items alphanumerically, case-insensitively, respecting Slovak accents", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko 10", listItemDone: false },
+      item2: { listItemText: "mlieko 2", listItemDone: false },
+      item3: { listItemText: "Vajcia", listItemDone: false },
+      item4: { listItemText: "Chlieb", listItemDone: false },
+      item5: { listItemText: "banán", listItemDone: false },
+    };
+
+    const { container } = renderListOfItems({ listItems });
+
+    const expectedOrder = [
+      "banán",
+      "Chlieb",
+      "mlieko 2",
+      "Mlieko 10",
+      "Vajcia",
+    ];
+    const positions = expectedOrder.map((text) =>
+      container.textContent.indexOf(text),
+    );
+
+    positions.forEach((pos, i) => {
+      expect(pos).toBeGreaterThanOrEqual(0);
+      if (i > 0) expect(pos).toBeGreaterThan(positions[i - 1]);
+    });
   });
 });
 
