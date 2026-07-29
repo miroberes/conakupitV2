@@ -80,9 +80,9 @@ function LoginPage() {
   };
 
   const submitButtonCaption = isSigningUp ? t("auth.signup") : t("auth.login");
-  const switchAuthModeCaption = isSigningUp
-    ? t("auth.login")
-    : t("auth.signup");
+  const switchModeCaption = isSigningUp
+    ? t("auth.switchToLogin")
+    : t("auth.switchToSignup");
 
   const errorEl = authError ? (
     <ErrorText>{t("common.errorPrefix", { message: authError })}</ErrorText>
@@ -159,7 +159,7 @@ function LoginPage() {
         clicked={() => setIsSigningUp((prev) => !prev)}
         btnType="warning"
       >
-        {t("auth.switchToPrefix")} {switchAuthModeCaption}
+        {switchModeCaption}
       </Button>
       <Button visible clicked={showPasswordResetModalHandler} btnType="plain">
         {t("auth.forgotPassword")}

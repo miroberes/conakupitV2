@@ -18,6 +18,7 @@ function renderSwitcher() {
 
 afterEach(() => {
   i18n.changeLanguage("sk");
+  document.documentElement.lang = "sk";
   localStorage.clear();
 });
 
@@ -37,6 +38,7 @@ describe("LanguageSwitcher", () => {
 
     expect(i18n.language).toBe("en");
     expect(localStorage.getItem("language")).toBe("en");
+    expect(document.documentElement.lang).toBe("en");
   });
 });
 
