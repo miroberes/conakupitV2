@@ -3,59 +3,29 @@ import { NavLink } from "react-router-dom";
 import styled from "styled-components";
 
 const NavigationItemLi = styled.li`
+  display: flex;
+  align-items: center;
+
   a {
     text-decoration: none;
-    box-sizing: border-box;
-    color: ${(props) => props.theme.mainGray};
-    display: block;
-    padding-top: 10px;
+    color: ${(props) => props.theme.colors.textMuted};
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 10px 0;
   }
 
-  a:hover {
-    color: ${(props) => props.theme.hoverGray};
-    font-weight: bold;
-  }
-
-  a:active,
+  a:hover,
   a.active {
-    color: ${(props) => props.theme.mainGray};
-    font-weight: bold;
-  }
-
-  img {
-    max-height: 6vmin;
-    min-height: 40px;
-    align-self: center;
-    justify-self: center;
-  }
-
-  figure {
-    display: grid;
-    margin: 0;
-  }
-
-  figcaption {
-    align-self: center;
-    justify-self: center;
+    color: ${(props) => props.theme.colors.ink};
   }
 `;
 
-function NavigationItem({ clicked, link, icon, altText, caption }) {
+function NavigationItem({ clicked, link, caption }) {
   return (
     <NavigationItemLi>
-      {link ? (
-        <NavLink onClick={clicked} to={link}>
-          <figure>
-            <img src={icon} alt={altText} />
-            {caption ? <figcaption>{caption}</figcaption> : null}
-          </figure>
-        </NavLink>
-      ) : (
-        <figure onClick={clicked}>
-          <img src={icon} alt={altText} />
-          {caption ? <figcaption>{caption}</figcaption> : null}
-        </figure>
-      )}
+      <NavLink onClick={clicked} to={link}>
+        {caption}
+      </NavLink>
     </NavigationItemLi>
   );
 }

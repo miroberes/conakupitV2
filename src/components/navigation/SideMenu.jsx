@@ -5,17 +5,16 @@ import Backdrop from "../ui/Backdrop";
 
 const StyledSideMenu = styled.div`
   position: fixed;
-  max-width: 70%;
-  min-width: 150px;
+  max-width: 75%;
+  min-width: 200px;
   height: 100%;
   left: 0;
   top: 0;
   z-index: 200;
-  background-color: ${(props) => props.theme.mainWhite};
-  padding: 32px 16px;
+  background-color: ${(props) => props.theme.colors.surface};
+  border-right: 1px solid ${(props) => props.theme.colors.border};
+  padding: 24px 20px;
   box-sizing: border-box;
-  transition: transform 0.3s ease-out;
-  box-shadow: 10px 5px 5px olive;
 
   @media (min-width: 500px) {
     display: none;

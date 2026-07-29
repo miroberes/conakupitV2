@@ -3,34 +3,37 @@ import { NavLink } from "react-router-dom";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import avatarIcon from "../../assets/avatarIcon.svg";
-import logoutIcon from "../../assets/logoutIcon.png";
+import { LogoutIcon } from "../ui/icons";
 
 const UserMenuLi = styled.li`
   position: relative;
+`;
 
-  @media (min-width: 500px) {
-    margin-left: auto;
+const Trigger = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: ${(props) => props.theme.colors.textMuted};
+
+  img {
+    width: 24px;
+    height: 24px;
   }
 
-  figure {
-    display: grid;
-    margin: 0;
-    cursor: pointer;
-    padding-top: 10px;
+  &:hover {
+    color: ${(props) => props.theme.colors.text};
   }
 
-  img.avatar {
-    max-height: 6vmin;
-    min-height: 40px;
-    width: auto;
-    align-self: center;
-    justify-self: center;
-  }
-
-  figcaption {
-    align-self: center;
-    justify-self: center;
-    color: ${(props) => props.theme.mainGray};
+  &:focus-visible {
+    outline: 2px solid ${(props) => props.theme.colors.ink};
+    outline-offset: 2px;
   }
 `;
 
@@ -38,26 +41,32 @@ const Dropdown = styled.div`
   position: absolute;
   right: 0;
   top: 100%;
-  background: white;
-  border: 1px solid ${(props) => props.theme.thinGray};
+  margin-top: 4px;
+  background: ${(props) => props.theme.colors.surface};
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.md};
+  box-shadow: ${(props) => props.theme.shadow};
   white-space: nowrap;
   z-index: 100;
+  overflow: hidden;
 
   a {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 10px 14px;
     text-decoration: none;
-    color: ${(props) => props.theme.mainGray};
+    font-size: 0.88rem;
+    color: ${(props) => props.theme.colors.textMuted};
 
     &:hover {
-      color: ${(props) => props.theme.mainDark};
+      background: ${(props) => props.theme.colors.surfaceSunken};
+      color: ${(props) => props.theme.colors.text};
     }
 
-    img {
-      height: 20px;
-      width: auto;
+    svg {
+      width: 16px;
+      height: 16px;
     }
   }
 `;
@@ -78,10 +87,10 @@ function UserMenu({ user, close }) {
 
   return (
     <UserMenuLi ref={ref}>
-      <figure onClick={() => setOpen((prev) => !prev)}>
-        <img className="avatar" src={avatarIcon} alt={nickname} />
-        <figcaption>{nickname}</figcaption>
-      </figure>
+      <Trigger type="button" onClick={() => setOpen((prev) => !prev)}>
+        <img src={avatarIcon} alt="" />
+        {nickname}
+      </Trigger>
       {open && (
         <Dropdown>
           <NavLink
@@ -91,7 +100,7 @@ function UserMenu({ user, close }) {
               close && close();
             }}
           >
-            <img src={logoutIcon} alt={t("userMenu.logout")} />
+            <LogoutIcon />
             {t("userMenu.logout")}
           </NavLink>
         </Dropdown>

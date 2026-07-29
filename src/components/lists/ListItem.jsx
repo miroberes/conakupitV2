@@ -1,13 +1,14 @@
 import React from "react";
 import styled from "styled-components";
 
-const StyledListItem = styled.div`
-  display: inline-block;
-  padding: 10px 0 10px 10px;
-  width: 80%;
-  min-height: 40px;
+const StyledListItem = styled.span`
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9rem;
+  cursor: pointer;
   text-decoration: ${(props) => (props.$done ? "line-through" : "none")};
-  color: ${(props) => (props.$done ? props.theme.mainGray : "inherit")};
+  color: ${(props) =>
+    props.$done ? props.theme.colors.textMuted : props.theme.colors.text};
 `;
 
 function ListItem({ done, clicked, content }) {

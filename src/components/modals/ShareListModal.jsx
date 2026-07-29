@@ -3,59 +3,70 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
-
-const Overlay = styled.div`
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 2000;
-  position: fixed;
-  background-color: rgba(0, 0, 0, 0.7);
-  padding-top: 2%;
-`;
-
-const ModalInner = styled.div`
-  width: 95vw;
-  max-width: 500px;
-  position: relative;
-  border-radius: 4px;
-  margin: 0 auto;
-  background-color: #ffffff;
-  padding: 20px;
-  box-sizing: border-box;
-`;
+import Modal from "../ui/Modal";
 
 const Title = styled.h3`
-  margin: 0 0 15px 0;
-  color: ${(props) => props.theme.mainDark};
+  font-family: ${(props) => props.theme.font.display};
+  margin: 0 0 16px;
+  font-size: 1.05rem;
+  color: ${(props) => props.theme.colors.text};
+`;
+
+const Field = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+`;
+
+const MembersList = styled.div`
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+`;
+
+const MembersHeading = styled.div`
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: ${(props) => props.theme.colors.textMuted};
+  margin-bottom: 6px;
 `;
 
 const MemberRow = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 5px 0;
-  border-bottom: 1px solid ${(props) => props.theme.thinGray};
+  padding: 8px 0;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
 `;
 
 const MemberEmail = styled.span`
-  color: ${(props) => props.theme.mainGray};
-  font-size: 14px;
+  color: ${(props) => props.theme.colors.text};
+  font-size: 0.88rem;
 `;
 
 const ErrorText = styled.p`
-  font-weight: bold;
-  color: ${(props) => props.theme.error};
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.danger};
+  margin: 0;
 `;
 
 const RemoveBtn = styled.button`
   background: none;
   border: none;
   cursor: pointer;
-  color: ${(props) => props.theme.error};
-  font-size: 13px;
+  color: ${(props) => props.theme.colors.danger};
+  font-size: 0.82rem;
+  font-weight: 600;
   padding: 2px 6px;
+`;
+
+const CloseRow = styled.div`
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
 `;
 
 function ShareListModal({
@@ -93,44 +104,44 @@ function ShareListModal({
   };
 
   return (
-    <Overlay onClick={onClose}>
-      <ModalInner onClick={(e) => e.stopPropagation()}>
-        <Title>{t("list.share")}</Title>
+    <Modal onClose={onClose}>
+      <Title>{t("list.share")}</Title>
 
-        <div>
-          <Input
-            type="email"
-            placeholder={t("common.emailPlaceholder")}
-            value={email}
-            inputChanged={(e) => setEmail(e.target.value)}
-          />
-          {localError && <ErrorText>{localError}</ErrorText>}
-          <Button visible clicked={handleShare} disabled={submitting}>
-            {t("share.invite")}
-          </Button>
-        </div>
+      <Field>
+        <Input
+          type="email"
+          placeholder={t("common.emailPlaceholder")}
+          value={email}
+          inputChanged={(e) => setEmail(e.target.value)}
+        />
+        {localError && <ErrorText>{localError}</ErrorText>}
+        <Button visible clicked={handleShare} disabled={submitting}>
+          {t("share.invite")}
+        </Button>
+      </Field>
 
-        {members.length > 0 && (
-          <div style={{ marginTop: "15px" }}>
-            <strong>{t("share.sharedWith")}</strong>
-            {members.map((member) => (
-              <MemberRow key={member.uid}>
-                <MemberEmail>{member.email}</MemberEmail>
-                {member.uid !== ownerId && (
-                  <RemoveBtn onClick={() => onRemoveShare(listId, member.uid)}>
-                    {t("share.remove")}
-                  </RemoveBtn>
-                )}
-              </MemberRow>
-            ))}
-          </div>
-        )}
+      {members.length > 0 && (
+        <MembersList>
+          <MembersHeading>{t("share.sharedWith")}</MembersHeading>
+          {members.map((member) => (
+            <MemberRow key={member.uid}>
+              <MemberEmail>{member.email}</MemberEmail>
+              {member.uid !== ownerId && (
+                <RemoveBtn onClick={() => onRemoveShare(listId, member.uid)}>
+                  {t("share.remove")}
+                </RemoveBtn>
+              )}
+            </MemberRow>
+          ))}
+        </MembersList>
+      )}
 
-        <Button visible clicked={onClose} style={{ marginTop: "10px" }}>
+      <CloseRow>
+        <Button visible btnType="ghost" clicked={onClose}>
           {t("common.close")}
         </Button>
-      </ModalInner>
-    </Overlay>
+      </CloseRow>
+    </Modal>
   );
 }
 

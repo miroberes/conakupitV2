@@ -41,13 +41,17 @@ describe("ListOfLists delete-button ownership gating", () => {
   it("hides the delete button when the current user is not the owner", () => {
     renderList("someone-else-uid");
 
-    expect(screen.queryByAltText("Zmazať zoznam")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Zmazať zoznam" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the delete button when the current user is the owner", () => {
     renderList(CURRENT_USER.uid);
 
-    expect(screen.getByAltText("Zmazať zoznam")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Zmazať zoznam" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -102,7 +106,9 @@ describe("ListOfLists translated labels", () => {
     renderList(CURRENT_USER.uid);
 
     expect(screen.getByText("Moje zoznamy")).toBeInTheDocument();
-    expect(screen.getByAltText("Vytvoriť nový zoznam")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Vytvoriť nový zoznam" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the translated empty-state message when there are no lists", () => {

@@ -5,39 +5,52 @@ import Button from "../ui/Button";
 import Input from "../ui/Input";
 
 const StyledSaveToCatalogModal = styled.div`
-  color: ${(props) => props.theme.mainDark};
-  margin: 10px auto;
-  padding: 15px;
-  text-align: center;
-  border: 1px solid darkgray;
+  color: ${(props) => props.theme.colors.text};
+  margin: 10px 12px;
+  padding: 14px;
+  font-size: 0.9rem;
+  background: ${(props) => props.theme.colors.surface};
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.md};
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   box-sizing: border-box;
-
-  @media (max-width: 700px) {
-    margin: 10px;
-  }
 `;
 
 const SuggestionList = styled.div`
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 6px;
-  margin: 0 0 10px;
 `;
 
 const SuggestionChip = styled.button`
-  background: ${(props) => props.theme.lightGray};
+  background: ${(props) => props.theme.colors.surfaceSunken};
   border: none;
-  border-radius: 4px;
-  padding: 4px 8px;
+  border-radius: ${(props) => props.theme.radius.sm};
+  padding: 4px 10px;
   cursor: pointer;
   font: inherit;
-  color: ${(props) => props.theme.mainDark};
+  font-size: 0.82rem;
+  color: ${(props) => props.theme.colors.text};
+
+  &:hover {
+    background: ${(props) => props.theme.colors.inkTint};
+    color: ${(props) => props.theme.colors.ink};
+  }
 `;
 
 const ErrorText = styled.p`
-  font-weight: bold;
-  color: ${(props) => props.theme.error};
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.danger};
+  margin: 0;
+`;
+
+const ButtonRow = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 `;
 
 function SaveToCatalogModal({
@@ -112,16 +125,18 @@ function SaveToCatalogModal({
           {t("common.errorPrefix", { message: catalogError || localError })}
         </ErrorText>
       )}
-      <Button
-        visible
-        clicked={handleSave}
-        disabled={submitting || !trimmedCategory}
-      >
-        {t("catalog.save")}
-      </Button>
-      <Button visible clicked={handleSkip}>
-        {t("catalog.skip")}
-      </Button>
+      <ButtonRow>
+        <Button visible btnType="ghost" clicked={handleSkip}>
+          {t("catalog.skip")}
+        </Button>
+        <Button
+          visible
+          clicked={handleSave}
+          disabled={submitting || !trimmedCategory}
+        >
+          {t("catalog.save")}
+        </Button>
+      </ButtonRow>
     </StyledSaveToCatalogModal>
   );
 }

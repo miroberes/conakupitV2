@@ -1,36 +1,36 @@
 import React from "react";
 import styled from "styled-components";
 
-const InputWrapper = styled.div`
-  width: 100%;
-  padding: 10px;
-  box-sizing: border-box;
-`;
-
 const InputElement = styled.input`
   outline: none;
-  border: 1px solid ${(props) => props.theme.lightGray};
-  background-color: ${(props) => props.theme.mainWhite};
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.sm};
+  background-color: ${(props) => props.theme.colors.surface};
+  color: ${(props) => props.theme.colors.text};
   font: inherit;
-  padding: 6px 10px;
-  width: 60%;
+  font-size: 0.9rem;
+  padding: 8px 12px;
+  width: 100%;
   box-sizing: border-box;
+
+  &::placeholder {
+    color: ${(props) => props.theme.colors.textMuted};
+  }
 
   &:focus {
     outline: none;
+    border-color: ${(props) => props.theme.colors.ink};
   }
 `;
 
 function Input({ type, placeholder, value, inputChanged }) {
   return (
-    <InputWrapper>
-      <InputElement
-        type={type}
-        placeholder={placeholder}
-        value={value}
-        onChange={inputChanged}
-      />
-    </InputWrapper>
+    <InputElement
+      type={type}
+      placeholder={placeholder}
+      value={value}
+      onChange={inputChanged}
+    />
   );
 }
 

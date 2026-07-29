@@ -8,15 +8,17 @@ import { useCatalog } from "../contexts/CatalogContext";
 import ListOfLists from "../components/lists/ListOfLists";
 import ListOfItems from "../components/lists/ListOfItems";
 import ListModal from "../components/modals/ListModal";
-import ListEditorModal from "../components/modals/ListEditorModal";
 import ListEditorForm from "../components/ListEditorForm/ListEditorForm";
 import ShareListModal from "../components/modals/ShareListModal";
 import SaveToCatalogModal from "../components/modals/SaveToCatalogModal";
 import CatalogPickerModal from "../components/modals/CatalogPickerModal";
 
 const ErrorText = styled.p`
-  font-weight: bold;
-  color: ${(props) => props.theme.error};
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.danger};
+  padding: 8px 12px 0;
+  margin: 0;
 `;
 
 export function isDuplicateListItem(items, text) {
@@ -32,14 +34,17 @@ export function isNameTooShort(text) {
 }
 
 const LoginMessage = styled.div`
+  padding: 40px 20px;
+  text-align: center;
+  color: ${(props) => props.theme.colors.textMuted};
+
   a {
     text-decoration: none;
-    box-sizing: border-box;
-    color: ${(props) => props.theme.mainGray};
+    font-weight: 600;
+    color: ${(props) => props.theme.colors.ink};
   }
-  a:hover,
-  a.active {
-    color: ${(props) => props.theme.mainDark};
+  a:hover {
+    color: ${(props) => props.theme.colors.inkHover};
   }
 `;
 
@@ -401,29 +406,27 @@ function ListEditorPage() {
         listContent={
           <>
             {(isCreatingListItem || isUpdating) && (
-              <ListEditorModal>
-                <ListEditorForm
-                  onSubmit={listItemFormSubmitHandler}
-                  updating={isUpdating}
-                  listItemUpdating={editingItem}
-                  listItemText={listItemText}
-                  onChange={(e) => {
-                    if (isUpdating) {
-                      setEditingItem((prev) => ({
-                        ...prev,
-                        listItemText: e.target.value,
-                      }));
-                    } else {
-                      setListItemText(e.target.value);
-                    }
-                  }}
-                  submitButtonCaption={submitButtonCaption}
-                  onCancel={cancelListItemEditingHandler}
-                  catalogItems={catalogItems}
-                  onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
-                  errorMessage={error}
-                />
-              </ListEditorModal>
+              <ListEditorForm
+                onSubmit={listItemFormSubmitHandler}
+                updating={isUpdating}
+                listItemUpdating={editingItem}
+                listItemText={listItemText}
+                onChange={(e) => {
+                  if (isUpdating) {
+                    setEditingItem((prev) => ({
+                      ...prev,
+                      listItemText: e.target.value,
+                    }));
+                  } else {
+                    setListItemText(e.target.value);
+                  }
+                }}
+                submitButtonCaption={submitButtonCaption}
+                onCancel={cancelListItemEditingHandler}
+                catalogItems={catalogItems}
+                onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
+                errorMessage={error}
+              />
             )}
             <ListOfItems
               currentListName={currentListName}

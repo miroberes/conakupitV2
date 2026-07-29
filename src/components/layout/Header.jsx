@@ -4,24 +4,29 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import NavigationItems from "../navigation/NavigationItems";
 import SideMenuToggle from "../navigation/SideMenuToggle";
+
 const StyledHeader = styled.header`
-  margin: 0 auto;
-  padding: 12px 16px;
+  padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
 `;
 
 const AppName = styled(Link)`
-  color: ${(props) => props.theme.mainDark};
-  font-weight: bold;
-  font-size: 1.1rem;
+  font-family: ${(props) => props.theme.font.display};
+  color: ${(props) => props.theme.colors.text};
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
   text-decoration: none;
   white-space: nowrap;
 `;
 
 const HidingNavigation = styled.div`
   flex: 1;
+  display: flex;
+  justify-content: flex-end;
 
   @media (max-width: 499px) {
     display: none;

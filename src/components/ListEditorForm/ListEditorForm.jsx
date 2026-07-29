@@ -3,42 +3,69 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 
+const StyledForm = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 12px 14px;
+  padding: 12px;
+  background: ${(props) => props.theme.colors.surface};
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.md};
+`;
+
 const ListEditorFormTextarea = styled.textarea`
   width: 100%;
   box-sizing: border-box;
-  min-height: 100px;
+  min-height: 72px;
   outline: none;
   resize: none;
-  border: 1px solid grey;
+  font: inherit;
+  font-size: 0.9rem;
+  color: ${(props) => props.theme.colors.text};
+  background: ${(props) => props.theme.colors.bg};
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.sm};
+  padding: 8px 10px;
+
+  &:focus {
+    border-color: ${(props) => props.theme.colors.ink};
+  }
 `;
 
 const ButtonRow = styled.div`
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 8px;
-  margin-top: 8px;
 `;
 
 const SuggestionList = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 6px;
 `;
 
 const SuggestionChip = styled.button`
-  background: ${(props) => props.theme.lightGray};
+  background: ${(props) => props.theme.colors.surfaceSunken};
   border: none;
-  border-radius: 4px;
-  padding: 4px 8px;
+  border-radius: ${(props) => props.theme.radius.sm};
+  padding: 4px 10px;
   cursor: pointer;
   font: inherit;
-  color: ${(props) => props.theme.mainDark};
+  font-size: 0.82rem;
+  color: ${(props) => props.theme.colors.text};
+
+  &:hover {
+    background: ${(props) => props.theme.colors.inkTint};
+    color: ${(props) => props.theme.colors.ink};
+  }
 `;
 
 const ErrorText = styled.p`
-  font-weight: bold;
-  color: ${(props) => props.theme.error};
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.danger};
+  margin: 0;
 `;
 
 export function filterCatalogItems(catalogItems, inputValue) {
@@ -68,8 +95,12 @@ function ListEditorForm({
     : filterCatalogItems(catalogItems, currentValue);
 
   return (
-    <form onSubmit={onSubmit}>
-      <ListEditorFormTextarea value={currentValue} onChange={onChange} />
+    <StyledForm onSubmit={onSubmit}>
+      <ListEditorFormTextarea
+        value={currentValue}
+        onChange={onChange}
+        autoFocus
+      />
       {errorMessage && (
         <ErrorText>
           {t("common.errorPrefix", { message: errorMessage })}
@@ -89,12 +120,14 @@ function ListEditorForm({
         </SuggestionList>
       )}
       <ButtonRow>
-        <Button visible>{submitButtonCaption}</Button>
-        <Button visible clicked={onCancel}>
+        <Button visible btnType="ghost" clicked={onCancel} type="button">
           {t("common.cancel")}
         </Button>
+        <Button visible type="submit">
+          {submitButtonCaption}
+        </Button>
       </ButtonRow>
-    </form>
+    </StyledForm>
   );
 }
 

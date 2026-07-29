@@ -8,30 +8,49 @@ import Button from "../components/ui/Button";
 import Spinner from "../components/ui/Spinner";
 
 const AuthWrapper = styled.div`
-  margin: 20px auto;
-  width: 80%;
-  text-align: center;
-  padding: 10px;
-  box-sizing: border-box;
+  max-width: 320px;
+  margin: 48px auto;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+`;
+
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const ActionRow = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  margin-top: 4px;
 `;
 
 const StyledPasswordResetModal = styled.div`
-  color: ${(props) => props.theme.mainDark};
-  margin: 10px auto;
-  padding: 15px;
-  text-align: center;
-  border: 1px solid darkgray;
-  box-sizing: border-box;
+  max-width: 320px;
+  margin: 48px auto;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: ${(props) => props.theme.colors.text};
+`;
 
-  @media (max-width: 700px) {
-    margin: 10px;
-  }
+const Prompt = styled.p`
+  font-size: 0.9rem;
+  color: ${(props) => props.theme.colors.textMuted};
+  margin: 0;
+  text-align: center;
 `;
 
 const ErrorText = styled.div`
-  padding: 15px;
-  font-weight: bold;
-  color: ${(props) => props.theme.error};
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.danger};
 `;
 
 function LoginPage() {
@@ -96,35 +115,31 @@ function LoginPage() {
         {!passwordResetSent ? (
           <>
             {errorEl}
-            <div>{t("auth.resetInstructions")}</div>
+            <Prompt>{t("auth.resetInstructions")}</Prompt>
             <Input
               type="email"
               placeholder={t("common.emailPlaceholder")}
               value={email}
               inputChanged={(e) => setEmail(e.target.value)}
             />
-            <Button
-              visible
-              clicked={() => resetPassword(email)}
-              btnType="plain"
-            >
+            <Button visible clicked={() => resetPassword(email)}>
               {t("auth.createNewPassword")}
             </Button>
             <Button
               visible
+              btnType="ghost"
               clicked={hidePasswordResetModalHandler}
-              btnType="plain"
             >
               {t("auth.backToLogin")}
             </Button>
           </>
         ) : (
           <>
-            {t("auth.resetLinkSent", { email })}
+            <Prompt>{t("auth.resetLinkSent", { email })}</Prompt>
             <Button
               visible
+              btnType="ghost"
               clicked={hidePasswordResetModalHandler}
-              btnType="plain"
             >
               {t("auth.backToLogin")}
             </Button>
@@ -137,7 +152,7 @@ function LoginPage() {
   return (
     <AuthWrapper>
       {errorEl}
-      <form onSubmit={submitHandler}>
+      <Form onSubmit={submitHandler}>
         <Input
           type="email"
           placeholder={t("common.emailPlaceholder")}
@@ -150,20 +165,22 @@ function LoginPage() {
           value={password}
           inputChanged={(e) => setPassword(e.target.value)}
         />
-        <Button visible btnType="plain">
+        <Button visible type="submit">
           {submitButtonCaption}
         </Button>
-      </form>
-      <Button
-        visible
-        clicked={() => setIsSigningUp((prev) => !prev)}
-        btnType="warning"
-      >
-        {switchModeCaption}
-      </Button>
-      <Button visible clicked={showPasswordResetModalHandler} btnType="plain">
-        {t("auth.forgotPassword")}
-      </Button>
+      </Form>
+      <ActionRow>
+        <Button
+          visible
+          btnType="ghost"
+          clicked={() => setIsSigningUp((prev) => !prev)}
+        >
+          {switchModeCaption}
+        </Button>
+        <Button visible btnType="ghost" clicked={showPasswordResetModalHandler}>
+          {t("auth.forgotPassword")}
+        </Button>
+      </ActionRow>
     </AuthWrapper>
   );
 }

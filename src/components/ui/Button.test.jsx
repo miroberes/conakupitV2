@@ -49,7 +49,7 @@ describe("Button", () => {
     ).backgroundColor;
 
     expect(plainColor).not.toBe(warningColor);
-    expect(plainColor).toBe("rgb(42, 42, 114)"); // theme.mainBlue #2a2a72
-    expect(warningColor).toBe("rgb(255, 164, 0)"); // theme.mainYellow #ffa400
+    expect(plainColor).toBe("rgb(51, 71, 122)"); // theme.colors.ink #33477a
+    expect(warningColor).toBe("rgba(179, 38, 30, 0.08)"); // theme.colors.dangerTint
   });
 });

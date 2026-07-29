@@ -23,7 +23,7 @@ export default defineConfig({
         name: "Čo nakúpiť",
         short_name: "Conakupit",
         description: "Nákupný zoznam",
-        theme_color: "#2a2a72",
+        theme_color: "#33477a",
         background_color: "#ffffff",
         display: "standalone",
         start_url: "/",

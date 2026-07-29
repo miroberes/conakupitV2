@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { ThemeProvider } from "styled-components";
 import { describe, expect, it } from "vitest";
 import "../../i18n";
+import theme from "../../theme";
 import UserMenu from "./UserMenu";
 
 const USER = { email: "alice@example.com" };
@@ -10,7 +12,9 @@ const USER = { email: "alice@example.com" };
 function renderUserMenu() {
   return render(
     <MemoryRouter>
-      <UserMenu user={USER} close={() => {}} />
+      <ThemeProvider theme={theme}>
+        <UserMenu user={USER} close={() => {}} />
+      </ThemeProvider>
     </MemoryRouter>,
   );
 }
