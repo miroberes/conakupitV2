@@ -45,7 +45,7 @@
   "deleteModal.delete": "Zmazať",
 
   "catalog.categoryTooShort": "Kategória musí mať aspoň 3 znaky",
-  "catalog.saveModalPrompt": "Uložiť <0>{{itemText}}</0> do katalógu?",
+  "catalog.saveModalPrompt": "Uložiť <1>{{itemText}}</1> do katalógu?",
   "catalog.categoryPlaceholder": "Kategória",
   "catalog.save": "Uložiť",
   "catalog.skip": "Preskočiť",
