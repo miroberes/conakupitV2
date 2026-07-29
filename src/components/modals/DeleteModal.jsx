@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 
 const StyledDeleteModal = styled.div`
@@ -22,6 +23,8 @@ function DeleteModal({
   listDeleting,
   listItemDeleting,
 }) {
+  const { t } = useTranslation();
+
   if (!visible) return null;
 
   let caption = "";
@@ -31,13 +34,15 @@ function DeleteModal({
   return (
     <StyledDeleteModal>
       <div>
-        Naozaj chcete zmazať <strong>{caption}</strong>?
+        <Trans i18nKey="deleteModal.confirm" values={{ name: caption }}>
+          Naozaj chcete zmazať <strong>{{ name: caption }}</strong>?
+        </Trans>
       </div>
       <Button visible clicked={confirm}>
-        Zmazať
+        {t("deleteModal.delete")}
       </Button>
       <Button visible clicked={cancel}>
-        Zrušiť
+        {t("common.cancel")}
       </Button>
     </StyledDeleteModal>
   );

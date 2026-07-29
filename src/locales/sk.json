@@ -41,7 +41,7 @@
   "listModal.renameTitle": "Zmeňte názov zoznamu",
   "listModal.createTitle": "Vytvorte nový zoznam",
 
-  "deleteModal.confirm": "Naozaj chcete zmazať <0>{{name}}</0>?",
+  "deleteModal.confirm": "Naozaj chcete zmazať <1>{{name}}</1>?",
   "deleteModal.delete": "Zmazať",
 
   "catalog.categoryTooShort": "Kategória musí mať aspoň 3 znaky",
