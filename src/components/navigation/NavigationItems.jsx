@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { useTranslation } from "react-i18next";
 import logo from "../../assets/logo.png";
 import loginIcon from "../../assets/loginIcon.png";
 import NavigationItem from "./NavigationItem";
@@ -16,6 +17,7 @@ const NavigationItemsUl = styled.ul`
 
 function NavigationItems({ isAuthenticated, close }) {
   const { user } = useAuth();
+  const { t } = useTranslation();
   return (
     <NavigationItemsUl>
       {!isAuthenticated && (
@@ -24,7 +26,7 @@ function NavigationItems({ isAuthenticated, close }) {
           link="/"
           icon={logo}
           altText="Čo nakúpiť - Domov"
-          caption="Domov"
+          caption={t("nav.home")}
         />
       )}
       {isAuthenticated && user ? (
@@ -35,7 +37,7 @@ function NavigationItems({ isAuthenticated, close }) {
           link="/login"
           icon={loginIcon}
           altText="Čo nakúpiť - Prihlásiť"
-          caption="Prihlásiť"
+          caption={t("nav.login")}
         />
       )}
     </NavigationItemsUl>
