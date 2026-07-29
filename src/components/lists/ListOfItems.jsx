@@ -18,7 +18,8 @@ const TriggerRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 12px;
+  padding: 4px 12px 10px;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
 `;
 
 const EmptyMessage = styled.div`
@@ -81,6 +82,7 @@ function ListOfItems({
             cancel={cancelDelete}
             listItemDeleting={listItems[listItemDeletingKey]}
           />
+          {triggerRow}
           {sortedEntries.map(([id, item]) => (
             <ListRow
               key={id}
@@ -92,7 +94,6 @@ function ListOfItems({
               markdone={markdone}
             />
           ))}
-          {triggerRow}
         </div>
       );
     }
