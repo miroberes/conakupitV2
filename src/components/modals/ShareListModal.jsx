@@ -25,7 +25,7 @@ const MembersList = styled.div`
 `;
 
 const MembersHeading = styled.div`
-  font-size: 0.78rem;
+  font-size: 0.88rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
