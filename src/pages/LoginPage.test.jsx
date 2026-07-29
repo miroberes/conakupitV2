@@ -36,12 +36,20 @@ describe("LoginPage", () => {
     renderLoginPage();
 
     expect(screen.getByText("Prihlásenie")).toBeInTheDocument();
-    expect(
-      screen.getByText("Registrácia", { exact: false }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Zaregistrovať sa")).toBeInTheDocument();
     expect(screen.getByText("Zabudnuté heslo?")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("e-mailová adresa")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("heslo")).toBeInTheDocument();
+  });
+
+  it("shows the login switch-mode caption when in signup mode", async () => {
+    useAuth.mockReturnValue({ ...baseAuth });
+
+    renderLoginPage();
+    await userEvent.click(screen.getByText("Zaregistrovať sa"));
+
+    expect(screen.getByText("Registrácia", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("Prihlásiť sa")).toBeInTheDocument();
   });
 
   it("shows the translated password-reset modal instructions", async () => {
