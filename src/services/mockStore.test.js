@@ -309,6 +309,32 @@ describe("mockStore catalog mutation and profile", () => {
     expect(catalogItems.find((item) => item.id === id)).toBeUndefined();
   });
 
+  it("renameCategory updates the category on every given id, leaving others untouched", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let catalogItems;
+    store.subscribeToCatalog((data) => {
+      catalogItems = data;
+    });
+    store.saveToCatalog("Banány", "Ovocie", alice.uid);
+    store.saveToCatalog("Jablká", "Ovocie", alice.uid);
+    store.saveToCatalog("Mrkva", "Zelenina", alice.uid);
+    const banany = catalogItems.find((item) => item.text === "Banány");
+    const jablka = catalogItems.find((item) => item.text === "Jablká");
+    const mrkva = catalogItems.find((item) => item.text === "Mrkva");
+
+    store.renameCategory([banany.id, jablka.id], "Ovocie a orechy");
+
+    expect(catalogItems.find((item) => item.id === banany.id).category).toBe(
+      "Ovocie a orechy",
+    );
+    expect(catalogItems.find((item) => item.id === jablka.id).category).toBe(
+      "Ovocie a orechy",
+    );
+    expect(catalogItems.find((item) => item.id === mrkva.id).category).toBe(
+      "Zelenina",
+    );
+  });
+
   it("subscribeToUserProfile yields the user's stored profile fields", () => {
     const alice = store.findUserByEmail("alice@example.com");
     let profile;

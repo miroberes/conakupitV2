@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import {
   deleteCatalogItem as serviceDeleteCatalogItem,
+  renameCategory as serviceRenameCategory,
   saveToCatalog as serviceSaveToCatalog,
   subscribeToCatalog,
   updateCatalogItem as serviceUpdateCatalogItem,
@@ -92,6 +93,20 @@ export function CatalogProvider({ children }) {
     }
   };
 
+  const renameCategory = async (oldCategory, newCategory) => {
+    try {
+      const ids = catalogItems
+        .filter((item) => item.category === oldCategory)
+        .map((item) => item.id);
+      await serviceRenameCategory(ids, newCategory);
+      setCatalogError(null);
+      return true;
+    } catch (err) {
+      setCatalogError(err.message);
+      return false;
+    }
+  };
+
   const canManageCatalogItem = useCallback(
     (item) =>
       isAdmin || (canEditCatalog !== false && item.createdBy === user?.uid),
@@ -108,6 +123,7 @@ export function CatalogProvider({ children }) {
     saveToCatalog,
     updateCatalogItem,
     deleteCatalogItem,
+    renameCategory,
     canManageCatalogItem,
     catalogError,
     clearCatalogError,

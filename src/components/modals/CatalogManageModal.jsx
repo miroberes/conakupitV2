@@ -74,15 +74,16 @@ function CatalogManageModal({
   catalogItems,
   canManageCatalogItem,
   canEditCatalog,
+  canRenameCategory,
   catalogError,
   onUpdate,
   onDelete,
+  onRenameCategory,
   onClose,
 }) {
   const { t } = useTranslation();
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
-  const [editCategory, setEditCategory] = useState("");
   const [localError, setLocalError] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
 
@@ -94,33 +95,23 @@ function CatalogManageModal({
   const startEdit = (item) => {
     setEditingId(item.id);
     setEditText(item.text);
-    setEditCategory(item.category);
     setLocalError(null);
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setEditText("");
-    setEditCategory("");
     setLocalError(null);
   };
 
   const saveEdit = async () => {
     const trimmedText = editText.trim();
-    const trimmedCategory = editCategory.trim();
     setLocalError(null);
     if (!trimmedText) {
       setLocalError(t("item.textRequired"));
       return;
     }
-    if (trimmedCategory.length < 3) {
-      setLocalError(t("catalog.categoryTooShort"));
-      return;
-    }
-    const success = await onUpdate(editingId, {
-      text: trimmedText,
-      category: trimmedCategory,
-    });
+    const success = await onUpdate(editingId, { text: trimmedText });
     if (success) cancelEdit();
   };
 
@@ -134,17 +125,18 @@ function CatalogManageModal({
         </ErrorText>
       )}
       {groups.map(({ category, items }) => (
-        <CategoryGroup key={category} category={category}>
+        <CategoryGroup
+          key={category}
+          category={category}
+          canRenameCategory={canRenameCategory}
+          onRenameCategory={onRenameCategory}
+        >
           {items.map((item) =>
             editingId === item.id ? (
               <EditForm key={item.id}>
                 <Input
                   value={editText}
                   inputChanged={(e) => setEditText(e.target.value)}
-                />
-                <Input
-                  value={editCategory}
-                  inputChanged={(e) => setEditCategory(e.target.value)}
                 />
                 <EditButtonRow>
                   <Button visible btnType="ghost" clicked={cancelEdit}>

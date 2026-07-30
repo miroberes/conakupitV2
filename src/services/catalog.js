@@ -7,5 +7,6 @@ export const {
   subscribeToCatalog,
   saveToCatalog,
   updateCatalogItem,
+  renameCategory,
   deleteCatalogItem,
 } = impl;

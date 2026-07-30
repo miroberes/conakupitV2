@@ -60,6 +60,7 @@
   "catalog.edit": "upraviť položku katalógu",
   "catalog.delete": "zmazať položku katalógu",
   "catalog.manageDisabled": "Vaše úpravy katalógu boli dočasne pozastavené.",
+  "catalog.renameCategory": "premenovať kategóriu",
 
   "share.invite": "Pozvať",
   "share.sharedWith": "Zdieľané s:",

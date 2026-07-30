@@ -60,6 +60,7 @@
   "catalog.edit": "edit catalog item",
   "catalog.delete": "delete catalog item",
   "catalog.manageDisabled": "Your catalog edits have been temporarily suspended.",
+  "catalog.renameCategory": "rename category",
 
   "share.invite": "Invite",
   "share.sharedWith": "Shared with:",
