@@ -5,6 +5,7 @@ dist/
 .DS_Store
 *.log
 .superpowers/
+.worktrees/
 mockups/
 playwright-report/
 test-results/
