@@ -204,6 +204,33 @@ describe("ListEditorPage add-item catalogue access", () => {
     expect(screen.getByText("Pridať")).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
+
+  it("renders the catalogue picker button inside the add-item dialog, not in a separate row", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: {},
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+
+    renderPage();
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+
+    const form = screen.getByRole("textbox").closest("form");
+    expect(
+      screen.getAllByRole("button", { name: "Vybrať z katalógu" }),
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole("button", { name: "Vybrať z katalógu" }),
+    ).toEqual(form.querySelector('button[aria-label="Vybrať z katalógu"]'));
+  });
 });
 
 describe("ListEditorPage catalogue write-gate", () => {

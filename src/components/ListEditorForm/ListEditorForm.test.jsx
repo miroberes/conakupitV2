@@ -85,6 +85,33 @@ describe("ListEditorForm autocomplete", () => {
   });
 });
 
+describe("ListEditorForm catalog picker button", () => {
+  it("renders the catalog picker button when onOpenCatalogPicker is provided", () => {
+    renderForm({ onOpenCatalogPicker: () => {} });
+    expect(
+      screen.getByRole("button", { name: "Vybrať z katalógu" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not render the catalog picker button when onOpenCatalogPicker is not provided", () => {
+    renderForm();
+    expect(
+      screen.queryByRole("button", { name: "Vybrať z katalógu" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("calls onOpenCatalogPicker when clicked", async () => {
+    const onOpenCatalogPicker = vi.fn();
+    renderForm({ onOpenCatalogPicker });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vybrať z katalógu" }),
+    );
+
+    expect(onOpenCatalogPicker).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("ListEditorForm errorMessage", () => {
   it("renders nothing when errorMessage is not set", () => {
     renderForm();
