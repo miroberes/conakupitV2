@@ -231,6 +231,70 @@ describe("ListEditorPage add-item catalogue access", () => {
       screen.getByRole("button", { name: "Vybrať z katalógu" }),
     ).toEqual(form.querySelector('button[aria-label="Vybrať z katalógu"]'));
   });
+
+  it("shows the duplicate-item error only once when picking an item already on the list", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      catalogItems: [
+        { id: "1", text: "Mlieko", category: "Mliečne", createdBy: "user-1" },
+      ],
+    });
+
+    renderPage();
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.click(screen.getByLabelText("Vybrať z katalógu"));
+    await userEvent.click(screen.getByText("Mliečne", { exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Mlieko" }));
+
+    expect(
+      screen.getAllByText("Chyba: Táto položka sa už v zozname nachádza"),
+    ).toHaveLength(1);
+  });
+
+  it("clears the duplicate-item error when the catalogue picker is dismissed", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      catalogItems: [
+        { id: "1", text: "Mlieko", category: "Mliečne", createdBy: "user-1" },
+      ],
+    });
+
+    renderPage();
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.click(screen.getByLabelText("Vybrať z katalógu"));
+    await userEvent.click(screen.getByText("Mliečne", { exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Mlieko" }));
+
+    await userEvent.click(screen.getByText("Zatvoriť"));
+
+    expect(
+      screen.queryByText("Chyba: Táto položka sa už v zozname nachádza"),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("ListEditorPage catalogue write-gate", () => {
