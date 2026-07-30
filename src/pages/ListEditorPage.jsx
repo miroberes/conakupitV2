@@ -222,9 +222,13 @@ function ListEditorPage() {
   const handleOpenCatalogManage = () => {
     setIsCatalogPickerVisible(false);
     setIsCatalogManageVisible(true);
+    clearCatalogError();
   };
 
-  const handleCloseCatalogManage = () => setIsCatalogManageVisible(false);
+  const handleCloseCatalogManage = () => {
+    setIsCatalogManageVisible(false);
+    clearCatalogError();
+  };
 
   const handlePickCatalogItemFromPicker = async (text) => {
     if (isDuplicateListItem(items, text)) {

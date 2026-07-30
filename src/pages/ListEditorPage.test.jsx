@@ -165,3 +165,30 @@ describe("ListEditorPage catalogue manage flow", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("ListEditorPage catalogue write-gate", () => {
+  it("does not prompt to save to the catalogue when canEditCatalog is false", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: false,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: {
+        item1: { listItemText: "Mlieko", listItemDone: false },
+      },
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+
+    renderPage();
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "mark list item as done" }),
+    );
+
+    expect(screen.queryByText(/do katalógu/)).not.toBeInTheDocument();
+  });
+});
