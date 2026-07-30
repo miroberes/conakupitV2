@@ -25,11 +25,18 @@ test.describe("catalogue manage view", () => {
       .getByRole("button", { name: "upraviť položku katalógu" })
       .first()
       .click();
+    // Editing an item only exposes its text, not its category.
+    await expect(page.getByRole("textbox")).toHaveCount(1);
     const textInput = page.getByRole("textbox").first();
     await textInput.fill("Maslo bezlaktózové");
     await page.getByText("Uložiť").click();
 
     await expect(page.getByText("Maslo bezlaktózové")).toBeVisible();
+
+    // Alice is not an admin, so she can't rename the category itself.
+    await expect(
+      page.getByRole("button", { name: "premenovať kategóriu" }),
+    ).toHaveCount(0);
 
     await page
       .getByRole("button", { name: "zmazať položku katalógu" })

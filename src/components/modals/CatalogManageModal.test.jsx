@@ -14,6 +14,7 @@ const CATALOG_ITEMS = [
 function renderModal(props = {}) {
   const onUpdate = vi.fn().mockResolvedValue(true);
   const onDelete = vi.fn().mockResolvedValue(true);
+  const onRenameCategory = vi.fn().mockResolvedValue(true);
   const onClose = vi.fn();
   render(
     <ThemeProvider theme={theme}>
@@ -22,15 +23,17 @@ function renderModal(props = {}) {
         catalogItems={CATALOG_ITEMS}
         canManageCatalogItem={(item) => item.createdBy === "alice"}
         canEditCatalog
+        canRenameCategory={false}
         catalogError={null}
         onUpdate={onUpdate}
         onDelete={onDelete}
+        onRenameCategory={onRenameCategory}
         onClose={onClose}
         {...props}
       />
     </ThemeProvider>,
   );
-  return { onUpdate, onDelete, onClose };
+  return { onUpdate, onDelete, onRenameCategory, onClose };
 }
 
 async function expandAll() {
@@ -61,24 +64,19 @@ describe("CatalogManageModal", () => {
     ).toHaveLength(1);
   });
 
-  it("edits an item's text and category inline and calls onUpdate", async () => {
+  it("edits an item's text inline and calls onUpdate", async () => {
     const { onUpdate } = renderModal();
     await expandAll();
 
     await userEvent.click(
       screen.getByRole("button", { name: "upraviť položku katalógu" }),
     );
-    const [textInput, categoryInput] = screen.getAllByRole("textbox");
+    const textInput = screen.getByRole("textbox");
     await userEvent.clear(textInput);
     await userEvent.type(textInput, "Maslo");
-    await userEvent.clear(categoryInput);
-    await userEvent.type(categoryInput, "Mliečne");
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(onUpdate).toHaveBeenCalledWith("1", {
-      text: "Maslo",
-      category: "Mliečne",
-    });
+    expect(onUpdate).toHaveBeenCalledWith("1", { text: "Maslo" });
   });
 
   it("cancels an in-progress edit without calling onUpdate", async () => {
@@ -94,22 +92,29 @@ describe("CatalogManageModal", () => {
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
-  it("shows an error and does not call onUpdate for a too-short category", async () => {
-    const { onUpdate } = renderModal();
+  it("hides the rename-category control when canRenameCategory is false", async () => {
+    renderModal({ canRenameCategory: false });
     await expandAll();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "upraviť položku katalógu" }),
-    );
-    const [, categoryInput] = screen.getAllByRole("textbox");
+    expect(
+      screen.queryByRole("button", { name: "premenovať kategóriu" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renames a category via the group header and calls onRenameCategory", async () => {
+    const { onRenameCategory } = renderModal({ canRenameCategory: true });
+    await expandAll();
+
+    const [renameButton] = screen.getAllByRole("button", {
+      name: "premenovať kategóriu",
+    });
+    await userEvent.click(renameButton);
+    const categoryInput = screen.getByRole("textbox");
     await userEvent.clear(categoryInput);
-    await userEvent.type(categoryInput, "ab");
+    await userEvent.type(categoryInput, "Chladené");
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(
-      screen.getByText(/Kategória musí mať aspoň 3 znaky/),
-    ).toBeInTheDocument();
-    expect(onUpdate).not.toHaveBeenCalled();
+    expect(onRenameCategory).toHaveBeenCalledWith("Mliečne", "Chladené");
   });
 
   it("confirms and deletes a manageable item", async () => {

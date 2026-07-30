@@ -4,6 +4,7 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   deleteCatalogItem,
+  renameCategory,
   saveToCatalog,
   subscribeToCatalog,
   updateCatalogItem,
@@ -16,6 +17,7 @@ vi.mock("../services/catalog", () => ({
   subscribeToCatalog: vi.fn(),
   saveToCatalog: vi.fn(),
   updateCatalogItem: vi.fn(),
+  renameCategory: vi.fn(),
   deleteCatalogItem: vi.fn(),
 }));
 
@@ -36,6 +38,7 @@ beforeEach(() => {
   });
   saveToCatalog.mockReset();
   updateCatalogItem.mockReset();
+  renameCategory.mockReset();
   deleteCatalogItem.mockReset();
 });
 
@@ -185,6 +188,62 @@ describe("CatalogContext updateCatalogItem", () => {
     );
 
     await userEvent.click(screen.getByText("update"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("false");
+    expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
+  });
+});
+
+function RenameCategoryProbe() {
+  const { renameCategory: contextRenameCategory, catalogError } =
+    useCatalog();
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={async () => {
+          const success = await contextRenameCategory("Mliečne", "Chladené");
+          setResult(success);
+        }}
+      >
+        rename
+      </button>
+      <span data-testid="result">{String(result)}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
+    </div>
+  );
+}
+
+function renderRenameCategory() {
+  render(
+    <CatalogProvider>
+      <RenameCategoryProbe />
+    </CatalogProvider>,
+  );
+  emitCatalog([
+    { id: "1", text: "Mlieko", category: "Mliečne" },
+    { id: "2", text: "Jogurt", category: "Mliečne" },
+    { id: "3", text: "Chlieb", category: "Pekáreň" },
+  ]);
+}
+
+describe("CatalogContext renameCategory", () => {
+  it("calls the service with only the matching item ids and returns true on success", async () => {
+    renameCategory.mockResolvedValueOnce();
+    renderRenameCategory();
+
+    await userEvent.click(screen.getByText("rename"));
+
+    expect(renameCategory).toHaveBeenCalledWith(["1", "2"], "Chladené");
+    expect(screen.getByTestId("result")).toHaveTextContent("true");
+  });
+
+  it("returns false and surfaces the error message on failure", async () => {
+    renameCategory.mockRejectedValueOnce(new Error("permission denied"));
+    renderRenameCategory();
+
+    await userEvent.click(screen.getByText("rename"));
 
     expect(screen.getByTestId("result")).toHaveTextContent("false");
     expect(screen.getByTestId("error")).toHaveTextContent("permission denied");

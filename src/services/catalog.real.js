@@ -6,6 +6,7 @@ import {
   onSnapshot,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { getFirebaseDb } from "../firebase";
 
@@ -29,10 +30,20 @@ export async function saveToCatalog(text, category, uid) {
 }
 
 export async function updateCatalogItem(id, { text, category }) {
-  await updateDoc(doc(getFirebaseDb(), "catalogItems", id), {
-    text: text.trim(),
-    category: category.trim(),
+  const fields = {};
+  if (text !== undefined) fields.text = text.trim();
+  if (category !== undefined) fields.category = category.trim();
+  await updateDoc(doc(getFirebaseDb(), "catalogItems", id), fields);
+}
+
+export async function renameCategory(ids, newCategory) {
+  const db = getFirebaseDb();
+  const trimmed = newCategory.trim();
+  const batch = writeBatch(db);
+  ids.forEach((id) => {
+    batch.update(doc(db, "catalogItems", id), { category: trimmed });
   });
+  await batch.commit();
 }
 
 export async function deleteCatalogItem(id) {

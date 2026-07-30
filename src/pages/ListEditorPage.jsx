@@ -50,7 +50,7 @@ const LoginMessage = styled.div`
 `;
 
 function ListEditorPage() {
-  const { user, canEditCatalog } = useAuth();
+  const { user, canEditCatalog, isAdmin } = useAuth();
   const { t } = useTranslation();
   const {
     lists,
@@ -79,6 +79,7 @@ function ListEditorPage() {
     saveToCatalog,
     updateCatalogItem: updateCatalogItemInContext,
     deleteCatalogItem: deleteCatalogItemInContext,
+    renameCategory,
     canManageCatalogItem,
     catalogError,
     clearCatalogError,
@@ -510,9 +511,11 @@ function ListEditorPage() {
           catalogItems={catalogItems}
           canManageCatalogItem={canManageCatalogItem}
           canEditCatalog={canEditCatalog}
+          canRenameCategory={isAdmin}
           catalogError={catalogError}
           onUpdate={updateCatalogItemInContext}
           onDelete={deleteCatalogItemInContext}
+          onRenameCategory={renameCategory}
           onClose={handleCloseCatalogManage}
         />
       )}

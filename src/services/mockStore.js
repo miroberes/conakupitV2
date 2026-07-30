@@ -360,6 +360,14 @@ export function updateCatalogItem(id, fields) {
   catalogTopic.publish();
 }
 
+export function renameCategory(ids, newCategory) {
+  ensureStore();
+  ids.forEach((id) => {
+    catalogItems.set(id, { ...catalogItems.get(id), category: newCategory });
+  });
+  catalogTopic.publish();
+}
+
 export function deleteCatalogItem(id) {
   ensureStore();
   catalogItems.delete(id);
