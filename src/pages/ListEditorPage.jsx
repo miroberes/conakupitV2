@@ -218,7 +218,10 @@ function ListEditorPage() {
     setIsCatalogPickerVisible(true);
   };
 
-  const handleCloseCatalogPicker = () => setIsCatalogPickerVisible(false);
+  const handleCloseCatalogPicker = () => {
+    setIsCatalogPickerVisible(false);
+    setLocalError(null);
+  };
 
   const handleOpenCatalogManage = () => {
     setIsCatalogPickerVisible(false);
@@ -376,6 +379,7 @@ function ListEditorPage() {
 
   const error = listsError || localError;
   const isUpdating = !!editingItem;
+  const isItemFormVisible = isCreatingListItem || isUpdating;
   const submitButtonCaption = isUpdating
     ? t("item.editSubmit")
     : t("item.addSubmit");
@@ -383,7 +387,7 @@ function ListEditorPage() {
 
   return (
     <div>
-      {error && (
+      {error && !isCatalogPickerVisible && !isItemFormVisible && (
         <ErrorText>{t("common.errorPrefix", { message: error })}</ErrorText>
       )}
 
@@ -447,7 +451,7 @@ function ListEditorPage() {
                 onOpenCatalogPicker={
                   isUpdating ? undefined : handleOpenCatalogPicker
                 }
-                errorMessage={error}
+                errorMessage={isCatalogPickerVisible ? null : error}
               />
             )}
             <ListOfItems
