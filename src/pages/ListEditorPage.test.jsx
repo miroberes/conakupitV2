@@ -74,6 +74,7 @@ const baseLists = {
   createList: vi.fn(),
   updateList: vi.fn(),
   deleteList: vi.fn(),
+  canDeleteList: vi.fn(() => true),
   createItem: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
@@ -190,5 +191,59 @@ describe("ListEditorPage catalogue write-gate", () => {
     );
 
     expect(screen.queryByText(/do katalógu/)).not.toBeInTheDocument();
+  });
+});
+
+describe("ListEditorPage list deletion", () => {
+  it("shows the not-empty error immediately without opening the confirm modal", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    const canDeleteList = vi.fn(() => false);
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      canDeleteList,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+
+    renderPage();
+
+    await userEvent.click(screen.getByLabelText("Zmazať zoznam"));
+
+    expect(canDeleteList).toHaveBeenCalledWith("list1");
+    expect(
+      screen.queryByRole("button", { name: "Zmazať", exact: true }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens the confirm modal when the list is empty", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    const canDeleteList = vi.fn(() => true);
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: {},
+      canDeleteList,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+
+    renderPage();
+
+    await userEvent.click(screen.getByLabelText("Zmazať zoznam"));
+
+    expect(canDeleteList).toHaveBeenCalledWith("list1");
+    expect(
+      screen.getByRole("button", { name: "Zmazať", exact: true }),
+    ).toBeInTheDocument();
   });
 });
