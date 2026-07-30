@@ -5,7 +5,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { getFirebaseAuth, getFirebaseDb } from "../firebase";
 
 export function subscribeToAuthState(onUserChanged) {
@@ -46,4 +46,10 @@ export async function resetPassword(email) {
 
 export async function upsertUserProfile(uid, email) {
   await setDoc(doc(getFirebaseDb(), "users", uid), { email }, { merge: true });
+}
+
+export function subscribeToUserProfile(uid, onNext) {
+  return onSnapshot(doc(getFirebaseDb(), "users", uid), (snapshot) => {
+    onNext(snapshot.exists() ? snapshot.data() : null);
+  });
 }

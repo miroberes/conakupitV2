@@ -3,6 +3,7 @@ import {
   logoutCurrentUser,
   signupWithCredentials,
   subscribeToAuthState as storeSubscribeToAuthState,
+  subscribeToUserProfile as storeSubscribeToUserProfile,
   upsertUser,
 } from "./mockStore";
 
@@ -28,4 +29,8 @@ export async function resetPassword() {
 
 export async function upsertUserProfile(uid, email) {
   upsertUser(uid, email);
+}
+
+export function subscribeToUserProfile(uid, onNext) {
+  return storeSubscribeToUserProfile(uid, onNext);
 }

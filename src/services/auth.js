@@ -10,4 +10,5 @@ export const {
   logout,
   resetPassword,
   upsertUserProfile,
+  subscribeToUserProfile,
 } = impl;
