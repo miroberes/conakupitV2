@@ -67,6 +67,8 @@
   "catalog.createCategorySubmit": "Vytvoriť kategóriu",
   "catalog.systemCategory": "Systémová kategória",
   "catalog.locked": "Túto kategóriu môže upravovať iba jej správca",
+  "catalog.myCatalog": "Môj katalóg",
+  "catalog.systemCatalog": "Systémový katalóg",
 
   "share.invite": "Pozvať",
   "share.sharedWith": "Zdieľané s:",

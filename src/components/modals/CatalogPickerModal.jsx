@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
 import CategoryGroup from "./CategoryGroup";
+import CatalogSection from "./CatalogSection";
 import groupCatalogItemsByCategory from "./groupCatalogItemsByCategory";
 
 const Title = styled.h3`
@@ -64,6 +65,7 @@ function CatalogPickerModal({
   visible,
   catalogItems,
   categories,
+  currentUserId,
   onPick,
   onClose,
   onManage,
@@ -73,8 +75,28 @@ function CatalogPickerModal({
 
   if (!visible) return null;
 
-  const groups = groupCatalogItemsByCategory(categories, catalogItems).filter(
-    (group) => group.items.length > 0,
+  const relevantCategories = categories.filter(
+    (category) => category.isSystem || category.createdBy === currentUserId,
+  );
+  const groups = groupCatalogItemsByCategory(
+    relevantCategories,
+    catalogItems,
+  ).filter((group) => group.items.length > 0);
+  const myGroups = groups.filter(({ category }) => !category.isSystem);
+  const systemGroups = groups.filter(({ category }) => category.isSystem);
+
+  const renderGroup = ({ category, items }) => (
+    <CategoryGroup key={category.id} category={category}>
+      {items.map((item) => (
+        <ItemButton
+          key={item.id}
+          type="button"
+          onClick={() => onPick(item.text)}
+        >
+          {item.text}
+        </ItemButton>
+      ))}
+    </CategoryGroup>
   );
 
   return (
@@ -85,19 +107,16 @@ function CatalogPickerModal({
           {t("common.errorPrefix", { message: errorMessage })}
         </ErrorText>
       )}
-      {groups.map(({ category, items }) => (
-        <CategoryGroup key={category.id} category={category}>
-          {items.map((item) => (
-            <ItemButton
-              key={item.id}
-              type="button"
-              onClick={() => onPick(item.text)}
-            >
-              {item.text}
-            </ItemButton>
-          ))}
-        </CategoryGroup>
-      ))}
+      {myGroups.length > 0 && (
+        <CatalogSection title={t("catalog.myCatalog")}>
+          {myGroups.map(renderGroup)}
+        </CatalogSection>
+      )}
+      {systemGroups.length > 0 && (
+        <CatalogSection title={t("catalog.systemCatalog")}>
+          {systemGroups.map(renderGroup)}
+        </CatalogSection>
+      )}
       <FooterRow>
         <ManageLink type="button" onClick={onManage}>
           {t("catalog.manage")}

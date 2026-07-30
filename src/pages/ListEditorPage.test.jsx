@@ -211,6 +211,7 @@ describe("ListEditorPage add-item catalogue access", () => {
     expect(catalogButton).toBeInTheDocument();
 
     await userEvent.click(catalogButton);
+    await userEvent.click(screen.getByText("Môj katalóg"));
     await userEvent.click(screen.getByText("Mliečne", { exact: true }));
     await userEvent.click(screen.getByText("Mlieko"));
 
@@ -270,6 +271,7 @@ describe("ListEditorPage add-item catalogue access", () => {
 
     await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
     await userEvent.click(screen.getByLabelText("Vybrať z katalógu"));
+    await userEvent.click(screen.getByText("Môj katalóg"));
     await userEvent.click(screen.getByText("Mliečne", { exact: true }));
     await userEvent.click(screen.getByRole("button", { name: "Mlieko" }));
 
@@ -302,6 +304,7 @@ describe("ListEditorPage add-item catalogue access", () => {
 
     await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
     await userEvent.click(screen.getByLabelText("Vybrať z katalógu"));
+    await userEvent.click(screen.getByText("Môj katalóg"));
     await userEvent.click(screen.getByText("Mliečne", { exact: true }));
     await userEvent.click(screen.getByRole("button", { name: "Mlieko" }));
 
