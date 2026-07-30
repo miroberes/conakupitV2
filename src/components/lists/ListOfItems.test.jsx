@@ -44,8 +44,18 @@ describe("ListOfItems catalog picker button", () => {
     ).toBeInTheDocument();
   });
 
-  it("hides the catalog picker button when the add-item button is hidden", () => {
+  it("stays visible while the add-item form is open, so the catalogue remains reachable while adding an item", () => {
     renderListOfItems({ isCreateListItemButtonHidden: true });
+    expect(
+      screen.getByRole("button", { name: "Vybrať z katalógu" }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides when isCatalogPickerButtonHidden is set, e.g. while editing an existing item", () => {
+    renderListOfItems({
+      isCreateListItemButtonHidden: true,
+      isCatalogPickerButtonHidden: true,
+    });
     expect(
       screen.queryByRole("button", { name: "Vybrať z katalógu" }),
     ).not.toBeInTheDocument();
