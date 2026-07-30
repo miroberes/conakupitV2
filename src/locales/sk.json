@@ -55,6 +55,11 @@
   "catalog.categoryPlaceholder": "Kategória",
   "catalog.save": "Uložiť",
   "catalog.skip": "Preskočiť",
+  "catalog.manage": "Spravovať katalóg",
+  "catalog.manageTitle": "Spravovať katalóg",
+  "catalog.edit": "upraviť položku katalógu",
+  "catalog.delete": "zmazať položku katalógu",
+  "catalog.manageDisabled": "Vaše úpravy katalógu boli dočasne pozastavené.",
 
   "share.invite": "Pozvať",
   "share.sharedWith": "Zdieľané s:",
