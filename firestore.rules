@@ -34,10 +34,10 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
       }
       function isAdmin() {
-        return profile().role == 'admin';
+        return profile().get('role', null) == 'admin';
       }
       function catalogEnabled() {
-        return profile().catalogEnabled != false;
+        return profile().get('catalogEnabled', true) != false;
       }
 
       allow read: if request.auth != null;
