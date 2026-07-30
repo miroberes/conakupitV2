@@ -12,6 +12,7 @@ import ListEditorForm from "../components/ListEditorForm/ListEditorForm";
 import ShareListModal from "../components/modals/ShareListModal";
 import SaveToCatalogModal from "../components/modals/SaveToCatalogModal";
 import CatalogPickerModal from "../components/modals/CatalogPickerModal";
+import CatalogManageModal from "../components/modals/CatalogManageModal";
 
 const ErrorText = styled.p`
   font-size: 0.85rem;
@@ -49,7 +50,7 @@ const LoginMessage = styled.div`
 `;
 
 function ListEditorPage() {
-  const { user } = useAuth();
+  const { user, canEditCatalog } = useAuth();
   const { t } = useTranslation();
   const {
     lists,
@@ -75,6 +76,9 @@ function ListEditorPage() {
     categories,
     isInCatalog,
     saveToCatalog,
+    updateCatalogItem: updateCatalogItemInContext,
+    deleteCatalogItem: deleteCatalogItemInContext,
+    canManageCatalogItem,
     catalogError,
     clearCatalogError,
   } = useCatalog();
@@ -93,6 +97,7 @@ function ListEditorPage() {
   const [localError, setLocalError] = useState(null);
   const [savingCatalogItemText, setSavingCatalogItemText] = useState(null);
   const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
+  const [isCatalogManageVisible, setIsCatalogManageVisible] = useState(false);
 
   if (!user) {
     return (
@@ -170,7 +175,7 @@ function ListEditorPage() {
     setDeletingItemId(null);
     setIsCreatingListItem(false);
     setLocalError(null);
-    if (markingDone && !isInCatalog(item.listItemText)) {
+    if (markingDone && canEditCatalog !== false && !isInCatalog(item.listItemText)) {
       setSavingCatalogItemText(item.listItemText);
     }
   };
@@ -187,7 +192,7 @@ function ListEditorPage() {
     const deletedText = items[deletingItemId]?.listItemText;
     await deleteItem(deletingItemId);
     setDeletingItemId(null);
-    if (deletedText && !isInCatalog(deletedText)) {
+    if (deletedText && canEditCatalog !== false && !isInCatalog(deletedText)) {
       setSavingCatalogItemText(deletedText);
     }
   };
@@ -213,6 +218,13 @@ function ListEditorPage() {
   };
 
   const handleCloseCatalogPicker = () => setIsCatalogPickerVisible(false);
+
+  const handleOpenCatalogManage = () => {
+    setIsCatalogPickerVisible(false);
+    setIsCatalogManageVisible(true);
+  };
+
+  const handleCloseCatalogManage = () => setIsCatalogManageVisible(false);
 
   const handlePickCatalogItemFromPicker = async (text) => {
     if (isDuplicateListItem(items, text)) {
@@ -473,7 +485,21 @@ function ListEditorPage() {
           catalogItems={catalogItems}
           onPick={handlePickCatalogItemFromPicker}
           onClose={handleCloseCatalogPicker}
+          onManage={handleOpenCatalogManage}
           errorMessage={error}
+        />
+      )}
+
+      {isCatalogManageVisible && (
+        <CatalogManageModal
+          visible
+          catalogItems={catalogItems}
+          canManageCatalogItem={canManageCatalogItem}
+          canEditCatalog={canEditCatalog}
+          catalogError={catalogError}
+          onUpdate={updateCatalogItemInContext}
+          onDelete={deleteCatalogItemInContext}
+          onClose={handleCloseCatalogManage}
         />
       )}
     </div>
