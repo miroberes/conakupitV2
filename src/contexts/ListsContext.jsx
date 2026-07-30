@@ -132,6 +132,16 @@ export function ListsProvider({ children }) {
     }
   };
 
+  const canDeleteList = (listId) => {
+    const listHasItems = !!items && Object.keys(items).length > 0;
+    if (listHasItems) {
+      const listName = lists?.[listId]?.listName || listId;
+      setListsError(t("list.notEmpty", { name: listName }));
+      return false;
+    }
+    return true;
+  };
+
   const createItem = async (text) => {
     if (!currentListId || !user) return;
     await serviceCreateItem(currentListId, text);
@@ -172,6 +182,7 @@ export function ListsProvider({ children }) {
     createList,
     updateList,
     deleteList,
+    canDeleteList,
     createItem,
     updateItem,
     deleteItem,
