@@ -10,12 +10,14 @@ const CATEGORIES = [
   { id: "cat-1", name: "Mliečne", createdBy: "alice", isSystem: false },
   { id: "cat-2", name: "Pekáreň", createdBy: "alice", isSystem: false },
   { id: "cat-3", name: "Novinky", createdBy: "admin", isSystem: true },
+  { id: "cat-4", name: "Iné", createdBy: "bob", isSystem: false },
 ];
 
 const CATALOG_ITEMS = [
   { id: "1", text: "Mlieko", categoryId: "cat-1" },
   { id: "2", text: "Chlieb", categoryId: "cat-2" },
   { id: "3", text: "Jogurt", categoryId: "cat-1" },
+  { id: "4", text: "Sviečka", categoryId: "cat-4" },
 ];
 
 function renderModal(onPick = vi.fn(), props = {}) {
@@ -25,6 +27,7 @@ function renderModal(onPick = vi.fn(), props = {}) {
         visible
         catalogItems={CATALOG_ITEMS}
         categories={CATEGORIES}
+        currentUserId="alice"
         onPick={onPick}
         onClose={() => {}}
         onManage={() => {}}
@@ -35,28 +38,43 @@ function renderModal(onPick = vi.fn(), props = {}) {
   return onPick;
 }
 
+async function expandMyCatalog() {
+  await userEvent.click(screen.getByText("Môj katalóg"));
+}
+
 describe("CatalogPickerModal", () => {
   it("renders nothing when not visible", () => {
     renderModal(vi.fn(), { visible: false });
-    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
+    expect(screen.queryByText("Môj katalóg")).not.toBeInTheDocument();
   });
 
-  it("renders category headings but starts with items collapsed", () => {
+  it("groups the user's own categories under 'My catalog', collapsed by default", async () => {
     renderModal();
+    expect(screen.getByText("Môj katalóg")).toBeInTheDocument();
+    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
+
+    await expandMyCatalog();
 
     expect(screen.getByText("Mliečne")).toBeInTheDocument();
     expect(screen.getByText("Pekáreň")).toBeInTheDocument();
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
-    expect(screen.queryByText("Jogurt")).not.toBeInTheDocument();
+  });
+
+  it("hides categories owned by other (non-system) users entirely", async () => {
+    renderModal();
+    await expandMyCatalog();
+    expect(screen.queryByText("Iné")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sviečka")).not.toBeInTheDocument();
   });
 
   it("omits categories with no items, e.g. an empty system category", () => {
     renderModal();
-    expect(screen.queryByText("Novinky")).not.toBeInTheDocument();
+    expect(screen.queryByText("Systémový katalóg")).not.toBeInTheDocument();
   });
 
   it("expands a category on click to reveal its items", async () => {
     renderModal();
+    await expandMyCatalog();
 
     await userEvent.click(screen.getByText("Mliečne"));
 
@@ -67,6 +85,7 @@ describe("CatalogPickerModal", () => {
 
   it("calls onPick with the tapped item's text", async () => {
     const onPick = renderModal();
+    await expandMyCatalog();
 
     await userEvent.click(screen.getByText("Mliečne"));
     await userEvent.click(screen.getByText("Jogurt"));

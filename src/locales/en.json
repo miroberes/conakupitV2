@@ -67,6 +67,8 @@
   "catalog.createCategorySubmit": "Create category",
   "catalog.systemCategory": "System category",
   "catalog.locked": "Only this category's owner can edit it",
+  "catalog.myCatalog": "My catalog",
+  "catalog.systemCatalog": "System catalog",
 
   "share.invite": "Invite",
   "share.sharedWith": "Shared with:",

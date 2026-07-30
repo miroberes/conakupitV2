@@ -505,6 +505,7 @@ function ListEditorPage() {
           visible
           catalogItems={catalogItems}
           categories={categories}
+          currentUserId={user.uid}
           onPick={handlePickCatalogItemFromPicker}
           onClose={handleCloseCatalogPicker}
           onManage={handleOpenCatalogManage}
@@ -517,6 +518,7 @@ function ListEditorPage() {
           visible
           catalogItems={catalogItems}
           categories={categories}
+          currentUserId={user.uid}
           canManageCatalogItem={canManageCatalogItem}
           canManageCategory={canManageCategory}
           canEditCatalog={canEditCatalog}

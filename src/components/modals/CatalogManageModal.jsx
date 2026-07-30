@@ -7,6 +7,7 @@ import Input from "../ui/Input";
 import IconButton from "../ui/IconButton";
 import { EditIcon, DeleteIcon } from "../ui/icons";
 import CategoryGroup from "./CategoryGroup";
+import CatalogSection from "./CatalogSection";
 import DeleteModal from "./DeleteModal";
 import groupCatalogItemsByCategory from "./groupCatalogItemsByCategory";
 
@@ -91,6 +92,7 @@ function CatalogManageModal({
   visible,
   catalogItems,
   categories,
+  currentUserId,
   canManageCatalogItem,
   canManageCategory,
   canEditCatalog,
@@ -117,7 +119,13 @@ function CatalogManageModal({
 
   if (!visible) return null;
 
-  const groups = groupCatalogItemsByCategory(categories, catalogItems);
+  const relevantCategories = categories.filter(
+    (category) => category.isSystem || category.createdBy === currentUserId,
+  );
+  const groups = groupCatalogItemsByCategory(relevantCategories, catalogItems);
+  const myGroups = groups.filter(({ category }) => !category.isSystem);
+  const systemGroups = groups.filter(({ category }) => category.isSystem);
+  const showSystemSection = isAdmin || systemGroups.length > 0;
   const deletingItem = catalogItems.find((item) => item.id === deletingId);
   const deletingCategory = categories.find(
     (category) => category.id === deletingCategoryId,
@@ -168,6 +176,54 @@ function CatalogManageModal({
     if (success) cancelCreateCategory();
   };
 
+  const renderGroup = ({ category, items }) => (
+    <CategoryGroup
+      key={category.id}
+      category={category}
+      canManage={canManageCategory(category)}
+      onRename={(newName) => onRenameCategory(category.id, newName)}
+      onRequestDelete={() => setDeletingCategoryId(category.id)}
+      onAddItem={(text) => onAddItemToCategory(category.id, text)}
+    >
+      {items.map((item) =>
+        editingId === item.id ? (
+          <EditForm key={item.id}>
+            <Input
+              value={editText}
+              inputChanged={(e) => setEditText(e.target.value)}
+            />
+            <EditButtonRow>
+              <Button visible btnType="ghost" clicked={cancelEdit}>
+                {t("common.cancel")}
+              </Button>
+              <Button visible clicked={saveEdit}>
+                {t("catalog.save")}
+              </Button>
+            </EditButtonRow>
+          </EditForm>
+        ) : (
+          <ItemRow key={item.id}>
+            <ItemText>{item.text}</ItemText>
+            {canManageCatalogItem(item) && (
+              <ItemActions>
+                <IconButton
+                  icon={EditIcon}
+                  altName={t("catalog.edit")}
+                  clicked={() => startEdit(item)}
+                />
+                <IconButton
+                  icon={DeleteIcon}
+                  altName={t("catalog.delete")}
+                  clicked={() => setDeletingId(item.id)}
+                />
+              </ItemActions>
+            )}
+          </ItemRow>
+        ),
+      )}
+    </CategoryGroup>
+  );
+
   return (
     <Modal onClose={onClose} wide>
       <Title>{t("catalog.manageTitle")}</Title>
@@ -211,53 +267,14 @@ function CatalogManageModal({
           </Button>
         )}
       </NewCategoryRow>
-      {groups.map(({ category, items }) => (
-        <CategoryGroup
-          key={category.id}
-          category={category}
-          canManage={canManageCategory(category)}
-          onRename={(newName) => onRenameCategory(category.id, newName)}
-          onRequestDelete={() => setDeletingCategoryId(category.id)}
-          onAddItem={(text) => onAddItemToCategory(category.id, text)}
-        >
-          {items.map((item) =>
-            editingId === item.id ? (
-              <EditForm key={item.id}>
-                <Input
-                  value={editText}
-                  inputChanged={(e) => setEditText(e.target.value)}
-                />
-                <EditButtonRow>
-                  <Button visible btnType="ghost" clicked={cancelEdit}>
-                    {t("common.cancel")}
-                  </Button>
-                  <Button visible clicked={saveEdit}>
-                    {t("catalog.save")}
-                  </Button>
-                </EditButtonRow>
-              </EditForm>
-            ) : (
-              <ItemRow key={item.id}>
-                <ItemText>{item.text}</ItemText>
-                {canManageCatalogItem(item) && (
-                  <ItemActions>
-                    <IconButton
-                      icon={EditIcon}
-                      altName={t("catalog.edit")}
-                      clicked={() => startEdit(item)}
-                    />
-                    <IconButton
-                      icon={DeleteIcon}
-                      altName={t("catalog.delete")}
-                      clicked={() => setDeletingId(item.id)}
-                    />
-                  </ItemActions>
-                )}
-              </ItemRow>
-            ),
-          )}
-        </CategoryGroup>
-      ))}
+      <CatalogSection title={t("catalog.myCatalog")}>
+        {myGroups.map(renderGroup)}
+      </CatalogSection>
+      {showSystemSection && (
+        <CatalogSection title={t("catalog.systemCatalog")}>
+          {systemGroups.map(renderGroup)}
+        </CatalogSection>
+      )}
       <DeleteModal
         visible={!!deletingId}
         confirm={async () => {

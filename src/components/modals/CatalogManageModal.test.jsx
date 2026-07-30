@@ -7,14 +7,14 @@ import theme from "../../theme";
 import CatalogManageModal from "./CatalogManageModal";
 
 const MLIECNE = { id: "cat-1", name: "Mliečne", createdBy: "alice", isSystem: false };
-const PEKAREN = { id: "cat-2", name: "Pekáreň", createdBy: "bob", isSystem: false };
 const NOVINKY = { id: "cat-3", name: "Novinky", createdBy: "admin", isSystem: true };
+const IN_ = { id: "cat-2", name: "Iné", createdBy: "bob", isSystem: false };
 
-const CATEGORIES = [MLIECNE, PEKAREN];
+const CATEGORIES = [MLIECNE, NOVINKY];
 
 const CATALOG_ITEMS = [
   { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "alice" },
-  { id: "2", text: "Chlieb", categoryId: "cat-2", createdBy: "bob" },
+  { id: "2", text: "Zľava týždňa", categoryId: "cat-3", createdBy: "admin" },
 ];
 
 function renderModal(props = {}) {
@@ -31,6 +31,7 @@ function renderModal(props = {}) {
         visible
         catalogItems={CATALOG_ITEMS}
         categories={CATEGORIES}
+        currentUserId="alice"
         canManageCatalogItem={(item) => item.createdBy === "alice"}
         canManageCategory={(category) => category.createdBy === "alice"}
         canEditCatalog
@@ -58,15 +59,20 @@ function renderModal(props = {}) {
   };
 }
 
-async function expandAll() {
+async function expandMyCatalog() {
+  await userEvent.click(screen.getByText("Môj katalóg"));
   await userEvent.click(screen.getByText("Mliečne"));
-  await userEvent.click(screen.getByText("Pekáreň"));
+}
+
+async function expandSystemCatalog() {
+  await userEvent.click(screen.getByText("Systémový katalóg"));
+  await userEvent.click(screen.getByText("Novinky"));
 }
 
 describe("CatalogManageModal", () => {
   it("renders nothing when not visible", () => {
     renderModal({ visible: false });
-    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Môj katalóg")).not.toBeInTheDocument();
   });
 
   it("shows the translated title", () => {
@@ -74,21 +80,34 @@ describe("CatalogManageModal", () => {
     expect(screen.getByText("Spravovať katalóg")).toBeInTheDocument();
   });
 
+  it("splits categories into 'My catalog' and 'System catalog' sections", async () => {
+    renderModal();
+    expect(screen.getByText("Môj katalóg")).toBeInTheDocument();
+    expect(screen.getByText("Systémový katalóg")).toBeInTheDocument();
+  });
+
+  it("hides categories owned by other (non-system) users entirely", async () => {
+    renderModal({ categories: [...CATEGORIES, IN_] });
+    await expandMyCatalog();
+    expect(screen.queryByText("Iné")).not.toBeInTheDocument();
+  });
+
   it("shows edit/delete controls only for manageable items", async () => {
     renderModal();
-    await expandAll();
+    await expandMyCatalog();
+    await expandSystemCatalog();
 
     expect(
       screen.getByRole("button", { name: "upraviť položku katalógu" }),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: "zmazať položku katalógu" }),
+      screen.queryAllByRole("button", { name: "zmazať položku katalógu" }),
     ).toHaveLength(1);
   });
 
   it("edits an item's text inline and calls onUpdate", async () => {
     const { onUpdate } = renderModal();
-    await expandAll();
+    await expandMyCatalog();
 
     await userEvent.click(
       screen.getByRole("button", { name: "upraviť položku katalógu" }),
@@ -103,7 +122,7 @@ describe("CatalogManageModal", () => {
 
   it("cancels an in-progress edit without calling onUpdate", async () => {
     const { onUpdate } = renderModal();
-    await expandAll();
+    await expandMyCatalog();
 
     await userEvent.click(
       screen.getByRole("button", { name: "upraviť položku katalógu" }),
@@ -114,12 +133,15 @@ describe("CatalogManageModal", () => {
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
-  it("shows a padlock for a category the user cannot manage, and controls for one they can", async () => {
+  it("shows a padlock on the system category and controls on the user's own", async () => {
     renderModal();
 
+    await userEvent.click(screen.getByText("Môj katalóg"));
     expect(
       screen.getByRole("button", { name: "premenovať kategóriu" }),
     ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Systémový katalóg"));
     expect(
       screen.getByRole("img", {
         name: "Túto kategóriu môže upravovať iba jej správca",
@@ -129,6 +151,7 @@ describe("CatalogManageModal", () => {
 
   it("renames a category via its own controls and calls onRenameCategory", async () => {
     const { onRenameCategory } = renderModal();
+    await userEvent.click(screen.getByText("Môj katalóg"));
 
     await userEvent.click(
       screen.getByRole("button", { name: "premenovať kategóriu" }),
@@ -143,6 +166,7 @@ describe("CatalogManageModal", () => {
 
   it("requests category deletion and confirms via the delete modal", async () => {
     const { onDeleteCategory } = renderModal();
+    await userEvent.click(screen.getByText("Môj katalóg"));
 
     await userEvent.click(
       screen.getByRole("button", { name: "zmazať kategóriu" }),
@@ -157,6 +181,7 @@ describe("CatalogManageModal", () => {
 
   it("adds a new item to a manageable category and calls onAddItemToCategory", async () => {
     const { onAddItemToCategory } = renderModal();
+    await userEvent.click(screen.getByText("Môj katalóg"));
 
     await userEvent.click(
       screen.getByRole("button", { name: "pridať položku do kategórie" }),
@@ -203,7 +228,7 @@ describe("CatalogManageModal", () => {
   it("shows the system-category checkbox for admins and includes it in onCreateCategory", async () => {
     const { onCreateCategory } = renderModal({
       isAdmin: true,
-      categories: [...CATEGORIES, NOVINKY],
+      currentUserId: "admin",
       canManageCategory: () => true,
     });
 
@@ -218,14 +243,18 @@ describe("CatalogManageModal", () => {
     expect(onCreateCategory).toHaveBeenCalledWith("Akcie", true);
   });
 
-  it("renders an existing system category, empty and locked for non-admins", () => {
-    renderModal({ categories: [...CATEGORIES, NOVINKY] });
-    expect(screen.getByText("Novinky")).toBeInTheDocument();
-    expect(
-      screen.getAllByRole("img", {
-        name: "Túto kategóriu môže upravovať iba jej správca",
-      }),
-    ).toHaveLength(2);
+  it("hides the system-catalog section for a non-admin when there are no system categories", () => {
+    renderModal({ categories: [MLIECNE] });
+    expect(screen.queryByText("Systémový katalóg")).not.toBeInTheDocument();
+  });
+
+  it("shows the system-catalog section for an admin even with no system categories yet", () => {
+    renderModal({
+      categories: [MLIECNE],
+      isAdmin: true,
+      currentUserId: "admin",
+    });
+    expect(screen.getByText("Systémový katalóg")).toBeInTheDocument();
   });
 
   it("shows the disabled notice when canEditCatalog is false", () => {

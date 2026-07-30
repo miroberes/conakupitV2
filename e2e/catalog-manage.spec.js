@@ -8,8 +8,17 @@ function categoryRow(page, name) {
   return page.getByText(name, { exact: true }).locator("xpath=../..");
 }
 
+// Scopes queries to the "Spravovať katalóg" dialog, since some category
+// names (e.g. "Drogéria") collide with seeded shopping-list names that
+// stay present in the page behind the modal.
+function catalogModal(page) {
+  return page
+    .getByRole("heading", { name: "Spravovať katalóg" })
+    .locator("xpath=../..");
+}
+
 test.describe("catalogue manage view", () => {
-  test("alice can edit her own item and manage her own category, but not others'", async ({
+  test("alice can edit her own item and manage her own categories, but not the system one", async ({
     page,
   }) => {
     await login(page, ALICE);
@@ -24,7 +33,8 @@ test.describe("catalogue manage view", () => {
       page.getByRole("heading", { name: "Spravovať katalóg" }),
     ).toBeVisible();
 
-    // "Mliečne" is alice's own category (seeded: "Maslo" and "Mlieko").
+    // "Mliečne" is one of alice's own categories (seeded: "Maslo" and "Mlieko").
+    await page.getByText("Môj katalóg", { exact: true }).click();
     await page.getByText("Mliečne", { exact: true }).click();
 
     await page
@@ -53,13 +63,16 @@ test.describe("catalogue manage view", () => {
       page.getByRole("button", { name: "premenovať kategóriu" }),
     ).toHaveCount(3);
 
-    // "Iné" is bob's category and "Novinky" is a system category - both
-    // locked for her.
+    // "Iné" (bob's) is not shown to her at all; "Novinky" (system) is
+    // shown but locked.
+    await expect(page.getByText("Iné", { exact: true })).toHaveCount(0);
+    await page.getByText("Systémový katalóg", { exact: true }).click();
+    await expect(page.getByText("Novinky", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("img", {
         name: "Túto kategóriu môže upravovať iba jej správca",
       }),
-    ).toHaveCount(2);
+    ).toHaveCount(1);
 
     await page.getByText("Zatvoriť", { exact: true }).click();
     await expect(
@@ -82,6 +95,7 @@ test.describe("catalogue manage view", () => {
     await page.getByPlaceholder("Kategória").fill("Zelenina");
     await page.getByText("Vytvoriť kategóriu").click();
 
+    await page.getByText("Môj katalóg", { exact: true }).click();
     await expect(page.getByText("Zelenina", { exact: true })).toBeVisible();
     await page.getByText("Zelenina", { exact: true }).click();
 
@@ -115,7 +129,7 @@ test.describe("catalogue manage view", () => {
     await page.getByText("Zatvoriť", { exact: true }).click();
   });
 
-  test("bob cannot manage alice's catalogue items or category", async ({
+  test("bob only sees his own category and the (locked) system category, never alice's", async ({
     page,
   }) => {
     await login(page, BOB);
@@ -130,29 +144,37 @@ test.describe("catalogue manage view", () => {
       page.getByRole("heading", { name: "Spravovať katalóg" }),
     ).toBeVisible();
 
-    // "Mliečne" is owned by alice, not bob.
-    await page.getByText("Mliečne", { exact: true }).click();
+    // Alice's categories never appear for bob at all.
+    await page.getByText("Môj katalóg", { exact: true }).click();
+    await expect(
+      catalogModal(page).getByText("Mliečne", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      catalogModal(page).getByText("Pekáreň", { exact: true }),
+    ).toHaveCount(0);
+    // "Drogéria" also happens to be the name of one of bob's own shopping
+    // lists, which stays present in the page behind the modal - scoping to
+    // the modal avoids that collision.
+    await expect(
+      catalogModal(page).getByText("Drogéria", { exact: true }),
+    ).toHaveCount(0);
 
+    // He owns "Iné" himself, so it's unlocked for him.
+    await expect(page.getByText("Iné", { exact: true })).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "upraviť položku katalógu" }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: "zmazať položku katalógu" }),
-    ).toHaveCount(0);
-    // No management controls appear on alice's "Mliečne" row specifically.
-    await expect(
-      categoryRow(page, "Mliečne").getByRole("button", {
+      categoryRow(page, "Iné").getByRole("button", {
         name: "premenovať kategóriu",
       }),
-    ).toHaveCount(0);
+    ).toBeVisible();
 
-    // Bob owns "Iné" himself, so only alice's 3 categories plus the system
-    // one are locked for him.
+    // The system category shows up too, but locked.
+    await page.getByText("Systémový katalóg", { exact: true }).click();
+    await expect(page.getByText("Novinky", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("img", {
         name: "Túto kategóriu môže upravovať iba jej správca",
       }),
-    ).toHaveCount(4);
+    ).toHaveCount(1);
 
     await page.getByText("Zatvoriť", { exact: true }).click();
     await expect(
@@ -171,20 +193,31 @@ test.describe("catalogue manage view", () => {
     await page.getByLabel("Vybrať z katalógu").click();
     await page.getByText("Spravovať katalóg").click();
 
-    // Admins can manage every category, so nothing shows a padlock.
+    // Admin doesn't browse into alice's or bob's personal categories here.
+    await page.getByText("Môj katalóg", { exact: true }).click();
+    await expect(
+      catalogModal(page).getByText("Mliečne", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      catalogModal(page).getByText("Iné", { exact: true }),
+    ).toHaveCount(0);
+
+    await page.getByText("Systémový katalóg", { exact: true }).click();
+    // The system category is unlocked for the admin who owns it.
     await expect(
       page.getByRole("img", {
         name: "Túto kategóriu môže upravovať iba jej správca",
       }),
     ).toHaveCount(0);
 
-    await page.getByText("Novinky", { exact: true }).click();
     await categoryRow(page, "Novinky")
       .getByRole("button", { name: "pridať položku do kategórie" })
       .click();
     await page.getByRole("textbox").fill("Letná akcia");
     await page.getByText("Uložiť").click();
 
+    // Expand the category itself to reveal its (now non-empty) item list.
+    await page.getByText("Novinky", { exact: true }).click();
     await expect(page.getByText("Letná akcia")).toBeVisible();
 
     await page.getByText("Zatvoriť", { exact: true }).click();
