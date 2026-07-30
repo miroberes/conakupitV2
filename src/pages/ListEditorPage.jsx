@@ -468,6 +468,7 @@ function ListEditorPage() {
               isCreateListItemButtonHidden={
                 isCreatingListItem || isUpdating || !!deletingItemId
               }
+              isCatalogPickerButtonHidden={isUpdating || !!deletingItemId}
               isListModalVisible={isListModalVisible}
               onOpenCatalogPicker={handleOpenCatalogPicker}
             />

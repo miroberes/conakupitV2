@@ -167,6 +167,45 @@ describe("ListEditorPage catalogue manage flow", () => {
   });
 });
 
+describe("ListEditorPage add-item catalogue access", () => {
+  it("keeps the catalogue picker reachable while the add-item form is open, and adds the picked item without closing the form", async () => {
+    const createItem = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: {},
+      createItem,
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      catalogItems: [
+        { id: "1", text: "Mlieko", category: "Mliečne", createdBy: "user-1" },
+      ],
+    });
+
+    renderPage();
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+
+    const catalogButton = screen.getByLabelText("Vybrať z katalógu");
+    expect(catalogButton).toBeInTheDocument();
+
+    await userEvent.click(catalogButton);
+    await userEvent.click(screen.getByText("Mliečne", { exact: true }));
+    await userEvent.click(screen.getByText("Mlieko"));
+
+    expect(createItem).toHaveBeenCalledWith("Mlieko");
+    expect(screen.getByText("Pridať")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+  });
+});
+
 describe("ListEditorPage catalogue write-gate", () => {
   it("does not prompt to save to the catalogue when canEditCatalog is false", async () => {
     useAuth.mockReturnValue({
