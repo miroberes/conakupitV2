@@ -70,6 +70,17 @@ describe("mockStore seed data", () => {
     expect(catalogItems.length).toBeGreaterThan(0);
     expect(catalogItems.some((item) => item.text === "Mlieko")).toBe(true);
   });
+
+  it("seeds catalog items with alice as the creator", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let catalogItems;
+    store.subscribeToCatalog((data) => {
+      catalogItems = data;
+    });
+    expect(catalogItems.every((item) => item.createdBy === alice.uid)).toBe(
+      true,
+    );
+  });
 });
 
 describe("mockStore auth", () => {
@@ -236,11 +247,91 @@ describe("mockStore catalog", () => {
     });
     const before = catalogItems.length;
 
-    store.saveToCatalog("Testovacia položka", "Testovacia kategória");
+    store.saveToCatalog("Testovacia položka", "Testovacia kategória", "some-uid");
 
     expect(catalogItems.length).toBe(before + 1);
     expect(
       catalogItems.some((item) => item.text === "Testovacia položka"),
     ).toBe(true);
+  });
+});
+
+describe("mockStore catalog mutation and profile", () => {
+  it("saveToCatalog records the given uid as createdBy", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let catalogItems;
+    store.subscribeToCatalog((data) => {
+      catalogItems = data;
+    });
+
+    store.saveToCatalog("Banány", "Ovocie", alice.uid);
+
+    const created = catalogItems.find((item) => item.text === "Banány");
+    expect(created).toBeDefined();
+    expect(created.createdBy).toBe(alice.uid);
+  });
+
+  it("updateCatalogItem merges the given fields", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let catalogItems;
+    store.subscribeToCatalog((data) => {
+      catalogItems = data;
+    });
+    store.saveToCatalog("Banány", "Ovocie", alice.uid);
+    const { id } = catalogItems.find((item) => item.text === "Banány");
+
+    store.updateCatalogItem(id, { text: "Banán", category: "Ovocie a zelenina" });
+
+    const updated = catalogItems.find((item) => item.id === id);
+    expect(updated.text).toBe("Banán");
+    expect(updated.category).toBe("Ovocie a zelenina");
+    expect(updated.createdBy).toBe(alice.uid);
+  });
+
+  it("deleteCatalogItem removes the item", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let catalogItems;
+    store.subscribeToCatalog((data) => {
+      catalogItems = data;
+    });
+    store.saveToCatalog("Banány", "Ovocie", alice.uid);
+    const { id } = catalogItems.find((item) => item.text === "Banány");
+
+    store.deleteCatalogItem(id);
+
+    expect(catalogItems.find((item) => item.id === id)).toBeUndefined();
+  });
+
+  it("subscribeToUserProfile yields the user's stored profile fields", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let profile;
+    store.subscribeToUserProfile(alice.uid, (data) => {
+      profile = data;
+    });
+
+    expect(profile).toEqual({ email: "alice@example.com" });
+  });
+
+  it("upsertUser merges the email without discarding other profile fields", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let profile;
+    store.subscribeToUserProfile(alice.uid, (data) => {
+      profile = data;
+    });
+
+    store.upsertUser(alice.uid, "alice+new@example.com");
+
+    expect(profile).toEqual({ email: "alice+new@example.com" });
+  });
+
+  it("notifies subscribeToUserProfile subscribers when upsertUser runs again", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const seen = [];
+    store.subscribeToUserProfile(alice.uid, (data) => seen.push(data));
+
+    store.upsertUser(alice.uid, "alice+updated@example.com");
+
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toEqual({ email: "alice+updated@example.com" });
   });
 });
