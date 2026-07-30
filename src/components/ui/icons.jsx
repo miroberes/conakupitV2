@@ -143,6 +143,28 @@ export function CatalogIcon(props) {
   );
 }
 
+export function LockIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <rect
+        x="5"
+        y="9"
+        width="10"
+        height="7.5"
+        rx="1.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M6.5 9V6.5a3.5 3.5 0 017 0V9"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function CheckMark(props) {
   return (
     <svg viewBox="0 0 14 14" aria-hidden focusable="false" {...props}>

@@ -61,6 +61,12 @@
   "catalog.delete": "zmazať položku katalógu",
   "catalog.manageDisabled": "Vaše úpravy katalógu boli dočasne pozastavené.",
   "catalog.renameCategory": "premenovať kategóriu",
+  "catalog.deleteCategory": "zmazať kategóriu",
+  "catalog.addItemToCategory": "pridať položku do kategórie",
+  "catalog.newCategory": "+ Nová kategória",
+  "catalog.createCategorySubmit": "Vytvoriť kategóriu",
+  "catalog.systemCategory": "Systémová kategória",
+  "catalog.locked": "Túto kategóriu môže upravovať iba jej správca",
 
   "share.invite": "Pozvať",
   "share.sharedWith": "Zdieľané s:",

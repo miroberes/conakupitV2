@@ -6,14 +6,32 @@ import "../../i18n";
 import theme from "../../theme";
 import CategoryGroup from "./CategoryGroup";
 
+const CATEGORY = {
+  id: "cat-1",
+  name: "Mliečne",
+  createdBy: "alice",
+  isSystem: false,
+};
+
 function renderGroup(props = {}) {
+  const onRename = vi.fn().mockResolvedValue(true);
+  const onRequestDelete = vi.fn();
+  const onAddItem = vi.fn().mockResolvedValue(true);
   render(
     <ThemeProvider theme={theme}>
-      <CategoryGroup category="Mliečne" {...props}>
+      <CategoryGroup
+        category={CATEGORY}
+        canManage={false}
+        onRename={onRename}
+        onRequestDelete={onRequestDelete}
+        onAddItem={onAddItem}
+        {...props}
+      >
         <div>Mlieko</div>
       </CategoryGroup>
     </ThemeProvider>,
   );
+  return { onRename, onRequestDelete, onAddItem };
 }
 
 describe("CategoryGroup", () => {
@@ -40,23 +58,48 @@ describe("CategoryGroup", () => {
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
   });
 
-  it("does not show a rename control when canRenameCategory is false", () => {
-    renderGroup({ canRenameCategory: false });
+  it("shows a padlock and no management controls when canManage is false", () => {
+    renderGroup({ canManage: false });
+    expect(
+      screen.getByRole("img", {
+        name: "Túto kategóriu môže upravovať iba jej správca",
+      }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "premenovať kategóriu" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "zmazať kategóriu" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "pridať položku do kategórie" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("shows a rename control when canRenameCategory is true", () => {
-    renderGroup({ canRenameCategory: true });
+  it("shows rename, delete, and add-item controls when canManage is true", () => {
+    renderGroup({ canManage: true });
     expect(
       screen.getByRole("button", { name: "premenovať kategóriu" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "zmazať kategóriu" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "pridať položku do kategórie" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
-  it("renames the category and calls onRenameCategory with the trimmed value", async () => {
-    const onRenameCategory = vi.fn().mockResolvedValue(true);
-    renderGroup({ canRenameCategory: true, onRenameCategory });
+  it("calls onRequestDelete when the delete icon is clicked", async () => {
+    const { onRequestDelete } = renderGroup({ canManage: true });
+    await userEvent.click(
+      screen.getByRole("button", { name: "zmazať kategóriu" }),
+    );
+    expect(onRequestDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("renames the category and calls onRename with the trimmed value", async () => {
+    const { onRename } = renderGroup({ canManage: true });
 
     await userEvent.click(
       screen.getByRole("button", { name: "premenovať kategóriu" }),
@@ -66,25 +109,23 @@ describe("CategoryGroup", () => {
     await userEvent.type(input, "  Chladené  ");
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(onRenameCategory).toHaveBeenCalledWith("Mliečne", "Chladené");
+    expect(onRename).toHaveBeenCalledWith("Chladené");
   });
 
-  it("cancels an in-progress rename without calling onRenameCategory", async () => {
-    const onRenameCategory = vi.fn();
-    renderGroup({ canRenameCategory: true, onRenameCategory });
+  it("cancels an in-progress rename without calling onRename", async () => {
+    const { onRename } = renderGroup({ canManage: true });
 
     await userEvent.click(
       screen.getByRole("button", { name: "premenovať kategóriu" }),
     );
     await userEvent.click(screen.getByText("Zrušiť"));
 
-    expect(onRenameCategory).not.toHaveBeenCalled();
+    expect(onRename).not.toHaveBeenCalled();
     expect(screen.getByText("Mliečne")).toBeInTheDocument();
   });
 
-  it("shows an error and does not call onRenameCategory for a too-short name", async () => {
-    const onRenameCategory = vi.fn();
-    renderGroup({ canRenameCategory: true, onRenameCategory });
+  it("shows an error and does not call onRename for a too-short name", async () => {
+    const { onRename } = renderGroup({ canManage: true });
 
     await userEvent.click(
       screen.getByRole("button", { name: "premenovať kategóriu" }),
@@ -97,19 +138,33 @@ describe("CategoryGroup", () => {
     expect(
       screen.getByText(/Kategória musí mať aspoň 3 znaky/),
     ).toBeInTheDocument();
-    expect(onRenameCategory).not.toHaveBeenCalled();
+    expect(onRename).not.toHaveBeenCalled();
   });
 
-  it("does not call onRenameCategory when the name is unchanged", async () => {
-    const onRenameCategory = vi.fn();
-    renderGroup({ canRenameCategory: true, onRenameCategory });
+  it("adds a new item and calls onAddItem with the trimmed text", async () => {
+    const { onAddItem } = renderGroup({ canManage: true });
 
     await userEvent.click(
-      screen.getByRole("button", { name: "premenovať kategóriu" }),
+      screen.getByRole("button", { name: "pridať položku do kategórie" }),
+    );
+    const input = screen.getByRole("textbox");
+    await userEvent.type(input, "  Jogurt  ");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(onAddItem).toHaveBeenCalledWith("Jogurt");
+  });
+
+  it("shows an error and does not call onAddItem for empty text", async () => {
+    const { onAddItem } = renderGroup({ canManage: true });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "pridať položku do kategórie" }),
     );
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(onRenameCategory).not.toHaveBeenCalled();
-    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+    expect(
+      screen.getByText("Položka zoznamu neobsahuje žiadny text"),
+    ).toBeInTheDocument();
+    expect(onAddItem).not.toHaveBeenCalled();
   });
 });

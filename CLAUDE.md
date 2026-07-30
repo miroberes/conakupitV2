@@ -85,4 +85,4 @@ All styles use `styled-components`. Design tokens (colors, max-width, box-shadow
 
 ### Mock mode
 
-`npm run dev:mock` runs the app against an in-memory fake (see `src/services/mockStore.js`) — no `.env` needed. Seeded accounts: `alice@example.com` / `Alice1234` and `bob@example.com` / `Bob12345`.
+`npm run dev:mock` runs the app against an in-memory fake (see `src/services/mockStore.js`) — no `.env` needed. Seeded accounts: `alice@example.com` / `Alice1234`, `bob@example.com` / `Bob12345`, and `admin@example.com` / `Admin1234` (role: `admin`, for exercising system-category management).

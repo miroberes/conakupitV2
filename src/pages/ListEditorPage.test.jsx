@@ -82,6 +82,13 @@ const baseLists = {
   removeShare: vi.fn(),
   clearListsError: vi.fn(),
 };
+const MLIECNE_CATEGORY = {
+  id: "cat-1",
+  name: "Mliečne",
+  createdBy: "user-1",
+  isSystem: false,
+};
+
 const baseCatalog = {
   catalogItems: [],
   categories: [],
@@ -89,7 +96,12 @@ const baseCatalog = {
   saveToCatalog: vi.fn(),
   updateCatalogItem: vi.fn(),
   deleteCatalogItem: vi.fn(),
+  createCategory: vi.fn(),
+  renameCategory: vi.fn(),
+  deleteCategory: vi.fn(),
+  addItemToCategory: vi.fn(),
   canManageCatalogItem: () => false,
+  canManageCategory: () => false,
   catalogError: null,
   clearCatalogError: vi.fn(),
 };
@@ -147,8 +159,9 @@ describe("ListEditorPage catalogue manage flow", () => {
     });
     useCatalog.mockReturnValue({
       ...baseCatalog,
+      categories: [MLIECNE_CATEGORY],
       catalogItems: [
-        { id: "1", text: "Mlieko", category: "Mliečne", createdBy: "user-1" },
+        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" },
       ],
     });
 
@@ -184,8 +197,9 @@ describe("ListEditorPage add-item catalogue access", () => {
     });
     useCatalog.mockReturnValue({
       ...baseCatalog,
+      categories: [MLIECNE_CATEGORY],
       catalogItems: [
-        { id: "1", text: "Mlieko", category: "Mliečne", createdBy: "user-1" },
+        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" },
       ],
     });
 
@@ -246,8 +260,9 @@ describe("ListEditorPage add-item catalogue access", () => {
     });
     useCatalog.mockReturnValue({
       ...baseCatalog,
+      categories: [MLIECNE_CATEGORY],
       catalogItems: [
-        { id: "1", text: "Mlieko", category: "Mliečne", createdBy: "user-1" },
+        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" },
       ],
     });
 
@@ -277,8 +292,9 @@ describe("ListEditorPage add-item catalogue access", () => {
     });
     useCatalog.mockReturnValue({
       ...baseCatalog,
+      categories: [MLIECNE_CATEGORY],
       catalogItems: [
-        { id: "1", text: "Mlieko", category: "Mliečne", createdBy: "user-1" },
+        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" },
       ],
     });
 

@@ -79,8 +79,12 @@ function ListEditorPage() {
     saveToCatalog,
     updateCatalogItem: updateCatalogItemInContext,
     deleteCatalogItem: deleteCatalogItemInContext,
+    createCategory,
     renameCategory,
+    deleteCategory,
+    addItemToCategory,
     canManageCatalogItem,
+    canManageCategory,
     catalogError,
     clearCatalogError,
   } = useCatalog();
@@ -395,7 +399,9 @@ function ListEditorPage() {
       <SaveToCatalogModal
         visible={!!savingCatalogItemText}
         itemText={savingCatalogItemText}
-        categories={categories}
+        categories={categories
+          .filter((category) => canManageCategory(category))
+          .map((category) => category.name)}
         catalogError={catalogError}
         onSave={handleSaveToCatalog}
         onSkip={handleSkipCatalogSave}
@@ -498,6 +504,7 @@ function ListEditorPage() {
         <CatalogPickerModal
           visible
           catalogItems={catalogItems}
+          categories={categories}
           onPick={handlePickCatalogItemFromPicker}
           onClose={handleCloseCatalogPicker}
           onManage={handleOpenCatalogManage}
@@ -509,13 +516,18 @@ function ListEditorPage() {
         <CatalogManageModal
           visible
           catalogItems={catalogItems}
+          categories={categories}
           canManageCatalogItem={canManageCatalogItem}
+          canManageCategory={canManageCategory}
           canEditCatalog={canEditCatalog}
-          canRenameCategory={isAdmin}
+          isAdmin={isAdmin}
           catalogError={catalogError}
           onUpdate={updateCatalogItemInContext}
           onDelete={deleteCatalogItemInContext}
+          onCreateCategory={createCategory}
           onRenameCategory={renameCategory}
+          onDeleteCategory={deleteCategory}
+          onAddItemToCategory={addItemToCategory}
           onClose={handleCloseCatalogManage}
         />
       )}

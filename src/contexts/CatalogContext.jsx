@@ -3,14 +3,16 @@ import React, {
   useCallback,
   useContext,
   useEffect,
-  useMemo,
   useState,
 } from "react";
 import {
+  createCategory as serviceCreateCategory,
   deleteCatalogItem as serviceDeleteCatalogItem,
+  deleteCategory as serviceDeleteCategory,
   renameCategory as serviceRenameCategory,
   saveToCatalog as serviceSaveToCatalog,
   subscribeToCatalog,
+  subscribeToCategories,
   updateCatalogItem as serviceUpdateCatalogItem,
 } from "../services/catalog";
 import { useAuth } from "./AuthContext";
@@ -20,18 +22,20 @@ const CatalogContext = createContext(null);
 export function CatalogProvider({ children }) {
   const { user, isAdmin, canEditCatalog } = useAuth();
   const [catalogItems, setCatalogItems] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [catalogError, setCatalogError] = useState(null);
 
   useEffect(() => {
     if (!user) {
       setCatalogItems([]);
+      setCategories([]);
       setLoadingCatalog(false);
       return undefined;
     }
 
     setLoadingCatalog(true);
-    const unsubscribe = subscribeToCatalog(
+    const unsubscribeItems = subscribeToCatalog(
       (data) => {
         setCatalogItems(data);
         setLoadingCatalog(false);
@@ -41,14 +45,16 @@ export function CatalogProvider({ children }) {
         setLoadingCatalog(false);
       },
     );
+    const unsubscribeCategories = subscribeToCategories(
+      (data) => setCategories(data),
+      (err) => setCatalogError(err.message),
+    );
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribeItems();
+      unsubscribeCategories();
+    };
   }, [user]);
-
-  const categories = useMemo(() => {
-    const unique = new Set(catalogItems.map((item) => item.category));
-    return [...unique].sort((a, b) => a.localeCompare(b));
-  }, [catalogItems]);
 
   const isInCatalog = useCallback(
     (text) => {
@@ -60,9 +66,26 @@ export function CatalogProvider({ children }) {
     [catalogItems],
   );
 
-  const saveToCatalog = async (text, category) => {
+  const canManageCategory = useCallback(
+    (category) =>
+      isAdmin ||
+      (canEditCatalog !== false &&
+        !category.isSystem &&
+        category.createdBy === user?.uid),
+    [isAdmin, canEditCatalog, user],
+  );
+
+  const saveToCatalog = async (text, categoryName) => {
     try {
-      await serviceSaveToCatalog(text, category, user.uid);
+      const trimmedName = categoryName.trim();
+      const manageable = categories.filter((c) => canManageCategory(c));
+      const existing = manageable.find(
+        (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+      );
+      const categoryId =
+        existing?.id ??
+        (await serviceCreateCategory(trimmedName, user.uid, false));
+      await serviceSaveToCatalog(text, categoryId, user.uid);
       setCatalogError(null);
       return true;
     } catch (err) {
@@ -93,12 +116,45 @@ export function CatalogProvider({ children }) {
     }
   };
 
-  const renameCategory = async (oldCategory, newCategory) => {
+  const createCategory = async (name, isSystem) => {
     try {
-      const ids = catalogItems
-        .filter((item) => item.category === oldCategory)
+      await serviceCreateCategory(name, user.uid, !!isSystem && isAdmin);
+      setCatalogError(null);
+      return true;
+    } catch (err) {
+      setCatalogError(err.message);
+      return false;
+    }
+  };
+
+  const renameCategory = async (categoryId, newName) => {
+    try {
+      await serviceRenameCategory(categoryId, newName);
+      setCatalogError(null);
+      return true;
+    } catch (err) {
+      setCatalogError(err.message);
+      return false;
+    }
+  };
+
+  const deleteCategory = async (categoryId) => {
+    try {
+      const itemIds = catalogItems
+        .filter((item) => item.categoryId === categoryId)
         .map((item) => item.id);
-      await serviceRenameCategory(ids, newCategory);
+      await serviceDeleteCategory(categoryId, itemIds);
+      setCatalogError(null);
+      return true;
+    } catch (err) {
+      setCatalogError(err.message);
+      return false;
+    }
+  };
+
+  const addItemToCategory = async (categoryId, text) => {
+    try {
+      await serviceSaveToCatalog(text, categoryId, user.uid);
       setCatalogError(null);
       return true;
     } catch (err) {
@@ -117,14 +173,18 @@ export function CatalogProvider({ children }) {
 
   const value = {
     catalogItems,
-    loadingCatalog,
     categories,
+    loadingCatalog,
     isInCatalog,
     saveToCatalog,
     updateCatalogItem,
     deleteCatalogItem,
+    createCategory,
     renameCategory,
+    deleteCategory,
+    addItemToCategory,
     canManageCatalogItem,
+    canManageCategory,
     catalogError,
     clearCatalogError,
   };

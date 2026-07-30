@@ -20,30 +20,55 @@ export function subscribeToCatalog(onNext, onError) {
   );
 }
 
-export async function saveToCatalog(text, category, uid) {
+export function subscribeToCategories(onNext, onError) {
+  return onSnapshot(
+    collection(getFirebaseDb(), "catalogCategories"),
+    (snapshot) => {
+      onNext(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+    },
+    onError,
+  );
+}
+
+export async function createCategory(name, createdBy, isSystem) {
+  const ref = await addDoc(collection(getFirebaseDb(), "catalogCategories"), {
+    name: name.trim(),
+    createdBy,
+    isSystem,
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export async function renameCategory(categoryId, newName) {
+  await updateDoc(doc(getFirebaseDb(), "catalogCategories", categoryId), {
+    name: newName.trim(),
+  });
+}
+
+export async function deleteCategory(categoryId, itemIds) {
+  const db = getFirebaseDb();
+  const batch = writeBatch(db);
+  itemIds.forEach((id) => {
+    batch.delete(doc(db, "catalogItems", id));
+  });
+  batch.delete(doc(db, "catalogCategories", categoryId));
+  await batch.commit();
+}
+
+export async function saveToCatalog(text, categoryId, uid) {
   await addDoc(collection(getFirebaseDb(), "catalogItems"), {
     text: text.trim(),
-    category: category.trim(),
+    categoryId,
     createdAt: serverTimestamp(),
     createdBy: uid,
   });
 }
 
-export async function updateCatalogItem(id, { text, category }) {
-  const fields = {};
-  if (text !== undefined) fields.text = text.trim();
-  if (category !== undefined) fields.category = category.trim();
-  await updateDoc(doc(getFirebaseDb(), "catalogItems", id), fields);
-}
-
-export async function renameCategory(ids, newCategory) {
-  const db = getFirebaseDb();
-  const trimmed = newCategory.trim();
-  const batch = writeBatch(db);
-  ids.forEach((id) => {
-    batch.update(doc(db, "catalogItems", id), { category: trimmed });
+export async function updateCatalogItem(id, { text }) {
+  await updateDoc(doc(getFirebaseDb(), "catalogItems", id), {
+    text: text.trim(),
   });
-  await batch.commit();
 }
 
 export async function deleteCatalogItem(id) {

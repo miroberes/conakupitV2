@@ -6,34 +6,56 @@ import "../../i18n";
 import theme from "../../theme";
 import CatalogManageModal from "./CatalogManageModal";
 
+const MLIECNE = { id: "cat-1", name: "Mliečne", createdBy: "alice", isSystem: false };
+const PEKAREN = { id: "cat-2", name: "Pekáreň", createdBy: "bob", isSystem: false };
+const NOVINKY = { id: "cat-3", name: "Novinky", createdBy: "admin", isSystem: true };
+
+const CATEGORIES = [MLIECNE, PEKAREN];
+
 const CATALOG_ITEMS = [
-  { id: "1", text: "Mlieko", category: "Mliečne", createdBy: "alice" },
-  { id: "2", text: "Chlieb", category: "Pekáreň", createdBy: "bob" },
+  { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "alice" },
+  { id: "2", text: "Chlieb", categoryId: "cat-2", createdBy: "bob" },
 ];
 
 function renderModal(props = {}) {
   const onUpdate = vi.fn().mockResolvedValue(true);
   const onDelete = vi.fn().mockResolvedValue(true);
+  const onCreateCategory = vi.fn().mockResolvedValue(true);
   const onRenameCategory = vi.fn().mockResolvedValue(true);
+  const onDeleteCategory = vi.fn().mockResolvedValue(true);
+  const onAddItemToCategory = vi.fn().mockResolvedValue(true);
   const onClose = vi.fn();
   render(
     <ThemeProvider theme={theme}>
       <CatalogManageModal
         visible
         catalogItems={CATALOG_ITEMS}
+        categories={CATEGORIES}
         canManageCatalogItem={(item) => item.createdBy === "alice"}
+        canManageCategory={(category) => category.createdBy === "alice"}
         canEditCatalog
-        canRenameCategory={false}
+        isAdmin={false}
         catalogError={null}
         onUpdate={onUpdate}
         onDelete={onDelete}
+        onCreateCategory={onCreateCategory}
         onRenameCategory={onRenameCategory}
+        onDeleteCategory={onDeleteCategory}
+        onAddItemToCategory={onAddItemToCategory}
         onClose={onClose}
         {...props}
       />
     </ThemeProvider>,
   );
-  return { onUpdate, onDelete, onRenameCategory, onClose };
+  return {
+    onUpdate,
+    onDelete,
+    onCreateCategory,
+    onRenameCategory,
+    onDeleteCategory,
+    onAddItemToCategory,
+    onClose,
+  };
 }
 
 async function expandAll() {
@@ -92,45 +114,118 @@ describe("CatalogManageModal", () => {
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
-  it("hides the rename-category control when canRenameCategory is false", async () => {
-    renderModal({ canRenameCategory: false });
-    await expandAll();
+  it("shows a padlock for a category the user cannot manage, and controls for one they can", async () => {
+    renderModal();
 
     expect(
-      screen.queryByRole("button", { name: "premenovať kategóriu" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "premenovať kategóriu" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", {
+        name: "Túto kategóriu môže upravovať iba jej správca",
+      }),
+    ).toBeInTheDocument();
   });
 
-  it("renames a category via the group header and calls onRenameCategory", async () => {
-    const { onRenameCategory } = renderModal({ canRenameCategory: true });
-    await expandAll();
+  it("renames a category via its own controls and calls onRenameCategory", async () => {
+    const { onRenameCategory } = renderModal();
 
-    const [renameButton] = screen.getAllByRole("button", {
-      name: "premenovať kategóriu",
-    });
-    await userEvent.click(renameButton);
+    await userEvent.click(
+      screen.getByRole("button", { name: "premenovať kategóriu" }),
+    );
     const categoryInput = screen.getByRole("textbox");
     await userEvent.clear(categoryInput);
     await userEvent.type(categoryInput, "Chladené");
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(onRenameCategory).toHaveBeenCalledWith("Mliečne", "Chladené");
+    expect(onRenameCategory).toHaveBeenCalledWith("cat-1", "Chladené");
   });
 
-  it("confirms and deletes a manageable item", async () => {
-    const { onDelete } = renderModal();
-    await expandAll();
+  it("requests category deletion and confirms via the delete modal", async () => {
+    const { onDeleteCategory } = renderModal();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "zmazať položku katalógu" }),
+      screen.getByRole("button", { name: "zmazať kategóriu" }),
     );
     expect(
-      screen.getByText("Mlieko", { selector: "strong" }),
+      screen.getByText("Mliečne", { selector: "strong" }),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Zmazať", { exact: true }));
 
-    await userEvent.click(screen.getByText("Zmazať"));
+    expect(onDeleteCategory).toHaveBeenCalledWith("cat-1");
+  });
 
-    expect(onDelete).toHaveBeenCalledWith("1");
+  it("adds a new item to a manageable category and calls onAddItemToCategory", async () => {
+    const { onAddItemToCategory } = renderModal();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "pridať položku do kategórie" }),
+    );
+    const itemInput = screen.getByRole("textbox");
+    await userEvent.type(itemInput, "Maslo");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(onAddItemToCategory).toHaveBeenCalledWith("cat-1", "Maslo");
+  });
+
+  it("creates a new (non-system) category via the new-category form", async () => {
+    const { onCreateCategory } = renderModal();
+
+    await userEvent.click(screen.getByText("+ Nová kategória"));
+    await userEvent.type(
+      screen.getByPlaceholderText("Kategória"),
+      "Ovocie",
+    );
+    await userEvent.click(screen.getByText("Vytvoriť kategóriu"));
+
+    expect(onCreateCategory).toHaveBeenCalledWith("Ovocie", false);
+  });
+
+  it("shows an error and does not call onCreateCategory for a too-short name", async () => {
+    const { onCreateCategory } = renderModal();
+
+    await userEvent.click(screen.getByText("+ Nová kategória"));
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
+    await userEvent.click(screen.getByText("Vytvoriť kategóriu"));
+
+    expect(
+      screen.getByText(/Kategória musí mať aspoň 3 znaky/),
+    ).toBeInTheDocument();
+    expect(onCreateCategory).not.toHaveBeenCalled();
+  });
+
+  it("does not show the system-category checkbox for non-admins", async () => {
+    renderModal({ isAdmin: false });
+    await userEvent.click(screen.getByText("+ Nová kategória"));
+    expect(screen.queryByText("Systémová kategória")).not.toBeInTheDocument();
+  });
+
+  it("shows the system-category checkbox for admins and includes it in onCreateCategory", async () => {
+    const { onCreateCategory } = renderModal({
+      isAdmin: true,
+      categories: [...CATEGORIES, NOVINKY],
+      canManageCategory: () => true,
+    });
+
+    await userEvent.click(screen.getByText("+ Nová kategória"));
+    await userEvent.type(
+      screen.getByPlaceholderText("Kategória"),
+      "Akcie",
+    );
+    await userEvent.click(screen.getByLabelText("Systémová kategória"));
+    await userEvent.click(screen.getByText("Vytvoriť kategóriu"));
+
+    expect(onCreateCategory).toHaveBeenCalledWith("Akcie", true);
+  });
+
+  it("renders an existing system category, empty and locked for non-admins", () => {
+    renderModal({ categories: [...CATEGORIES, NOVINKY] });
+    expect(screen.getByText("Novinky")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("img", {
+        name: "Túto kategóriu môže upravovať iba jej správca",
+      }),
+    ).toHaveLength(2);
   });
 
   it("shows the disabled notice when canEditCatalog is false", () => {

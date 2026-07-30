@@ -3,12 +3,14 @@ let credentialsByEmail;
 let listsById;
 let itemsByListId;
 let catalogItems;
+let catalogCategories;
 let currentUser;
 let idCounter;
 let clock;
 let listsTopic;
 let itemsTopics;
 let catalogTopic;
+let catalogCategoriesTopic;
 let authTopic;
 let userProfileTopics;
 let storeInitialized = false;
@@ -54,8 +56,10 @@ function getUserProfileTopic(uid) {
 function seed() {
   const aliceUid = "mock-alice";
   const bobUid = "mock-bob";
+  const adminUid = "mock-admin";
   usersById.set(aliceUid, { email: "alice@example.com" });
   usersById.set(bobUid, { email: "bob@example.com" });
+  usersById.set(adminUid, { email: "admin@example.com", role: "admin" });
   credentialsByEmail.set("alice@example.com", {
     uid: aliceUid,
     password: "Alice1234",
@@ -64,14 +68,21 @@ function seed() {
     uid: bobUid,
     password: "Bob12345",
   });
+  credentialsByEmail.set("admin@example.com", {
+    uid: adminUid,
+    password: "Admin1234",
+  });
 
   const nakupId = nextId();
   listsById.set(nakupId, {
     listName: "Nákup",
     ownerId: aliceUid,
     ownerEmail: "alice@example.com",
-    members: [aliceUid, bobUid],
-    sharedWith: { [bobUid]: "bob@example.com" },
+    members: [aliceUid, bobUid, adminUid],
+    sharedWith: {
+      [bobUid]: "bob@example.com",
+      [adminUid]: "admin@example.com",
+    },
     createdAt: nextCreatedAt(),
   });
   const nakupItems = new Map();
@@ -114,17 +125,54 @@ function seed() {
   });
   itemsByListId.set(drogeriaId, drogeriaItems);
 
+  const mliecneId = nextId();
+  catalogCategories.set(mliecneId, {
+    name: "Mliečne",
+    createdBy: aliceUid,
+    isSystem: false,
+    createdAt: nextCreatedAt(),
+  });
+  const pekarenId = nextId();
+  catalogCategories.set(pekarenId, {
+    name: "Pekáreň",
+    createdBy: aliceUid,
+    isSystem: false,
+    createdAt: nextCreatedAt(),
+  });
+  const drogeriaCategoryId = nextId();
+  catalogCategories.set(drogeriaCategoryId, {
+    name: "Drogéria",
+    createdBy: aliceUid,
+    isSystem: false,
+    createdAt: nextCreatedAt(),
+  });
+  const ineId = nextId();
+  catalogCategories.set(ineId, {
+    name: "Iné",
+    createdBy: bobUid,
+    isSystem: false,
+    createdAt: nextCreatedAt(),
+  });
+  const novinkyId = nextId();
+  catalogCategories.set(novinkyId, {
+    name: "Novinky",
+    createdBy: adminUid,
+    isSystem: true,
+    createdAt: nextCreatedAt(),
+  });
+
   [
-    ["Mlieko", "Mliečne"],
-    ["Chlieb", "Pekáreň"],
-    ["Maslo", "Mliečne"],
-    ["Zubná pasta", "Drogéria"],
-  ].forEach(([text, category]) => {
+    ["Mlieko", mliecneId, aliceUid],
+    ["Maslo", mliecneId, aliceUid],
+    ["Chlieb", pekarenId, aliceUid],
+    ["Zubná pasta", drogeriaCategoryId, aliceUid],
+    ["Sviečka", ineId, bobUid],
+  ].forEach(([text, categoryId, createdBy]) => {
     catalogItems.set(nextId(), {
       text,
-      category,
+      categoryId,
       createdAt: nextCreatedAt(),
-      createdBy: aliceUid,
+      createdBy,
     });
   });
 }
@@ -135,12 +183,14 @@ export function resetStore() {
   listsById = new Map();
   itemsByListId = new Map();
   catalogItems = new Map();
+  catalogCategories = new Map();
   currentUser = null;
   idCounter = 0;
   clock = 0;
   listsTopic = createTopic();
   itemsTopics = new Map();
   catalogTopic = createTopic();
+  catalogCategoriesTopic = createTopic();
   authTopic = createTopic();
   userProfileTopics = new Map();
 
@@ -343,11 +393,53 @@ export function subscribeToCatalog(onNext) {
   });
 }
 
-export function saveToCatalog(text, category, uid) {
+export function subscribeToCategories(onNext) {
+  ensureStore();
+  return catalogCategoriesTopic.subscribe(() => {
+    onNext(
+      [...catalogCategories.entries()].map(([id, category]) => ({
+        id,
+        ...category,
+      })),
+    );
+  });
+}
+
+export function createCategory(name, createdBy, isSystem) {
+  ensureStore();
+  const id = nextId();
+  catalogCategories.set(id, {
+    name,
+    createdBy,
+    isSystem,
+    createdAt: nextCreatedAt(),
+  });
+  catalogCategoriesTopic.publish();
+  return id;
+}
+
+export function renameCategory(categoryId, newName) {
+  ensureStore();
+  catalogCategories.set(categoryId, {
+    ...catalogCategories.get(categoryId),
+    name: newName,
+  });
+  catalogCategoriesTopic.publish();
+}
+
+export function deleteCategory(categoryId, itemIds) {
+  ensureStore();
+  itemIds.forEach((id) => catalogItems.delete(id));
+  catalogCategories.delete(categoryId);
+  catalogTopic.publish();
+  catalogCategoriesTopic.publish();
+}
+
+export function saveToCatalog(text, categoryId, uid) {
   ensureStore();
   catalogItems.set(nextId(), {
     text,
-    category,
+    categoryId,
     createdAt: nextCreatedAt(),
     createdBy: uid,
   });
@@ -357,14 +449,6 @@ export function saveToCatalog(text, category, uid) {
 export function updateCatalogItem(id, fields) {
   ensureStore();
   catalogItems.set(id, { ...catalogItems.get(id), ...fields });
-  catalogTopic.publish();
-}
-
-export function renameCategory(ids, newCategory) {
-  ensureStore();
-  ids.forEach((id) => {
-    catalogItems.set(id, { ...catalogItems.get(id), category: newCategory });
-  });
   catalogTopic.publish();
 }
 
