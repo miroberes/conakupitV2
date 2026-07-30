@@ -64,6 +64,7 @@ function ListEditorPage() {
     createList,
     updateList,
     deleteList,
+    canDeleteList,
     createItem,
     updateItem,
     deleteItem,
@@ -330,7 +331,6 @@ function ListEditorPage() {
   };
 
   const listDeleteClickHandler = (list) => {
-    setDeletingListId(list[0]);
     setNewListName("");
     setLocalError(null);
     setIsCreatingListItem(false);
@@ -338,6 +338,9 @@ function ListEditorPage() {
     setListModalMode(null);
     setDeletingItemId(null);
     clearListsError();
+    if (canDeleteList(list[0])) {
+      setDeletingListId(list[0]);
+    }
   };
 
   const listDeleteConfirmedHandler = async () => {
