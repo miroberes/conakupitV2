@@ -11,6 +11,7 @@ try {
   // storage unavailable (privacy mode, blocked site data, etc.) — fall through to the Slovak default
 }
 
+// eslint-disable-next-line import-x/no-named-as-default-member -- i18next's default export is the singleton instance; .use() is its intended API, not the module's named `use` export
 i18next.use(initReactI18next).init({
   lng: storedLanguage === "en" ? "en" : "sk",
   fallbackLng: "sk",

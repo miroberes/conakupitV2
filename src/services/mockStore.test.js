@@ -247,7 +247,11 @@ describe("mockStore catalog", () => {
     });
     const before = catalogItems.length;
 
-    store.saveToCatalog("Testovacia položka", "Testovacia kategória", "some-uid");
+    store.saveToCatalog(
+      "Testovacia položka",
+      "Testovacia kategória",
+      "some-uid",
+    );
 
     expect(catalogItems.length).toBe(before + 1);
     expect(
@@ -280,7 +284,10 @@ describe("mockStore catalog mutation and profile", () => {
     store.saveToCatalog("Banány", "Ovocie", alice.uid);
     const { id } = catalogItems.find((item) => item.text === "Banány");
 
-    store.updateCatalogItem(id, { text: "Banán", category: "Ovocie a zelenina" });
+    store.updateCatalogItem(id, {
+      text: "Banán",
+      category: "Ovocie a zelenina",
+    });
 
     const updated = catalogItems.find((item) => item.id === id);
     expect(updated.text).toBe("Banán");

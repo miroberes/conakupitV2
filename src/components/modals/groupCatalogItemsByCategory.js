@@ -8,8 +8,6 @@ export default function groupCatalogItemsByCategory(catalogItems) {
     .sort((a, b) => a.localeCompare(b))
     .map((category) => ({
       category,
-      items: [...groups[category]].sort((a, b) =>
-        a.text.localeCompare(b.text),
-      ),
+      items: [...groups[category]].sort((a, b) => a.text.localeCompare(b.text)),
     }));
 }
