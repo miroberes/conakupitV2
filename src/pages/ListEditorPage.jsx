@@ -444,6 +444,9 @@ function ListEditorPage() {
                 onCancel={cancelListItemEditingHandler}
                 catalogItems={catalogItems}
                 onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
+                onOpenCatalogPicker={
+                  isUpdating ? undefined : handleOpenCatalogPicker
+                }
                 errorMessage={error}
               />
             )}
@@ -468,7 +471,6 @@ function ListEditorPage() {
               isCreateListItemButtonHidden={
                 isCreatingListItem || isUpdating || !!deletingItemId
               }
-              isCatalogPickerButtonHidden={isUpdating || !!deletingItemId}
               isListModalVisible={isListModalVisible}
               onOpenCatalogPicker={handleOpenCatalogPicker}
             />

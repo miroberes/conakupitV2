@@ -17,7 +17,7 @@ const StyledListOfItems = styled.div`
 const TriggerRow = styled.div`
   display: flex;
   align-items: center;
-  justify-content: ${(props) => (props.$catalogOnly ? "flex-end" : "space-between")};
+  justify-content: space-between;
   padding: 4px 12px 10px;
   border-bottom: 1px solid ${(props) => props.theme.colors.border};
 `;
@@ -40,28 +40,22 @@ function ListOfItems({
   confirmDelete,
   cancelDelete,
   isCreateListItemButtonHidden,
-  isCatalogPickerButtonHidden,
   onCreateButtonClick,
   isListModalVisible,
   onOpenCatalogPicker,
 }) {
   const { t } = useTranslation();
 
-  const triggerRow = (!isCreateListItemButtonHidden ||
-    !isCatalogPickerButtonHidden) && (
-    <TriggerRow $catalogOnly={isCreateListItemButtonHidden}>
-      {!isCreateListItemButtonHidden && (
-        <AddRowTrigger onClick={onCreateButtonClick}>
-          {t("item.addNew")}
-        </AddRowTrigger>
-      )}
-      {!isCatalogPickerButtonHidden && (
-        <IconButton
-          icon={CatalogIcon}
-          altName={t("item.pickFromCatalog")}
-          clicked={onOpenCatalogPicker}
-        />
-      )}
+  const triggerRow = !isCreateListItemButtonHidden && (
+    <TriggerRow>
+      <AddRowTrigger onClick={onCreateButtonClick}>
+        {t("item.addNew")}
+      </AddRowTrigger>
+      <IconButton
+        icon={CatalogIcon}
+        altName={t("item.pickFromCatalog")}
+        clicked={onOpenCatalogPicker}
+      />
     </TriggerRow>
   );
 

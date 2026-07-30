@@ -2,6 +2,8 @@ import React from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
+import IconButton from "../ui/IconButton";
+import { CatalogIcon } from "../ui/icons";
 
 const StyledForm = styled.form`
   display: flex;
@@ -35,7 +37,12 @@ const ListEditorFormTextarea = styled.textarea`
 
 const ButtonRow = styled.div`
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: ${(props) => (props.$hasCatalogButton ? "space-between" : "flex-end")};
+`;
+
+const SubmitButtonGroup = styled.div`
+  display: flex;
   gap: 8px;
 `;
 
@@ -86,6 +93,7 @@ function ListEditorForm({
   onCancel,
   catalogItems = [],
   onPickCatalogItem,
+  onOpenCatalogPicker,
   errorMessage,
 }) {
   const { t } = useTranslation();
@@ -119,13 +127,22 @@ function ListEditorForm({
           ))}
         </SuggestionList>
       )}
-      <ButtonRow>
-        <Button visible btnType="ghost" clicked={onCancel} type="button">
-          {t("common.cancel")}
-        </Button>
-        <Button visible type="submit">
-          {submitButtonCaption}
-        </Button>
+      <ButtonRow $hasCatalogButton={!!onOpenCatalogPicker}>
+        {onOpenCatalogPicker && (
+          <IconButton
+            icon={CatalogIcon}
+            altName={t("item.pickFromCatalog")}
+            clicked={onOpenCatalogPicker}
+          />
+        )}
+        <SubmitButtonGroup>
+          <Button visible btnType="ghost" clicked={onCancel} type="button">
+            {t("common.cancel")}
+          </Button>
+          <Button visible type="submit">
+            {submitButtonCaption}
+          </Button>
+        </SubmitButtonGroup>
       </ButtonRow>
     </StyledForm>
   );
