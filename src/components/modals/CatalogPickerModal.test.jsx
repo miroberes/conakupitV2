@@ -6,10 +6,16 @@ import "../../i18n";
 import theme from "../../theme";
 import CatalogPickerModal from "./CatalogPickerModal";
 
+const CATEGORIES = [
+  { id: "cat-1", name: "Mliečne", createdBy: "alice", isSystem: false },
+  { id: "cat-2", name: "Pekáreň", createdBy: "alice", isSystem: false },
+  { id: "cat-3", name: "Novinky", createdBy: "admin", isSystem: true },
+];
+
 const CATALOG_ITEMS = [
-  { id: "1", text: "Mlieko", category: "Mliečne" },
-  { id: "2", text: "Chlieb", category: "Pekáreň" },
-  { id: "3", text: "Jogurt", category: "Mliečne" },
+  { id: "1", text: "Mlieko", categoryId: "cat-1" },
+  { id: "2", text: "Chlieb", categoryId: "cat-2" },
+  { id: "3", text: "Jogurt", categoryId: "cat-1" },
 ];
 
 function renderModal(onPick = vi.fn(), props = {}) {
@@ -18,6 +24,7 @@ function renderModal(onPick = vi.fn(), props = {}) {
       <CatalogPickerModal
         visible
         catalogItems={CATALOG_ITEMS}
+        categories={CATEGORIES}
         onPick={onPick}
         onClose={() => {}}
         onManage={() => {}}
@@ -41,6 +48,11 @@ describe("CatalogPickerModal", () => {
     expect(screen.getByText("Pekáreň")).toBeInTheDocument();
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
     expect(screen.queryByText("Jogurt")).not.toBeInTheDocument();
+  });
+
+  it("omits categories with no items, e.g. an empty system category", () => {
+    renderModal();
+    expect(screen.queryByText("Novinky")).not.toBeInTheDocument();
   });
 
   it("expands a category on click to reveal its items", async () => {

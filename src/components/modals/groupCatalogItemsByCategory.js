@@ -1,13 +1,10 @@
-export default function groupCatalogItemsByCategory(catalogItems) {
-  const groups = {};
-  catalogItems.forEach((item) => {
-    if (!groups[item.category]) groups[item.category] = [];
-    groups[item.category].push(item);
-  });
-  return Object.keys(groups)
-    .sort((a, b) => a.localeCompare(b))
+export default function groupCatalogItemsByCategory(categories, items) {
+  return [...categories]
+    .sort((a, b) => a.name.localeCompare(b.name))
     .map((category) => ({
       category,
-      items: [...groups[category]].sort((a, b) => a.text.localeCompare(b.text)),
+      items: items
+        .filter((item) => item.categoryId === category.id)
+        .sort((a, b) => a.text.localeCompare(b.text)),
     }));
 }

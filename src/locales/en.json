@@ -61,6 +61,12 @@
   "catalog.delete": "delete catalog item",
   "catalog.manageDisabled": "Your catalog edits have been temporarily suspended.",
   "catalog.renameCategory": "rename category",
+  "catalog.deleteCategory": "delete category",
+  "catalog.addItemToCategory": "add item to category",
+  "catalog.newCategory": "+ New category",
+  "catalog.createCategorySubmit": "Create category",
+  "catalog.systemCategory": "System category",
+  "catalog.locked": "Only this category's owner can edit it",
 
   "share.invite": "Invite",
   "share.sharedWith": "Shared with:",

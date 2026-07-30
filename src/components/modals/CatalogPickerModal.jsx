@@ -63,6 +63,7 @@ const ManageLink = styled.button`
 function CatalogPickerModal({
   visible,
   catalogItems,
+  categories,
   onPick,
   onClose,
   onManage,
@@ -72,7 +73,9 @@ function CatalogPickerModal({
 
   if (!visible) return null;
 
-  const groups = groupCatalogItemsByCategory(catalogItems);
+  const groups = groupCatalogItemsByCategory(categories, catalogItems).filter(
+    (group) => group.items.length > 0,
+  );
 
   return (
     <Modal onClose={onClose} wide>
@@ -83,7 +86,7 @@ function CatalogPickerModal({
         </ErrorText>
       )}
       {groups.map(({ category, items }) => (
-        <CategoryGroup key={category} category={category}>
+        <CategoryGroup key={category.id} category={category}>
           {items.map((item) => (
             <ItemButton
               key={item.id}

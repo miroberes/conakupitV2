@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
-import { ChevronIcon, EditIcon } from "../ui/icons";
+import { AddIcon, ChevronIcon, DeleteIcon, EditIcon, LockIcon } from "../ui/icons";
 import IconButton from "../ui/IconButton";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
@@ -54,18 +54,36 @@ const HeadingText = styled.span`
   white-space: nowrap;
 `;
 
+const Actions = styled.div`
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+`;
+
+const LockedNotice = styled.span`
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: ${(props) => props.theme.colors.textMuted};
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+`;
+
 const Body = styled.div`
   padding-bottom: 6px;
 `;
 
-const RenameForm = styled.div`
+const InlineForm = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 8px 4px;
 `;
 
-const RenameButtonRow = styled.div`
+const InlineButtonRow = styled.div`
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -81,58 +99,79 @@ const ErrorText = styled.p`
 function CategoryGroup({
   category,
   children,
-  canRenameCategory,
-  onRenameCategory,
+  canManage,
+  onRename,
+  onRequestDelete,
+  onAddItem,
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [renaming, setRenaming] = useState(false);
-  const [renameValue, setRenameValue] = useState(category);
-  const [renameError, setRenameError] = useState(null);
+  const [mode, setMode] = useState(null); // null | "rename" | "add"
+  const [fieldValue, setFieldValue] = useState("");
+  const [error, setError] = useState(null);
 
   const startRename = () => {
-    setRenameValue(category);
-    setRenameError(null);
-    setRenaming(true);
+    setFieldValue(category.name);
+    setError(null);
+    setMode("rename");
   };
 
-  const cancelRename = () => {
-    setRenaming(false);
-    setRenameError(null);
+  const startAdd = () => {
+    setFieldValue("");
+    setError(null);
+    setMode("add");
+  };
+
+  const cancel = () => {
+    setMode(null);
+    setError(null);
   };
 
   const saveRename = async () => {
-    const trimmed = renameValue.trim();
+    const trimmed = fieldValue.trim();
     if (trimmed.length < 3) {
-      setRenameError(t("catalog.categoryTooShort"));
+      setError(t("catalog.categoryTooShort"));
       return;
     }
-    if (trimmed === category) {
-      cancelRename();
+    if (trimmed === category.name) {
+      cancel();
       return;
     }
-    const success = await onRenameCategory(category, trimmed);
-    if (success) cancelRename();
+    const success = await onRename(trimmed);
+    if (success) cancel();
+  };
+
+  const saveNewItem = async () => {
+    const trimmed = fieldValue.trim();
+    if (!trimmed) {
+      setError(t("item.textRequired"));
+      return;
+    }
+    const success = await onAddItem(trimmed);
+    if (success) cancel();
   };
 
   return (
     <Section>
-      {renaming ? (
-        <RenameForm>
+      {mode ? (
+        <InlineForm>
           <Input
-            value={renameValue}
-            inputChanged={(e) => setRenameValue(e.target.value)}
+            value={fieldValue}
+            inputChanged={(e) => setFieldValue(e.target.value)}
           />
-          {renameError && <ErrorText>{renameError}</ErrorText>}
-          <RenameButtonRow>
-            <Button visible btnType="ghost" clicked={cancelRename}>
+          {error && <ErrorText>{error}</ErrorText>}
+          <InlineButtonRow>
+            <Button visible btnType="ghost" clicked={cancel}>
               {t("common.cancel")}
             </Button>
-            <Button visible clicked={saveRename}>
+            <Button
+              visible
+              clicked={mode === "rename" ? saveRename : saveNewItem}
+            >
               {t("catalog.save")}
             </Button>
-          </RenameButtonRow>
-        </RenameForm>
+          </InlineButtonRow>
+        </InlineForm>
       ) : (
         <Row>
           <ToggleButton
@@ -141,15 +180,31 @@ function CategoryGroup({
             onClick={() => setOpen((prev) => !prev)}
             aria-expanded={open}
           >
-            <HeadingText>{category}</HeadingText>
+            <HeadingText>{category.name}</HeadingText>
             <ChevronIcon />
           </ToggleButton>
-          {canRenameCategory && (
-            <IconButton
-              icon={EditIcon}
-              altName={t("catalog.renameCategory")}
-              clicked={startRename}
-            />
+          {canManage ? (
+            <Actions>
+              <IconButton
+                icon={AddIcon}
+                altName={t("catalog.addItemToCategory")}
+                clicked={startAdd}
+              />
+              <IconButton
+                icon={EditIcon}
+                altName={t("catalog.renameCategory")}
+                clicked={startRename}
+              />
+              <IconButton
+                icon={DeleteIcon}
+                altName={t("catalog.deleteCategory")}
+                clicked={onRequestDelete}
+              />
+            </Actions>
+          ) : (
+            <LockedNotice role="img" aria-label={t("catalog.locked")}>
+              <LockIcon />
+            </LockedNotice>
           )}
         </Row>
       )}

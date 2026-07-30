@@ -63,6 +63,24 @@ const EditButtonRow = styled.div`
   gap: 8px;
 `;
 
+const NewCategoryRow = styled.div`
+  margin-bottom: 12px;
+`;
+
+const NewCategoryForm = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const CheckboxLabel = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: ${(props) => props.theme.colors.text};
+`;
+
 const CloseRow = styled.div`
   margin-top: 16px;
   display: flex;
@@ -72,13 +90,18 @@ const CloseRow = styled.div`
 function CatalogManageModal({
   visible,
   catalogItems,
+  categories,
   canManageCatalogItem,
+  canManageCategory,
   canEditCatalog,
-  canRenameCategory,
+  isAdmin,
   catalogError,
   onUpdate,
   onDelete,
+  onCreateCategory,
   onRenameCategory,
+  onDeleteCategory,
+  onAddItemToCategory,
   onClose,
 }) {
   const { t } = useTranslation();
@@ -86,11 +109,19 @@ function CatalogManageModal({
   const [editText, setEditText] = useState("");
   const [localError, setLocalError] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [deletingCategoryId, setDeletingCategoryId] = useState(null);
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryIsSystem, setNewCategoryIsSystem] = useState(false);
+  const [newCategoryError, setNewCategoryError] = useState(null);
 
   if (!visible) return null;
 
-  const groups = groupCatalogItemsByCategory(catalogItems);
+  const groups = groupCatalogItemsByCategory(categories, catalogItems);
   const deletingItem = catalogItems.find((item) => item.id === deletingId);
+  const deletingCategory = categories.find(
+    (category) => category.id === deletingCategoryId,
+  );
 
   const startEdit = (item) => {
     setEditingId(item.id);
@@ -115,6 +146,28 @@ function CatalogManageModal({
     if (success) cancelEdit();
   };
 
+  const startCreateCategory = () => {
+    setNewCategoryName("");
+    setNewCategoryIsSystem(false);
+    setNewCategoryError(null);
+    setCreatingCategory(true);
+  };
+
+  const cancelCreateCategory = () => {
+    setCreatingCategory(false);
+    setNewCategoryError(null);
+  };
+
+  const saveNewCategory = async () => {
+    const trimmed = newCategoryName.trim();
+    if (trimmed.length < 3) {
+      setNewCategoryError(t("catalog.categoryTooShort"));
+      return;
+    }
+    const success = await onCreateCategory(trimmed, newCategoryIsSystem);
+    if (success) cancelCreateCategory();
+  };
+
   return (
     <Modal onClose={onClose} wide>
       <Title>{t("catalog.manageTitle")}</Title>
@@ -124,12 +177,48 @@ function CatalogManageModal({
           {t("common.errorPrefix", { message: catalogError || localError })}
         </ErrorText>
       )}
+      <NewCategoryRow>
+        {creatingCategory ? (
+          <NewCategoryForm>
+            <Input
+              placeholder={t("catalog.categoryPlaceholder")}
+              value={newCategoryName}
+              inputChanged={(e) => setNewCategoryName(e.target.value)}
+            />
+            {isAdmin && (
+              <CheckboxLabel>
+                <input
+                  type="checkbox"
+                  checked={newCategoryIsSystem}
+                  onChange={(e) => setNewCategoryIsSystem(e.target.checked)}
+                />
+                {t("catalog.systemCategory")}
+              </CheckboxLabel>
+            )}
+            {newCategoryError && <ErrorText>{newCategoryError}</ErrorText>}
+            <EditButtonRow>
+              <Button visible btnType="ghost" clicked={cancelCreateCategory}>
+                {t("common.cancel")}
+              </Button>
+              <Button visible clicked={saveNewCategory}>
+                {t("catalog.createCategorySubmit")}
+              </Button>
+            </EditButtonRow>
+          </NewCategoryForm>
+        ) : (
+          <Button visible btnType="ghost" clicked={startCreateCategory}>
+            {t("catalog.newCategory")}
+          </Button>
+        )}
+      </NewCategoryRow>
       {groups.map(({ category, items }) => (
         <CategoryGroup
-          key={category}
+          key={category.id}
           category={category}
-          canRenameCategory={canRenameCategory}
-          onRenameCategory={onRenameCategory}
+          canManage={canManageCategory(category)}
+          onRename={(newName) => onRenameCategory(category.id, newName)}
+          onRequestDelete={() => setDeletingCategoryId(category.id)}
+          onAddItem={(text) => onAddItemToCategory(category.id, text)}
         >
           {items.map((item) =>
             editingId === item.id ? (
@@ -177,6 +266,15 @@ function CatalogManageModal({
         }}
         cancel={() => setDeletingId(null)}
         caption={deletingItem?.text}
+      />
+      <DeleteModal
+        visible={!!deletingCategoryId}
+        confirm={async () => {
+          await onDeleteCategory(deletingCategoryId);
+          setDeletingCategoryId(null);
+        }}
+        cancel={() => setDeletingCategoryId(null)}
+        caption={deletingCategory?.name}
       />
       <CloseRow>
         <Button visible btnType="ghost" clicked={onClose}>
