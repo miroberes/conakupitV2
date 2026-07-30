@@ -3,4 +3,9 @@ import * as mock from "./catalog.mock";
 
 const impl = import.meta.env.MODE === "mock" ? mock : real;
 
-export const { subscribeToCatalog, saveToCatalog } = impl;
+export const {
+  subscribeToCatalog,
+  saveToCatalog,
+  updateCatalogItem,
+  deleteCatalogItem,
+} = impl;
