@@ -3,21 +3,14 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
+import CategoryGroup from "./CategoryGroup";
+import groupCatalogItemsByCategory from "./groupCatalogItemsByCategory";
 
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
   margin: 0 0 12px;
   font-size: 1.05rem;
   color: ${(props) => props.theme.colors.text};
-`;
-
-const CategoryHeading = styled.h4`
-  font-size: 0.88rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: ${(props) => props.theme.colors.textMuted};
-  margin: 16px 0 4px;
 `;
 
 const ErrorText = styled.p`
@@ -45,38 +38,41 @@ const ItemButton = styled.button`
   }
 `;
 
-const CloseRow = styled.div`
+const FooterRow = styled.div`
   margin-top: 16px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
 `;
 
-function groupByCategory(catalogItems) {
-  const groups = {};
-  catalogItems.forEach((item) => {
-    if (!groups[item.category]) groups[item.category] = [];
-    groups[item.category].push(item);
-  });
-  return Object.keys(groups)
-    .sort((a, b) => a.localeCompare(b))
-    .map((category) => ({
-      category,
-      items: [...groups[category]].sort((a, b) => a.text.localeCompare(b.text)),
-    }));
-}
+const ManageLink = styled.button`
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.ink};
+
+  &:hover {
+    color: ${(props) => props.theme.colors.inkHover};
+  }
+`;
 
 function CatalogPickerModal({
   visible,
   catalogItems,
   onPick,
   onClose,
+  onManage,
   errorMessage,
 }) {
   const { t } = useTranslation();
 
   if (!visible) return null;
 
-  const groups = groupByCategory(catalogItems);
+  const groups = groupCatalogItemsByCategory(catalogItems);
 
   return (
     <Modal onClose={onClose} wide>
@@ -87,8 +83,7 @@ function CatalogPickerModal({
         </ErrorText>
       )}
       {groups.map(({ category, items }) => (
-        <div key={category}>
-          <CategoryHeading>{category}</CategoryHeading>
+        <CategoryGroup key={category} category={category}>
           {items.map((item) => (
             <ItemButton
               key={item.id}
@@ -98,13 +93,16 @@ function CatalogPickerModal({
               {item.text}
             </ItemButton>
           ))}
-        </div>
+        </CategoryGroup>
       ))}
-      <CloseRow>
+      <FooterRow>
+        <ManageLink type="button" onClick={onManage}>
+          {t("catalog.manage")}
+        </ManageLink>
         <Button visible btnType="ghost" clicked={onClose}>
           {t("common.close")}
         </Button>
-      </CloseRow>
+      </FooterRow>
     </Modal>
   );
 }

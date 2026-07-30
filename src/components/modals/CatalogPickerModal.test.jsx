@@ -20,6 +20,7 @@ function renderModal(onPick = vi.fn(), props = {}) {
         catalogItems={CATALOG_ITEMS}
         onPick={onPick}
         onClose={() => {}}
+        onManage={() => {}}
         {...props}
       />
     </ThemeProvider>,
@@ -33,19 +34,29 @@ describe("CatalogPickerModal", () => {
     expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
   });
 
-  it("groups items under their category headings", () => {
+  it("renders category headings but starts with items collapsed", () => {
     renderModal();
 
     expect(screen.getByText("Mliečne")).toBeInTheDocument();
     expect(screen.getByText("Pekáreň")).toBeInTheDocument();
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Jogurt")).not.toBeInTheDocument();
+  });
+
+  it("expands a category on click to reveal its items", async () => {
+    renderModal();
+
+    await userEvent.click(screen.getByText("Mliečne"));
+
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
     expect(screen.getByText("Jogurt")).toBeInTheDocument();
-    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
   });
 
   it("calls onPick with the tapped item's text", async () => {
     const onPick = renderModal();
 
+    await userEvent.click(screen.getByText("Mliečne"));
     await userEvent.click(screen.getByText("Jogurt"));
 
     expect(onPick).toHaveBeenCalledWith("Jogurt");
@@ -69,5 +80,14 @@ describe("CatalogPickerModal", () => {
     renderModal();
     expect(screen.getByText("Vybrať z katalógu")).toBeInTheDocument();
     expect(screen.getByText("Zatvoriť")).toBeInTheDocument();
+  });
+
+  it("calls onManage when the manage link is clicked", async () => {
+    const onManage = vi.fn();
+    renderModal(vi.fn(), { onManage });
+
+    await userEvent.click(screen.getByText("Spravovať katalóg"));
+
+    expect(onManage).toHaveBeenCalledTimes(1);
   });
 });
