@@ -22,20 +22,21 @@ function DeleteModal({
   cancel,
   listDeleting,
   listItemDeleting,
+  caption,
 }) {
   const { t } = useTranslation();
 
   if (!visible) return null;
 
-  let caption = "";
-  if (listItemDeleting) caption = listItemDeleting.listItemText;
-  if (listDeleting) caption = listDeleting;
+  let resolvedCaption = caption || "";
+  if (listItemDeleting) resolvedCaption = listItemDeleting.listItemText;
+  if (listDeleting) resolvedCaption = listDeleting;
 
   return (
     <Modal onClose={cancel}>
       <Message>
-        <Trans i18nKey="deleteModal.confirm" values={{ name: caption }}>
-          Naozaj chcete zmazať <strong>{{ name: caption }}</strong>?
+        <Trans i18nKey="deleteModal.confirm" values={{ name: resolvedCaption }}>
+          Naozaj chcete zmazať <strong>{{ name: resolvedCaption }}</strong>?
         </Trans>
       </Message>
       <ButtonRow>

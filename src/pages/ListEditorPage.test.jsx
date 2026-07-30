@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
@@ -85,6 +86,9 @@ const baseCatalog = {
   categories: [],
   isInCatalog: () => false,
   saveToCatalog: vi.fn(),
+  updateCatalogItem: vi.fn(),
+  deleteCatalogItem: vi.fn(),
+  canManageCatalogItem: () => false,
   catalogError: null,
   clearCatalogError: vi.fn(),
 };
@@ -116,6 +120,7 @@ describe("ListEditorPage logged-in empty state", () => {
   it("shows the translated 'no lists' message", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
     });
     useLists.mockReturnValue({ ...baseLists, lists: {} });
     useCatalog.mockReturnValue(baseCatalog);
@@ -123,5 +128,67 @@ describe("ListEditorPage logged-in empty state", () => {
     renderPage();
 
     expect(screen.getByText("Nemáte žiadne zoznamy")).toBeInTheDocument();
+  });
+});
+
+describe("ListEditorPage catalogue manage flow", () => {
+  it("opens the manage modal from the picker's manage link and can close it", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: {},
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      catalogItems: [
+        { id: "1", text: "Mlieko", category: "Mliečne", createdBy: "user-1" },
+      ],
+    });
+
+    renderPage();
+
+    await userEvent.click(screen.getByLabelText("Vybrať z katalógu"));
+    await userEvent.click(screen.getByText("Spravovať katalóg"));
+
+    expect(screen.getByText("Spravovať katalóg", { selector: "h3" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Zatvoriť"));
+
+    expect(
+      screen.queryByText("Spravovať katalóg", { selector: "h3" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("ListEditorPage catalogue write-gate", () => {
+  it("does not prompt to save to the catalogue when canEditCatalog is false", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: false,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: {
+        item1: { listItemText: "Mlieko", listItemDone: false },
+      },
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+
+    renderPage();
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "mark list item as done" }),
+    );
+
+    expect(screen.queryByText(/do katalógu/)).not.toBeInTheDocument();
   });
 });

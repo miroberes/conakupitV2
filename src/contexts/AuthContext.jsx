@@ -5,6 +5,7 @@ import {
   resetPassword as authResetPassword,
   signup as authSignup,
   subscribeToAuthState,
+  subscribeToUserProfile,
   upsertUserProfile,
 } from "../services/auth";
 
@@ -15,6 +16,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
   const [passwordResetSent, setPasswordResetSent] = useState(false);
+  const [profile, setProfile] = useState(null);
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((currentUser) => {
@@ -23,6 +25,15 @@ export function AuthProvider({ children }) {
     });
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setProfile(null);
+      return undefined;
+    }
+    const unsubscribe = subscribeToUserProfile(user.uid, setProfile);
+    return unsubscribe;
+  }, [user]);
 
   const login = async (email, password) => {
     setAuthError(null);
@@ -61,11 +72,16 @@ export function AuthProvider({ children }) {
 
   const clearAuthError = () => setAuthError(null);
 
+  const isAdmin = profile?.role === "admin";
+  const canEditCatalog = profile?.catalogEnabled !== false;
+
   const value = {
     user,
     loading,
     authError,
     passwordResetSent,
+    isAdmin,
+    canEditCatalog,
     login,
     signup,
     logout,

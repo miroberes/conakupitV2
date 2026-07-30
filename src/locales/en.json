@@ -55,6 +55,11 @@
   "catalog.categoryPlaceholder": "Category",
   "catalog.save": "Save",
   "catalog.skip": "Skip",
+  "catalog.manage": "Manage catalog",
+  "catalog.manageTitle": "Manage catalog",
+  "catalog.edit": "edit catalog item",
+  "catalog.delete": "delete catalog item",
+  "catalog.manageDisabled": "Your catalog edits have been temporarily suspended.",
 
   "share.invite": "Invite",
   "share.sharedWith": "Shared with:",

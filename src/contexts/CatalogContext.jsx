@@ -7,15 +7,17 @@ import React, {
   useState,
 } from "react";
 import {
+  deleteCatalogItem as serviceDeleteCatalogItem,
   saveToCatalog as serviceSaveToCatalog,
   subscribeToCatalog,
+  updateCatalogItem as serviceUpdateCatalogItem,
 } from "../services/catalog";
 import { useAuth } from "./AuthContext";
 
 const CatalogContext = createContext(null);
 
 export function CatalogProvider({ children }) {
-  const { user } = useAuth();
+  const { user, isAdmin, canEditCatalog } = useAuth();
   const [catalogItems, setCatalogItems] = useState([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [catalogError, setCatalogError] = useState(null);
@@ -59,7 +61,7 @@ export function CatalogProvider({ children }) {
 
   const saveToCatalog = async (text, category) => {
     try {
-      await serviceSaveToCatalog(text, category);
+      await serviceSaveToCatalog(text, category, user.uid);
       setCatalogError(null);
       return true;
     } catch (err) {
@@ -67,6 +69,34 @@ export function CatalogProvider({ children }) {
       return false;
     }
   };
+
+  const updateCatalogItem = async (id, fields) => {
+    try {
+      await serviceUpdateCatalogItem(id, fields);
+      setCatalogError(null);
+      return true;
+    } catch (err) {
+      setCatalogError(err.message);
+      return false;
+    }
+  };
+
+  const deleteCatalogItem = async (id) => {
+    try {
+      await serviceDeleteCatalogItem(id);
+      setCatalogError(null);
+      return true;
+    } catch (err) {
+      setCatalogError(err.message);
+      return false;
+    }
+  };
+
+  const canManageCatalogItem = useCallback(
+    (item) =>
+      isAdmin || (canEditCatalog !== false && item.createdBy === user?.uid),
+    [isAdmin, canEditCatalog, user],
+  );
 
   const clearCatalogError = () => setCatalogError(null);
 
@@ -76,6 +106,9 @@ export function CatalogProvider({ children }) {
     categories,
     isInCatalog,
     saveToCatalog,
+    updateCatalogItem,
+    deleteCatalogItem,
+    canManageCatalogItem,
     catalogError,
     clearCatalogError,
   };

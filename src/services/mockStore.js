@@ -10,6 +10,7 @@ let listsTopic;
 let itemsTopics;
 let catalogTopic;
 let authTopic;
+let userProfileTopics;
 let storeInitialized = false;
 
 function nextId() {
@@ -41,6 +42,13 @@ function getItemsTopic(listId) {
     itemsTopics.set(listId, createTopic());
   }
   return itemsTopics.get(listId);
+}
+
+function getUserProfileTopic(uid) {
+  if (!userProfileTopics.has(uid)) {
+    userProfileTopics.set(uid, createTopic());
+  }
+  return userProfileTopics.get(uid);
 }
 
 function seed() {
@@ -112,7 +120,12 @@ function seed() {
     ["Maslo", "Mliečne"],
     ["Zubná pasta", "Drogéria"],
   ].forEach(([text, category]) => {
-    catalogItems.set(nextId(), { text, category, createdAt: nextCreatedAt() });
+    catalogItems.set(nextId(), {
+      text,
+      category,
+      createdAt: nextCreatedAt(),
+      createdBy: aliceUid,
+    });
   });
 }
 
@@ -129,6 +142,7 @@ export function resetStore() {
   itemsTopics = new Map();
   catalogTopic = createTopic();
   authTopic = createTopic();
+  userProfileTopics = new Map();
 
   seed();
   storeInitialized = true;
@@ -184,7 +198,15 @@ export function logoutCurrentUser() {
 
 export function upsertUser(uid, email) {
   ensureStore();
-  usersById.set(uid, { email });
+  usersById.set(uid, { ...usersById.get(uid), email });
+  getUserProfileTopic(uid).publish();
+}
+
+export function subscribeToUserProfile(uid, onNext) {
+  ensureStore();
+  return getUserProfileTopic(uid).subscribe(() => {
+    onNext(usersById.get(uid) ?? null);
+  });
 }
 
 export function getUser(uid) {
@@ -321,8 +343,25 @@ export function subscribeToCatalog(onNext) {
   });
 }
 
-export function saveToCatalog(text, category) {
+export function saveToCatalog(text, category, uid) {
   ensureStore();
-  catalogItems.set(nextId(), { text, category, createdAt: nextCreatedAt() });
+  catalogItems.set(nextId(), {
+    text,
+    category,
+    createdAt: nextCreatedAt(),
+    createdBy: uid,
+  });
+  catalogTopic.publish();
+}
+
+export function updateCatalogItem(id, fields) {
+  ensureStore();
+  catalogItems.set(id, { ...catalogItems.get(id), ...fields });
+  catalogTopic.publish();
+}
+
+export function deleteCatalogItem(id) {
+  ensureStore();
+  catalogItems.delete(id);
   catalogTopic.publish();
 }
