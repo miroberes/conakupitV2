@@ -55,4 +55,17 @@ describe("DeleteModal", () => {
     await userEvent.click(screen.getByText("Zrušiť"));
     expect(cancel).toHaveBeenCalledTimes(1);
   });
+
+  it("renders a plain caption string when no list/list-item is given", () => {
+    renderModal({
+      visible: true,
+      confirm: () => {},
+      cancel: () => {},
+      caption: "Maslo",
+    });
+
+    expect(
+      screen.getByText("Maslo", { selector: "strong" }),
+    ).toBeInTheDocument();
+  });
 });
