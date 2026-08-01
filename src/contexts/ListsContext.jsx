@@ -21,6 +21,7 @@ import {
   updateItem as serviceUpdateItem,
   updateList as serviceUpdateList,
 } from "../services/lists";
+import { slugify } from "../utils/slug";
 import { useAuth } from "./AuthContext";
 
 const ListsContext = createContext(null);
@@ -117,7 +118,9 @@ export function ListsProvider({ children }) {
 
   const findListBySlug = (userId, listSlug) => {
     const entry = Object.entries(lists || {}).find(
-      ([, l]) => l.ownerId === userId && l.listSlug === listSlug,
+      ([, l]) =>
+        l.ownerId === userId &&
+        (l.listSlug || slugify(l.listName)) === listSlug,
     );
     return entry ? { id: entry[0], ...entry[1] } : null;
   };

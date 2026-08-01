@@ -56,7 +56,9 @@ function ListEditorPage() {
   }
 
   const listClickHandler = (listId, listData) => {
-    navigate(`/list-editor/${listData.ownerId}/${listData.listSlug}`);
+    navigate(
+      `/list-editor/${listData.ownerId}/${listData.listSlug || slugify(listData.listName)}`,
+    );
   };
 
   const listCreateClickHandler = () => {

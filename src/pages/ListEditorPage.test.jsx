@@ -74,6 +74,21 @@ describe("ListEditorPage list navigation", () => {
 
     expect(navigate).toHaveBeenCalledWith("/list-editor/user-1/nakup");
   });
+
+  it("navigates using a slugified list name when the list has no listSlug", async () => {
+    const navigate = vi.fn();
+    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
+    });
+    useNavigate.mockReturnValue(navigate);
+
+    renderPage();
+    await userEvent.click(screen.getByText("Nákup"));
+
+    expect(navigate).toHaveBeenCalledWith("/list-editor/user-1/nakup");
+  });
 });
 
 describe("ListEditorPage list creation", () => {

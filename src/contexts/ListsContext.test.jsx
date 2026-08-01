@@ -271,4 +271,22 @@ describe("ListsContext findListBySlug", () => {
 
     expect(screen.getByTestId("result")).toHaveTextContent("null");
   });
+
+  it("finds a list with no listSlug field by matching the slugified list name", async () => {
+    render(
+      <ListsProvider>
+        <FindListBySlugProbe userId="owner-1" listSlug="groceries" />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": {
+        listName: "Groceries",
+        ownerId: "owner-1",
+      },
+    });
+
+    await userEvent.click(screen.getByText("find"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("list-1");
+  });
 });
