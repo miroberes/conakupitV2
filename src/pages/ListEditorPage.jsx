@@ -83,6 +83,7 @@ function ListEditorPage() {
     renameCategory,
     deleteCategory,
     canDeleteCategory,
+    moveCatalogItemToCategory,
     addItemToCategory,
     canManageCatalogItem,
     canManageCategory,
@@ -532,6 +533,7 @@ function ListEditorPage() {
           onRenameCategory={renameCategory}
           onDeleteCategory={deleteCategory}
           onAddItemToCategory={addItemToCategory}
+          onMoveItemToCategory={moveCatalogItemToCategory}
           onClose={handleCloseCatalogManage}
         />
       )}
