@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useLists } from "../contexts/ListsContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useCatalog } from "../contexts/CatalogContext";
+import { isDuplicateListItem, isNameTooShort } from "../utils/listValidation";
 import ListOfLists from "../components/lists/ListOfLists";
 import ListOfItems from "../components/lists/ListOfItems";
 import ListModal from "../components/modals/ListModal";
@@ -21,18 +22,6 @@ const ErrorText = styled.p`
   padding: 8px 12px 0;
   margin: 0;
 `;
-
-export function isDuplicateListItem(items, text) {
-  if (!items) return false;
-  const normalized = text.trim().toLowerCase();
-  return Object.values(items).some(
-    (item) => item.listItemText.trim().toLowerCase() === normalized,
-  );
-}
-
-export function isNameTooShort(text) {
-  return text.trim().length < 3;
-}
 
 const LoginMessage = styled.div`
   padding: 40px 20px;
