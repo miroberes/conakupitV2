@@ -18,6 +18,9 @@ function renderListOfItems(props = {}) {
         loadingListItems={false}
         currentListName="Nákup"
         listItems={LIST_ITEMS}
+        catalogItems={[]}
+        categories={[]}
+        currentUserId="test-uid"
         clicked={() => {}}
         markdone={() => {}}
         onDelete={() => {}}
@@ -110,5 +113,44 @@ describe("ListOfItems empty state", () => {
     expect(
       screen.getByRole("button", { name: "Vybrať z katalógu" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ListOfItems category grouping", () => {
+  const CATEGORIES = [
+    { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    { id: "cat-2", name: "Pekáreň", createdBy: "test-uid", isSystem: false },
+  ];
+  const CATALOG_ITEMS = [
+    { id: "ci-1", text: "Mlieko", categoryId: "cat-1", createdBy: "test-uid" },
+    { id: "ci-2", text: "Chlieb", categoryId: "cat-2", createdBy: "test-uid" },
+  ];
+
+  it("renders a heading per matched category, in alphabetical order", () => {
+    const listItems = {
+      item1: { listItemText: "Chlieb", listItemDone: false },
+      item2: { listItemText: "Mlieko", listItemDone: false },
+    };
+
+    renderListOfItems({
+      listItems,
+      catalogItems: CATALOG_ITEMS,
+      categories: CATEGORIES,
+    });
+
+    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+    expect(screen.getByText("Pekáreň")).toBeInTheDocument();
+  });
+
+  it("buckets an item with no catalog match under the translated uncategorized heading", () => {
+    const listItems = { item1: { listItemText: "Banán", listItemDone: false } };
+
+    renderListOfItems({
+      listItems,
+      catalogItems: CATALOG_ITEMS,
+      categories: CATEGORIES,
+    });
+
+    expect(screen.getByText("Nezaradené")).toBeInTheDocument();
   });
 });

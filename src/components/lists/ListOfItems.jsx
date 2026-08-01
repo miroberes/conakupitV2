@@ -8,6 +8,7 @@ import DeleteModal from "../modals/DeleteModal";
 import IconButton from "../ui/IconButton";
 import AddRowTrigger from "../ui/AddRowTrigger";
 import { CatalogIcon } from "../ui/icons";
+import groupListItemsByCategory from "./groupListItemsByCategory";
 
 const StyledListOfItems = styled.div`
   background: ${(props) => props.theme.colors.surfaceSunken};
@@ -28,10 +29,22 @@ const EmptyMessage = styled.div`
   font-size: 0.9rem;
 `;
 
+const CategoryHeading = styled.div`
+  padding: 10px 12px 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: ${(props) => props.theme.colors.textMuted};
+`;
+
 function ListOfItems({
   loadingListItems,
   currentListName,
   listItems,
+  catalogItems = [],
+  categories = [],
+  currentUserId,
   clicked,
   markdone,
   onDelete,
@@ -67,11 +80,12 @@ function ListOfItems({
 
   const getContentComponents = () => {
     if (listItems && Object.keys(listItems).length !== 0) {
-      const sortedEntries = Object.entries(listItems).sort(([, a], [, b]) =>
-        a.listItemText.localeCompare(b.listItemText, "sk", {
-          numeric: true,
-          sensitivity: "accent",
-        }),
+      const groups = groupListItemsByCategory(
+        listItems,
+        catalogItems,
+        categories,
+        currentUserId,
+        t("catalog.uncategorized"),
       );
 
       return (
@@ -83,16 +97,21 @@ function ListOfItems({
             listItemDeleting={listItems[listItemDeletingKey]}
           />
           {triggerRow}
-          {sortedEntries.map(([id, item]) => (
-            <ListRow
-              key={id}
-              itemKey={id}
-              clicked={() => clicked(id)}
-              content={item.listItemText}
-              done={item.listItemDone}
-              onDelete={onDelete}
-              markdone={markdone}
-            />
+          {groups.map(({ categoryName, entries }) => (
+            <div key={categoryName}>
+              <CategoryHeading>{categoryName}</CategoryHeading>
+              {entries.map(({ id, item }) => (
+                <ListRow
+                  key={id}
+                  itemKey={id}
+                  clicked={() => clicked(id)}
+                  content={item.listItemText}
+                  done={item.listItemDone}
+                  onDelete={onDelete}
+                  markdone={markdone}
+                />
+              ))}
+            </div>
           ))}
         </div>
       );
