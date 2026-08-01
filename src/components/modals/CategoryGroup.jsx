@@ -202,7 +202,11 @@ function CategoryGroup({
               />
             </Actions>
           ) : (
-            <LockedNotice role="img" aria-label={t("catalog.locked")}>
+            <LockedNotice
+              role="img"
+              aria-label={t("catalog.locked")}
+              title={t("catalog.locked")}
+            >
               <LockIcon />
             </LockedNotice>
           )}

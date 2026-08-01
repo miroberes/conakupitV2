@@ -42,6 +42,7 @@ function SideMenuToggle({ clicked }) {
       type="button"
       onClick={clicked}
       aria-label={t("nav.menu")}
+      title={t("nav.menu")}
     >
       <MenuIcon />
     </StyledSideMenuToggle>
