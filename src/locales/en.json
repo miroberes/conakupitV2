@@ -62,6 +62,8 @@
   "catalog.manageDisabled": "Your catalog edits have been temporarily suspended.",
   "catalog.renameCategory": "rename category",
   "catalog.deleteCategory": "delete category",
+  "catalog.moveItem": "move item to another category",
+  "catalog.uncategorized": "Uncategorized",
   "catalog.categoryNotEmpty": "The category \"{{name}}\" is not empty. Remove its items before deleting the category.",
   "catalog.addItemToCategory": "add item to category",
   "catalog.newCategory": "+ New category",
