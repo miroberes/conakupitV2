@@ -8,12 +8,12 @@ export function subscribeToItems(listId, onNext) {
   return store.subscribeToItems(listId, onNext);
 }
 
-export async function createList(uid, ownerEmail, name) {
-  store.createList(uid, ownerEmail, name);
+export async function createList(uid, ownerEmail, name, listSlug) {
+  store.createList(uid, ownerEmail, name, listSlug);
 }
 
-export async function updateList(listId, name) {
-  store.updateListName(listId, name);
+export async function updateList(listId, name, listSlug) {
+  store.updateListName(listId, name, listSlug);
 }
 
 export async function hasItems(listId) {

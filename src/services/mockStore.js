@@ -76,6 +76,7 @@ function seed() {
   const nakupId = nextId();
   listsById.set(nakupId, {
     listName: "Nákup",
+    listSlug: "nakup",
     ownerId: aliceUid,
     ownerEmail: "alice@example.com",
     members: [aliceUid, bobUid, adminUid],
@@ -106,6 +107,7 @@ function seed() {
   const drogeriaId = nextId();
   listsById.set(drogeriaId, {
     listName: "Drogéria",
+    listSlug: "drogeria",
     ownerId: bobUid,
     ownerEmail: "bob@example.com",
     members: [bobUid],
@@ -286,11 +288,12 @@ export function subscribeToLists(uid, onNext) {
   });
 }
 
-export function createList(uid, ownerEmail, name) {
+export function createList(uid, ownerEmail, name, listSlug) {
   ensureStore();
   const id = nextId();
   listsById.set(id, {
     listName: name,
+    listSlug,
     ownerId: uid,
     ownerEmail,
     members: [uid],
@@ -301,9 +304,13 @@ export function createList(uid, ownerEmail, name) {
   listsTopic.publish();
 }
 
-export function updateListName(listId, name) {
+export function updateListName(listId, name, listSlug) {
   ensureStore();
-  listsById.set(listId, { ...listsById.get(listId), listName: name });
+  listsById.set(listId, {
+    ...listsById.get(listId),
+    listName: name,
+    listSlug,
+  });
   listsTopic.publish();
 }
 

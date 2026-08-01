@@ -155,6 +155,38 @@ describe("mockStore lists and items", () => {
     expect(created.members).toEqual([alice.uid]);
   });
 
+  it("persists the given listSlug when creating a list", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+
+    store.createList(alice.uid, alice.email, "Nový zoznam", "novy-zoznam");
+
+    const created = Object.values(aliceLists).find(
+      (l) => l.listName === "Nový zoznam",
+    );
+    expect(created.listSlug).toBe("novy-zoznam");
+  });
+
+  it("updateListName persists a new listSlug alongside the new name", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    store.createList(alice.uid, alice.email, "Starý názov", "stary-nazov");
+    const listId = Object.keys(aliceLists).find(
+      (id) => aliceLists[id].listName === "Starý názov",
+    );
+
+    store.updateListName(listId, "Nový názov", "novy-nazov");
+
+    expect(aliceLists[listId].listName).toBe("Nový názov");
+    expect(aliceLists[listId].listSlug).toBe("novy-nazov");
+  });
+
   it("hasItems reflects whether a list currently has items", () => {
     const alice = store.findUserByEmail("alice@example.com");
     let aliceLists;
@@ -240,6 +272,26 @@ describe("mockStore lists and items", () => {
 
     store.removeShare(listId, bob.uid);
     expect(bobLists[listId]).toBeUndefined();
+  });
+});
+
+describe("mockStore seeded list slugs", () => {
+  it("seeds listSlug values for the seeded lists", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    const nakup = Object.values(aliceLists).find((l) => l.listName === "Nákup");
+    expect(nakup.listSlug).toBe("nakup");
+
+    const bob = store.findUserByEmail("bob@example.com");
+    let bobLists;
+    store.subscribeToLists(bob.uid, (data) => {
+      bobLists = data;
+    });
+    const drogeria = Object.values(bobLists).find((l) => l.listName === "Drogéria");
+    expect(drogeria.listSlug).toBe("drogeria");
   });
 });
 
