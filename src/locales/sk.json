@@ -40,6 +40,7 @@
   "list.nameRequired": "Zoznam musí mať názov",
   "list.nameTooShort": "Názov zoznamu musí mať aspoň 3 znaky",
   "list.duplicateName": "Zoznam s názvom {{name}} už existuje",
+  "list.slugDuplicate": "Zoznam s podobným názvom už existuje, zvoľte prosím iný názov",
   "list.notEmpty": "Zoznam \"{{name}}\" nie je prázdny. Pred zmazaním zoznamu vymažte položky.",
 
   "listModal.renameSubmit": "Zmeniť názov zoznamu",

@@ -1,63 +1,27 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import "../i18n";
 import { useAuth } from "../contexts/AuthContext";
 import { useLists } from "../contexts/ListsContext";
-import { useCatalog } from "../contexts/CatalogContext";
 import theme from "../theme";
 import ListEditorPage from "./ListEditorPage";
 
 vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
 vi.mock("../contexts/ListsContext", () => ({ useLists: vi.fn() }));
-vi.mock("../contexts/CatalogContext", () => ({ useCatalog: vi.fn() }));
+vi.mock("react-router-dom", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, useNavigate: vi.fn() };
+});
 
 const baseLists = {
   lists: {},
   loadingLists: false,
-  currentListId: null,
-  currentListName: null,
-  items: null,
-  loadingItems: false,
-  listsError: null,
-  selectList: vi.fn(),
   createList: vi.fn(),
-  updateList: vi.fn(),
-  deleteList: vi.fn(),
-  canDeleteList: vi.fn(() => true),
-  createItem: vi.fn(),
-  updateItem: vi.fn(),
-  deleteItem: vi.fn(),
-  shareList: vi.fn(),
-  removeShare: vi.fn(),
+  listsError: null,
   clearListsError: vi.fn(),
-};
-const MLIECNE_CATEGORY = {
-  id: "cat-1",
-  name: "Mliečne",
-  createdBy: "user-1",
-  isSystem: false,
-};
-
-const baseCatalog = {
-  catalogItems: [],
-  categories: [],
-  isInCatalog: () => false,
-  saveToCatalog: vi.fn(),
-  updateCatalogItem: vi.fn(),
-  deleteCatalogItem: vi.fn(),
-  createCategory: vi.fn(),
-  renameCategory: vi.fn(),
-  deleteCategory: vi.fn(),
-  canDeleteCategory: () => true,
-  moveCatalogItemToCategory: vi.fn(),
-  addItemToCategory: vi.fn(),
-  canManageCatalogItem: () => false,
-  canManageCategory: () => false,
-  catalogError: null,
-  clearCatalogError: vi.fn(),
 };
 
 function renderPage() {
@@ -74,7 +38,7 @@ describe("ListEditorPage logged-out view", () => {
   it("shows the translated login prompt and link", () => {
     useAuth.mockReturnValue({ user: null });
     useLists.mockReturnValue(baseLists);
-    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
 
     renderPage();
 
@@ -85,12 +49,9 @@ describe("ListEditorPage logged-out view", () => {
 
 describe("ListEditorPage logged-in empty state", () => {
   it("shows the translated 'no lists' message", () => {
-    useAuth.mockReturnValue({
-      user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
-    });
+    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
     useLists.mockReturnValue({ ...baseLists, lists: {} });
-    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
 
     renderPage();
 
@@ -98,317 +59,92 @@ describe("ListEditorPage logged-in empty state", () => {
   });
 });
 
-describe("ListEditorPage catalogue manage flow", () => {
-  it("opens the manage modal from the picker's manage link and can close it", async () => {
-    useAuth.mockReturnValue({
-      user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
-    });
+describe("ListEditorPage list navigation", () => {
+  it("navigates to the detail route for the clicked list", async () => {
+    const navigate = vi.fn();
+    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
     useLists.mockReturnValue({
       ...baseLists,
-      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
-      currentListId: "list1",
-      currentListName: "Nákup",
-      items: {},
+      lists: { list1: { listName: "Nákup", ownerId: "user-1", listSlug: "nakup" } },
     });
-    useCatalog.mockReturnValue({
-      ...baseCatalog,
-      categories: [MLIECNE_CATEGORY],
-      catalogItems: [
-        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" },
-      ],
-    });
+    useNavigate.mockReturnValue(navigate);
 
     renderPage();
+    await userEvent.click(screen.getByText("Nákup"));
 
-    await userEvent.click(screen.getByLabelText("Vybrať z katalógu"));
-    await userEvent.click(screen.getByText("Spravovať katalóg"));
-
-    expect(screen.getByText("Spravovať katalóg", { selector: "h3" })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByText("Zatvoriť"));
-
-    expect(
-      screen.queryByText("Spravovať katalóg", { selector: "h3" }),
-    ).not.toBeInTheDocument();
+    expect(navigate).toHaveBeenCalledWith("/list-editor/user-1/nakup");
   });
 });
 
-describe("ListEditorPage add-item catalogue access", () => {
-  it("keeps the catalogue picker reachable while the add-item form is open, and adds the picked item without closing the form", async () => {
-    const createItem = vi.fn();
-    useAuth.mockReturnValue({
-      user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
-    });
-    useLists.mockReturnValue({
-      ...baseLists,
-      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
-      currentListId: "list1",
-      currentListName: "Nákup",
-      items: {},
-      createItem,
-    });
-    useCatalog.mockReturnValue({
-      ...baseCatalog,
-      categories: [MLIECNE_CATEGORY],
-      catalogItems: [
-        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" },
-      ],
-    });
+describe("ListEditorPage list creation", () => {
+  function setup(overrides = {}) {
+    const navigate = vi.fn();
+    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useLists.mockReturnValue({ ...baseLists, ...overrides });
+    useNavigate.mockReturnValue(navigate);
+    return { navigate };
+  }
 
+  it("shows an error when submitting an empty name", async () => {
+    setup();
     renderPage();
 
-    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.click(screen.getByRole("button", { name: "Vytvoriť nový zoznam" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pridať zoznam" }));
 
-    const catalogButton = screen.getByLabelText("Vybrať z katalógu");
-    expect(catalogButton).toBeInTheDocument();
-
-    await userEvent.click(catalogButton);
-    await userEvent.click(screen.getByText("Môj katalóg"));
-    await userEvent.click(screen.getByText("Mliečne", { exact: true }));
-    await userEvent.click(screen.getByText("Mlieko"));
-
-    expect(createItem).toHaveBeenCalledWith("Mlieko");
-    expect(screen.getByText("Pridať")).toBeInTheDocument();
-    expect(screen.getByRole("textbox")).toBeInTheDocument();
+    expect(screen.getByText("Chyba: Zoznam musí mať názov")).toBeInTheDocument();
   });
 
-  it("renders the catalogue picker button inside the add-item dialog, not in a separate row", async () => {
-    useAuth.mockReturnValue({
-      user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
-    });
-    useLists.mockReturnValue({
-      ...baseLists,
-      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
-      currentListId: "list1",
-      currentListName: "Nákup",
-      items: {},
-    });
-    useCatalog.mockReturnValue(baseCatalog);
-
+  it("shows an error for a name shorter than 3 characters", async () => {
+    setup();
     renderPage();
 
-    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
-
-    const form = screen.getByRole("textbox").closest("form");
-    expect(
-      screen.getAllByRole("button", { name: "Vybrať z katalógu" }),
-    ).toHaveLength(1);
-    expect(
-      screen.getByRole("button", { name: "Vybrať z katalógu" }),
-    ).toEqual(form.querySelector('button[aria-label="Vybrať z katalógu"]'));
-  });
-
-  it("shows the duplicate-item error only once when picking an item already on the list", async () => {
-    useAuth.mockReturnValue({
-      user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
-    });
-    useLists.mockReturnValue({
-      ...baseLists,
-      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
-      currentListId: "list1",
-      currentListName: "Nákup",
-      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
-    });
-    useCatalog.mockReturnValue({
-      ...baseCatalog,
-      categories: [MLIECNE_CATEGORY],
-      catalogItems: [
-        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" },
-      ],
-    });
-
-    renderPage();
-
-    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
-    await userEvent.click(screen.getByLabelText("Vybrať z katalógu"));
-    await userEvent.click(screen.getByText("Môj katalóg"));
-    await userEvent.click(screen.getByRole("button", { name: "Mliečne" }));
-    await userEvent.click(screen.getByRole("button", { name: "Mlieko" }));
+    await userEvent.click(screen.getByRole("button", { name: "Vytvoriť nový zoznam" }));
+    await userEvent.type(screen.getByRole("textbox"), "ab");
+    await userEvent.click(screen.getByRole("button", { name: "Pridať zoznam" }));
 
     expect(
-      screen.getAllByText("Chyba: Táto položka sa už v zozname nachádza"),
-    ).toHaveLength(1);
-  });
-
-  it("clears the duplicate-item error when the catalogue picker is dismissed", async () => {
-    useAuth.mockReturnValue({
-      user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
-    });
-    useLists.mockReturnValue({
-      ...baseLists,
-      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
-      currentListId: "list1",
-      currentListName: "Nákup",
-      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
-    });
-    useCatalog.mockReturnValue({
-      ...baseCatalog,
-      categories: [MLIECNE_CATEGORY],
-      catalogItems: [
-        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" },
-      ],
-    });
-
-    renderPage();
-
-    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
-    await userEvent.click(screen.getByLabelText("Vybrať z katalógu"));
-    await userEvent.click(screen.getByText("Môj katalóg"));
-    await userEvent.click(screen.getByRole("button", { name: "Mliečne" }));
-    await userEvent.click(screen.getByRole("button", { name: "Mlieko" }));
-
-    await userEvent.click(screen.getByText("Zatvoriť"));
-
-    expect(
-      screen.queryByText("Chyba: Táto položka sa už v zozname nachádza"),
-    ).not.toBeInTheDocument();
-  });
-});
-
-describe("ListEditorPage catalogue write-gate", () => {
-  it("does not prompt to save to the catalogue when canEditCatalog is false", async () => {
-    useAuth.mockReturnValue({
-      user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: false,
-    });
-    useLists.mockReturnValue({
-      ...baseLists,
-      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
-      currentListId: "list1",
-      currentListName: "Nákup",
-      items: {
-        item1: { listItemText: "Mlieko", listItemDone: false },
-      },
-    });
-    useCatalog.mockReturnValue(baseCatalog);
-
-    renderPage();
-
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: "mark list item as done" }),
-    );
-
-    expect(screen.queryByText(/do katalógu/)).not.toBeInTheDocument();
-  });
-});
-
-describe("ListEditorPage list-view category reassignment", () => {
-  it("only offers the reassign-category control to the list's owner", async () => {
-    useAuth.mockReturnValue({
-      user: { uid: "user-2", email: "bob@example.com" },
-      canEditCatalog: true,
-    });
-    useLists.mockReturnValue({
-      ...baseLists,
-      lists: {
-        list1: { listName: "Nákup", ownerId: "user-1", members: ["user-1", "user-2"] },
-      },
-      currentListId: "list1",
-      currentListName: "Nákup",
-      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
-    });
-    useCatalog.mockReturnValue({
-      ...baseCatalog,
-      categories: [MLIECNE_CATEGORY],
-      catalogItems: [
-        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-2" },
-      ],
-      canManageCatalogItem: () => true,
-    });
-
-    renderPage();
-
-    expect(
-      screen.queryByRole("button", { name: "presunúť položku do inej kategórie" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("offers the reassign-category control to the list's owner", async () => {
-    useAuth.mockReturnValue({
-      user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
-    });
-    useLists.mockReturnValue({
-      ...baseLists,
-      lists: {
-        list1: { listName: "Nákup", ownerId: "user-1", members: ["user-1"] },
-      },
-      currentListId: "list1",
-      currentListName: "Nákup",
-      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
-    });
-    useCatalog.mockReturnValue({
-      ...baseCatalog,
-      categories: [MLIECNE_CATEGORY],
-      catalogItems: [
-        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" },
-      ],
-      canManageCatalogItem: () => true,
-    });
-
-    renderPage();
-
-    expect(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByText("Chyba: Názov zoznamu musí mať aspoň 3 znaky"),
     ).toBeInTheDocument();
   });
-});
 
-describe("ListEditorPage list deletion", () => {
-  it("shows the not-empty error immediately without opening the confirm modal", async () => {
-    useAuth.mockReturnValue({
-      user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
-    });
-    const canDeleteList = vi.fn(() => false);
-    useLists.mockReturnValue({
-      ...baseLists,
-      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
-      currentListId: "list1",
-      currentListName: "Nákup",
-      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
-      canDeleteList,
-    });
-    useCatalog.mockReturnValue(baseCatalog);
-
+  it("shows an error when the exact name is already taken", async () => {
+    setup({ lists: { list1: { listName: "Nákup", ownerId: "user-1", listSlug: "nakup" } } });
     renderPage();
 
-    await userEvent.click(screen.getByLabelText("Zmazať zoznam"));
+    await userEvent.click(screen.getByRole("button", { name: "Vytvoriť nový zoznam" }));
+    await userEvent.type(screen.getByRole("textbox"), "Nákup");
+    await userEvent.click(screen.getByRole("button", { name: "Pridať zoznam" }));
 
-    expect(canDeleteList).toHaveBeenCalledWith("list1");
     expect(
-      screen.queryByRole("button", { name: "Zmazať", exact: true }),
-    ).not.toBeInTheDocument();
+      screen.getByText("Chyba: Zoznam s názvom Nákup už existuje"),
+    ).toBeInTheDocument();
   });
 
-  it("opens the confirm modal when the list is empty", async () => {
-    useAuth.mockReturnValue({
-      user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
-    });
-    const canDeleteList = vi.fn(() => true);
-    useLists.mockReturnValue({
-      ...baseLists,
-      lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
-      currentListId: "list1",
-      currentListName: "Nákup",
-      items: {},
-      canDeleteList,
-    });
-    useCatalog.mockReturnValue(baseCatalog);
-
+  it("shows an error when a different name would collide on slug", async () => {
+    setup({ lists: { list1: { listName: "Nákup!", ownerId: "user-1", listSlug: "nakup" } } });
     renderPage();
 
-    await userEvent.click(screen.getByLabelText("Zmazať zoznam"));
+    await userEvent.click(screen.getByRole("button", { name: "Vytvoriť nový zoznam" }));
+    await userEvent.type(screen.getByRole("textbox"), "Nákup?");
+    await userEvent.click(screen.getByRole("button", { name: "Pridať zoznam" }));
 
-    expect(canDeleteList).toHaveBeenCalledWith("list1");
     expect(
-      screen.getByRole("button", { name: "Zmazať", exact: true }),
+      screen.getByText(
+        "Chyba: Zoznam s podobným názvom už existuje, zvoľte prosím iný názov",
+      ),
     ).toBeInTheDocument();
+  });
+
+  it("creates the list with a generated slug on valid input", async () => {
+    const createList = vi.fn();
+    setup({ createList });
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: "Vytvoriť nový zoznam" }));
+    await userEvent.type(screen.getByRole("textbox"), "Chalupa");
+    await userEvent.click(screen.getByRole("button", { name: "Pridať zoznam" }));
+
+    expect(createList).toHaveBeenCalledWith("Chalupa", "chalupa");
   });
 });
