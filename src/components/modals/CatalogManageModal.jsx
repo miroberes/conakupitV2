@@ -117,9 +117,8 @@ function CatalogManageModal({
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryIsSystem, setNewCategoryIsSystem] = useState(false);
   const [newCategoryError, setNewCategoryError] = useState(null);
-  const [myCatalogExpandSignal, setMyCatalogExpandSignal] = useState(0);
-  const [systemCatalogExpandSignal, setSystemCatalogExpandSignal] =
-    useState(0);
+  const [openSection, setOpenSection] = useState(null); // null | "my" | "system"
+  const [openCategoryId, setOpenCategoryId] = useState(null);
 
   if (!visible) return null;
 
@@ -179,13 +178,15 @@ function CatalogManageModal({
     const success = await onCreateCategory(trimmed, newCategoryIsSystem);
     if (success) {
       cancelCreateCategory();
-      if (newCategoryIsSystem) {
-        setSystemCatalogExpandSignal((prev) => prev + 1);
-      } else {
-        setMyCatalogExpandSignal((prev) => prev + 1);
-      }
+      setOpenSection(newCategoryIsSystem ? "system" : "my");
     }
   };
+
+  const toggleSection = (section) =>
+    setOpenSection((prev) => (prev === section ? null : section));
+
+  const toggleCategory = (categoryId) =>
+    setOpenCategoryId((prev) => (prev === categoryId ? null : categoryId));
 
   const renderGroup = ({ category, items }) => (
     <CategoryGroup
@@ -193,6 +194,8 @@ function CatalogManageModal({
       category={category}
       itemCount={items.length}
       canManage={canManageCategory(category)}
+      open={openCategoryId === category.id}
+      onToggle={() => toggleCategory(category.id)}
       onRename={(newName) => onRenameCategory(category.id, newName)}
       onRequestDelete={() => {
         if (canDeleteCategory(category.id)) {
@@ -286,7 +289,8 @@ function CatalogManageModal({
       <CatalogSection
         title={t("catalog.myCatalog")}
         count={myGroups.length}
-        forceOpenSignal={myCatalogExpandSignal}
+        open={openSection === "my"}
+        onToggle={() => toggleSection("my")}
       >
         {myGroups.map(renderGroup)}
       </CatalogSection>
@@ -294,7 +298,8 @@ function CatalogManageModal({
         <CatalogSection
           title={t("catalog.systemCatalog")}
           count={systemGroups.length}
-          forceOpenSignal={systemCatalogExpandSignal}
+          open={openSection === "system"}
+          onToggle={() => toggleSection("system")}
         >
           {systemGroups.map(renderGroup)}
         </CatalogSection>

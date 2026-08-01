@@ -101,12 +101,13 @@ function CategoryGroup({
   children,
   itemCount,
   canManage,
+  open,
+  onToggle,
   onRename,
   onRequestDelete,
   onAddItem,
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
   const [mode, setMode] = useState(null); // null | "rename" | "add"
   const [fieldValue, setFieldValue] = useState("");
   const [error, setError] = useState(null);
@@ -175,7 +176,7 @@ function CategoryGroup({
           <ToggleButton
             type="button"
             $open={open}
-            onClick={() => setOpen((prev) => !prev)}
+            onClick={onToggle}
             aria-expanded={open}
           >
             <HeadingText>

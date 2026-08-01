@@ -93,6 +93,34 @@ describe("CatalogPickerModal", () => {
     expect(onPick).toHaveBeenCalledWith("Jogurt");
   });
 
+  it("keeps only one category open at a time within a section", async () => {
+    renderModal();
+    await expandMyCatalog();
+
+    await userEvent.click(screen.getByText("Mliečne"));
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Pekáreň"));
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+  });
+
+  it("keeps only one catalog section open at a time", async () => {
+    renderModal(vi.fn(), {
+      catalogItems: [
+        ...CATALOG_ITEMS,
+        { id: "5", text: "Zľava týždňa", categoryId: "cat-3" },
+      ],
+    });
+
+    await userEvent.click(screen.getByText("Môj katalóg"));
+    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Systémový katalóg"));
+    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
+    expect(screen.getByText("Novinky")).toBeInTheDocument();
+  });
+
   it("renders no error text when errorMessage is not set", () => {
     renderModal();
     expect(screen.queryByText(/Chyba/)).not.toBeInTheDocument();
