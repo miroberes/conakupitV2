@@ -106,8 +106,6 @@ function ListOfLists({ lists, clicked, loadingLists, onCreateList }) {
     );
   }
 
-  if (loadingLists) return null;
-
   return (
     <EmptyState>
       {t("list.noLists")}
