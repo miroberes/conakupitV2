@@ -400,11 +400,13 @@ function ListDetailsPage() {
           clicked={() => navigate("/list-editor")}
         />
         <ListNameHeading>{list.listName}</ListNameHeading>
-        <IconButton
-          icon={EditIcon}
-          altName={t("list.renameTitle")}
-          clicked={listUpdateClickHandler}
-        />
+        {isCurrentListOwner && (
+          <IconButton
+            icon={EditIcon}
+            altName={t("list.renameTitle")}
+            clicked={listUpdateClickHandler}
+          />
+        )}
         {isCurrentListOwner && (
           <IconButton
             icon={ShareIcon}

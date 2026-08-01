@@ -163,7 +163,7 @@ describe("ListDetailsPage valid list", () => {
     expect(selectList).toHaveBeenLastCalledWith(null, null);
   });
 
-  it("shows share and delete icons for the owner, hides them for a non-owner member", () => {
+  it("shows share, delete and edit icons for the owner, hides them for a non-owner member", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-2", email: "bob@example.com" },
       canEditCatalog: true,
@@ -182,6 +182,30 @@ describe("ListDetailsPage valid list", () => {
 
     expect(screen.queryByLabelText("Zdieľať zoznam")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Zmazať zoznam")).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Upraviť názov zoznamu"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows share, delete and edit icons for the owner", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    const lists = { list1: { ...LIST, members: ["user-1", "user-2"] } };
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists,
+      items: {},
+      findListBySlug: findListBySlugFor(lists),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    expect(screen.getByLabelText("Zdieľať zoznam")).toBeInTheDocument();
+    expect(screen.getByLabelText("Zmazať zoznam")).toBeInTheDocument();
     expect(screen.getByLabelText("Upraviť názov zoznamu")).toBeInTheDocument();
   });
 
