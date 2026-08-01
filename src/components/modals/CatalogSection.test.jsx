@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest";
 import theme from "../../theme";
 import CatalogSection from "./CatalogSection";
 
-function renderSection() {
+function renderSection(props = {}) {
   render(
     <ThemeProvider theme={theme}>
-      <CatalogSection title="Môj katalóg">
+      <CatalogSection title="Môj katalóg" {...props}>
         <div>Mlieko</div>
       </CatalogSection>
     </ThemeProvider>,
@@ -37,5 +37,35 @@ describe("CatalogSection", () => {
     await userEvent.click(screen.getByText("Môj katalóg"));
     await userEvent.click(screen.getByText("Môj katalóg"));
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+  });
+
+  it("shows the count next to the title when provided", () => {
+    renderSection({ count: 3 });
+    expect(screen.getByText("Môj katalóg (3)")).toBeInTheDocument();
+  });
+
+  it("does not show a count when it is not provided", () => {
+    renderSection();
+    expect(screen.getByText("Môj katalóg")).toBeInTheDocument();
+  });
+
+  it("expands automatically when forceOpenSignal changes", () => {
+    const { rerender } = render(
+      <ThemeProvider theme={theme}>
+        <CatalogSection title="Môj katalóg" forceOpenSignal={0}>
+          <div>Mlieko</div>
+        </CatalogSection>
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+
+    rerender(
+      <ThemeProvider theme={theme}>
+        <CatalogSection title="Môj katalóg" forceOpenSignal={1}>
+          <div>Mlieko</div>
+        </CatalogSection>
+      </ThemeProvider>,
+    );
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 });

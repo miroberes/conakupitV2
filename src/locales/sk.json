@@ -62,6 +62,7 @@
   "catalog.manageDisabled": "Vaše úpravy katalógu boli dočasne pozastavené.",
   "catalog.renameCategory": "premenovať kategóriu",
   "catalog.deleteCategory": "zmazať kategóriu",
+  "catalog.categoryNotEmpty": "Kategória \"{{name}}\" nie je prázdna. Pred zmazaním kategórie z nej odstráňte položky.",
   "catalog.addItemToCategory": "pridať položku do kategórie",
   "catalog.newCategory": "+ Nová kategória",
   "catalog.createCategorySubmit": "Vytvoriť kategóriu",

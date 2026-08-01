@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "../i18n";
 import {
   createCategory,
   deleteCatalogItem,
@@ -604,6 +605,55 @@ describe("CatalogContext deleteCategory", () => {
 
     expect(screen.getByTestId("result")).toHaveTextContent("false");
     expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
+  });
+});
+
+function CanDeleteCategoryProbe() {
+  const { canDeleteCategory, catalogError } = useCatalog();
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setResult(canDeleteCategory("cat-1"))}
+      >
+        can-delete-category
+      </button>
+      <span data-testid="result">{String(result)}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
+    </div>
+  );
+}
+
+describe("CatalogContext canDeleteCategory", () => {
+  it("returns true and sets no error when the category has no items", async () => {
+    render(
+      <CatalogProvider>
+        <CanDeleteCategoryProbe />
+      </CatalogProvider>,
+    );
+    emitCatalog([{ id: "1", text: "Chlieb", categoryId: "cat-2" }]);
+    emitCategories([{ id: "cat-1", name: "Mliečne" }]);
+
+    await userEvent.click(screen.getByText("can-delete-category"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("true");
+    expect(screen.getByTestId("error")).toHaveTextContent("");
+  });
+
+  it("returns false and sets an error naming the category when it still has items", async () => {
+    render(
+      <CatalogProvider>
+        <CanDeleteCategoryProbe />
+      </CatalogProvider>,
+    );
+    emitCatalog([{ id: "1", text: "Mlieko", categoryId: "cat-1" }]);
+    emitCategories([{ id: "cat-1", name: "Mliečne" }]);
+
+    await userEvent.click(screen.getByText("can-delete-category"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("false");
+    expect(screen.getByTestId("error")).toHaveTextContent("Mliečne");
   });
 });
 

@@ -99,6 +99,7 @@ const ErrorText = styled.p`
 function CategoryGroup({
   category,
   children,
+  itemCount,
   canManage,
   onRename,
   onRequestDelete,
@@ -153,7 +154,7 @@ function CategoryGroup({
 
   return (
     <Section>
-      {mode ? (
+      {mode === "rename" ? (
         <InlineForm>
           <Input
             value={fieldValue}
@@ -164,10 +165,7 @@ function CategoryGroup({
             <Button visible btnType="ghost" clicked={cancel}>
               {t("common.cancel")}
             </Button>
-            <Button
-              visible
-              clicked={mode === "rename" ? saveRename : saveNewItem}
-            >
+            <Button visible clicked={saveRename}>
               {t("catalog.save")}
             </Button>
           </InlineButtonRow>
@@ -180,7 +178,11 @@ function CategoryGroup({
             onClick={() => setOpen((prev) => !prev)}
             aria-expanded={open}
           >
-            <HeadingText>{category.name}</HeadingText>
+            <HeadingText>
+              {itemCount === undefined
+                ? category.name
+                : `${category.name} (${itemCount})`}
+            </HeadingText>
             <ChevronIcon />
           </ToggleButton>
           {canManage ? (
@@ -211,6 +213,23 @@ function CategoryGroup({
             </LockedNotice>
           )}
         </Row>
+      )}
+      {mode === "add" && (
+        <InlineForm>
+          <Input
+            value={fieldValue}
+            inputChanged={(e) => setFieldValue(e.target.value)}
+          />
+          {error && <ErrorText>{error}</ErrorText>}
+          <InlineButtonRow>
+            <Button visible btnType="ghost" clicked={cancel}>
+              {t("common.cancel")}
+            </Button>
+            <Button visible clicked={saveNewItem}>
+              {t("catalog.save")}
+            </Button>
+          </InlineButtonRow>
+        </InlineForm>
       )}
       {open && <Body>{children}</Body>}
     </Section>
