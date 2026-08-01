@@ -77,7 +77,7 @@ export function subscribeToItems(listId, onNext, onError) {
   );
 }
 
-export async function createList(uid, ownerEmail, name, listSlug = null) {
+export async function createList(uid, ownerEmail, name, listSlug) {
   const db = getFirebaseDb();
   await addDoc(collection(db, "lists"), {
     listName: name,
@@ -90,7 +90,7 @@ export async function createList(uid, ownerEmail, name, listSlug = null) {
   });
 }
 
-export async function updateList(listId, name, listSlug = null) {
+export async function updateList(listId, name, listSlug) {
   await updateDoc(doc(getFirebaseDb(), "lists", listId), {
     listName: name,
     listSlug,
