@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import {
   createCategory as serviceCreateCategory,
   deleteCatalogItem as serviceDeleteCatalogItem,
@@ -20,6 +21,7 @@ import { useAuth } from "./AuthContext";
 const CatalogContext = createContext(null);
 
 export function CatalogProvider({ children }) {
+  const { t } = useTranslation();
   const { user, isAdmin, canEditCatalog } = useAuth();
   const [catalogItems, setCatalogItems] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -138,6 +140,23 @@ export function CatalogProvider({ children }) {
     }
   };
 
+  const canDeleteCategory = useCallback(
+    (categoryId) => {
+      const hasItems = catalogItems.some(
+        (item) => item.categoryId === categoryId,
+      );
+      if (hasItems) {
+        const category = categories.find((c) => c.id === categoryId);
+        setCatalogError(
+          t("catalog.categoryNotEmpty", { name: category?.name ?? "" }),
+        );
+        return false;
+      }
+      return true;
+    },
+    [catalogItems, categories, t],
+  );
+
   const deleteCategory = async (categoryId) => {
     try {
       const itemIds = catalogItems
@@ -182,6 +201,7 @@ export function CatalogProvider({ children }) {
     createCategory,
     renameCategory,
     deleteCategory,
+    canDeleteCategory,
     addItemToCategory,
     canManageCatalogItem,
     canManageCategory,

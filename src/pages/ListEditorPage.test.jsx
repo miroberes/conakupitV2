@@ -99,6 +99,7 @@ const baseCatalog = {
   createCategory: vi.fn(),
   renameCategory: vi.fn(),
   deleteCategory: vi.fn(),
+  canDeleteCategory: () => true,
   addItemToCategory: vi.fn(),
   canManageCatalogItem: () => false,
   canManageCategory: () => false,

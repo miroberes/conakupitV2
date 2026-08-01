@@ -82,6 +82,7 @@ function ListEditorPage() {
     createCategory,
     renameCategory,
     deleteCategory,
+    canDeleteCategory,
     addItemToCategory,
     canManageCatalogItem,
     canManageCategory,
@@ -521,6 +522,7 @@ function ListEditorPage() {
           currentUserId={user.uid}
           canManageCatalogItem={canManageCatalogItem}
           canManageCategory={canManageCategory}
+          canDeleteCategory={canDeleteCategory}
           canEditCatalog={canEditCatalog}
           isAdmin={isAdmin}
           catalogError={catalogError}

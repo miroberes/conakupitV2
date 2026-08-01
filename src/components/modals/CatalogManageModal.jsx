@@ -95,6 +95,7 @@ function CatalogManageModal({
   currentUserId,
   canManageCatalogItem,
   canManageCategory,
+  canDeleteCategory,
   canEditCatalog,
   isAdmin,
   catalogError,
@@ -116,6 +117,9 @@ function CatalogManageModal({
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryIsSystem, setNewCategoryIsSystem] = useState(false);
   const [newCategoryError, setNewCategoryError] = useState(null);
+  const [myCatalogExpandSignal, setMyCatalogExpandSignal] = useState(0);
+  const [systemCatalogExpandSignal, setSystemCatalogExpandSignal] =
+    useState(0);
 
   if (!visible) return null;
 
@@ -125,7 +129,7 @@ function CatalogManageModal({
   const groups = groupCatalogItemsByCategory(relevantCategories, catalogItems);
   const myGroups = groups.filter(({ category }) => !category.isSystem);
   const systemGroups = groups.filter(({ category }) => category.isSystem);
-  const showSystemSection = isAdmin || systemGroups.length > 0;
+  const showSystemSection = isAdmin;
   const deletingItem = catalogItems.find((item) => item.id === deletingId);
   const deletingCategory = categories.find(
     (category) => category.id === deletingCategoryId,
@@ -173,16 +177,28 @@ function CatalogManageModal({
       return;
     }
     const success = await onCreateCategory(trimmed, newCategoryIsSystem);
-    if (success) cancelCreateCategory();
+    if (success) {
+      cancelCreateCategory();
+      if (newCategoryIsSystem) {
+        setSystemCatalogExpandSignal((prev) => prev + 1);
+      } else {
+        setMyCatalogExpandSignal((prev) => prev + 1);
+      }
+    }
   };
 
   const renderGroup = ({ category, items }) => (
     <CategoryGroup
       key={category.id}
       category={category}
+      itemCount={items.length}
       canManage={canManageCategory(category)}
       onRename={(newName) => onRenameCategory(category.id, newName)}
-      onRequestDelete={() => setDeletingCategoryId(category.id)}
+      onRequestDelete={() => {
+        if (canDeleteCategory(category.id)) {
+          setDeletingCategoryId(category.id);
+        }
+      }}
       onAddItem={(text) => onAddItemToCategory(category.id, text)}
     >
       {items.map((item) =>
@@ -267,11 +283,19 @@ function CatalogManageModal({
           </Button>
         )}
       </NewCategoryRow>
-      <CatalogSection title={t("catalog.myCatalog")}>
+      <CatalogSection
+        title={t("catalog.myCatalog")}
+        count={myGroups.length}
+        forceOpenSignal={myCatalogExpandSignal}
+      >
         {myGroups.map(renderGroup)}
       </CatalogSection>
       {showSystemSection && (
-        <CatalogSection title={t("catalog.systemCatalog")}>
+        <CatalogSection
+          title={t("catalog.systemCatalog")}
+          count={systemGroups.length}
+          forceOpenSignal={systemCatalogExpandSignal}
+        >
           {systemGroups.map(renderGroup)}
         </CatalogSection>
       )}

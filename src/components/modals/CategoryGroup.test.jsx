@@ -141,6 +141,26 @@ describe("CategoryGroup", () => {
     expect(onRename).not.toHaveBeenCalled();
   });
 
+  it("shows the item count next to the heading when provided", () => {
+    renderGroup({ itemCount: 2 });
+    expect(screen.getByText("Mliečne (2)")).toBeInTheDocument();
+  });
+
+  it("does not show an item count when it is not provided", () => {
+    renderGroup();
+    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+  });
+
+  it("keeps the category name visible while adding a new item", async () => {
+    renderGroup({ canManage: true });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "pridať položku do kategórie" }),
+    );
+
+    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+  });
+
   it("adds a new item and calls onAddItem with the trimmed text", async () => {
     const { onAddItem } = renderGroup({ canManage: true });
 

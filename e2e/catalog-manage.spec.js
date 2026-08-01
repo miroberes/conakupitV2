@@ -1,11 +1,17 @@
 import { test, expect } from "@playwright/test";
 import { ADMIN, ALICE, BOB, login } from "./helpers.js";
 
+// Category and catalog-section headings show a "(n)" count suffix, so
+// exact-text matches need to tolerate it instead of hardcoding a number.
+function headingPattern(name) {
+  return new RegExp(`^${name} \\(\\d+\\)$`);
+}
+
 // Scopes down from a category's heading text to its row, so an action
 // button (e.g. "pridať položku do kategórie") that appears identically on
 // every manageable category can be targeted unambiguously.
 function categoryRow(page, name) {
-  return page.getByText(name, { exact: true }).locator("xpath=../..");
+  return page.getByText(headingPattern(name)).locator("xpath=../..");
 }
 
 // Scopes queries to the "Spravovať katalóg" dialog, since some category
@@ -18,7 +24,7 @@ function catalogModal(page) {
 }
 
 test.describe("catalogue manage view", () => {
-  test("alice can edit her own item and manage her own categories, but not the system one", async ({
+  test("alice can edit her own item and manage her own categories; the system catalog stays hidden from her", async ({
     page,
   }) => {
     await login(page, ALICE);
@@ -34,8 +40,8 @@ test.describe("catalogue manage view", () => {
     ).toBeVisible();
 
     // "Mliečne" is one of alice's own categories (seeded: "Maslo" and "Mlieko").
-    await page.getByText("Môj katalóg", { exact: true }).click();
-    await page.getByText("Mliečne", { exact: true }).click();
+    await page.getByText(headingPattern("Môj katalóg")).click();
+    await page.getByText(headingPattern("Mliečne")).click();
 
     await page
       .getByRole("button", { name: "upraviť položku katalógu" })
@@ -63,16 +69,12 @@ test.describe("catalogue manage view", () => {
       page.getByRole("button", { name: "premenovať kategóriu" }),
     ).toHaveCount(3);
 
-    // "Iné" (bob's) is not shown to her at all; "Novinky" (system) is
-    // shown but locked.
+    // "Iné" (bob's) is never shown to her, and non-admins never see the
+    // system catalog section at all, even though "Novinky" exists.
     await expect(page.getByText("Iné", { exact: true })).toHaveCount(0);
-    await page.getByText("Systémový katalóg", { exact: true }).click();
-    await expect(page.getByText("Novinky", { exact: true })).toBeVisible();
     await expect(
-      page.getByRole("img", {
-        name: "Túto kategóriu môže upravovať iba jej správca",
-      }),
-    ).toHaveCount(1);
+      page.getByText(/^Systémový katalóg/),
+    ).toHaveCount(0);
 
     await page.getByText("Zatvoriť", { exact: true }).click();
     await expect(
@@ -80,7 +82,7 @@ test.describe("catalogue manage view", () => {
     ).toHaveCount(0);
   });
 
-  test("alice can create her own category, add an item to it, rename it, and delete it", async ({
+  test("alice can create her own category, add an item to it, rename it, and delete it once it's empty", async ({
     page,
   }) => {
     await login(page, ALICE);
@@ -95,13 +97,16 @@ test.describe("catalogue manage view", () => {
     await page.getByPlaceholder("Kategória").fill("Zelenina");
     await page.getByText("Vytvoriť kategóriu").click();
 
-    await page.getByText("Môj katalóg", { exact: true }).click();
-    await expect(page.getByText("Zelenina", { exact: true })).toBeVisible();
-    await page.getByText("Zelenina", { exact: true }).click();
+    // Creating the category auto-expands "Môj katalóg", revealing it
+    // without needing to click the section heading first.
+    await expect(page.getByText(headingPattern("Zelenina"))).toBeVisible();
+    await page.getByText(headingPattern("Zelenina")).click();
 
     await categoryRow(page, "Zelenina")
       .getByRole("button", { name: "pridať položku do kategórie" })
       .click();
+    // Adding an item must not make the category name disappear.
+    await expect(page.getByText(headingPattern("Zelenina"))).toBeVisible();
     await page.getByRole("textbox").fill("Mrkva");
     await page.getByText("Uložiť").click();
 
@@ -114,8 +119,24 @@ test.describe("catalogue manage view", () => {
     await page.getByText("Uložiť").click();
 
     await expect(
-      page.getByText("Čerstvá zelenina", { exact: true }),
+      page.getByText(headingPattern("Čerstvá zelenina")),
     ).toBeVisible();
+
+    // The category still contains "Mrkva", so deleting it must be blocked.
+    await categoryRow(page, "Čerstvá zelenina")
+      .getByRole("button", { name: "zmazať kategóriu" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Zmazať", exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByText(/nie je prázdna/)).toBeVisible();
+
+    // Removing its only item unblocks deletion.
+    await page
+      .getByRole("button", { name: "zmazať položku katalógu" })
+      .click();
+    await page.getByRole("button", { name: "Zmazať", exact: true }).click();
+    await expect(page.getByText("Mrkva")).toHaveCount(0);
 
     await categoryRow(page, "Čerstvá zelenina")
       .getByRole("button", { name: "zmazať kategóriu" })
@@ -123,13 +144,13 @@ test.describe("catalogue manage view", () => {
     await page.getByRole("button", { name: "Zmazať", exact: true }).click();
 
     await expect(
-      page.getByText("Čerstvá zelenina", { exact: true }),
+      page.getByText(headingPattern("Čerstvá zelenina")),
     ).toHaveCount(0);
 
     await page.getByText("Zatvoriť", { exact: true }).click();
   });
 
-  test("bob only sees his own category and the (locked) system category, never alice's", async ({
+  test("bob only sees his own category, never alice's or the system catalog", async ({
     page,
   }) => {
     await login(page, BOB);
@@ -145,7 +166,7 @@ test.describe("catalogue manage view", () => {
     ).toBeVisible();
 
     // Alice's categories never appear for bob at all.
-    await page.getByText("Môj katalóg", { exact: true }).click();
+    await page.getByText(headingPattern("Môj katalóg")).click();
     await expect(
       catalogModal(page).getByText("Mliečne", { exact: true }),
     ).toHaveCount(0);
@@ -160,21 +181,17 @@ test.describe("catalogue manage view", () => {
     ).toHaveCount(0);
 
     // He owns "Iné" himself, so it's unlocked for him.
-    await expect(page.getByText("Iné", { exact: true })).toBeVisible();
+    await expect(page.getByText(headingPattern("Iné"))).toBeVisible();
     await expect(
       categoryRow(page, "Iné").getByRole("button", {
         name: "premenovať kategóriu",
       }),
     ).toBeVisible();
 
-    // The system category shows up too, but locked.
-    await page.getByText("Systémový katalóg", { exact: true }).click();
-    await expect(page.getByText("Novinky", { exact: true })).toBeVisible();
+    // Non-admins never see the system catalog section at all.
     await expect(
-      page.getByRole("img", {
-        name: "Túto kategóriu môže upravovať iba jej správca",
-      }),
-    ).toHaveCount(1);
+      page.getByText(/^Systémový katalóg/),
+    ).toHaveCount(0);
 
     await page.getByText("Zatvoriť", { exact: true }).click();
     await expect(
@@ -194,7 +211,7 @@ test.describe("catalogue manage view", () => {
     await page.getByText("Spravovať katalóg").click();
 
     // Admin doesn't browse into alice's or bob's personal categories here.
-    await page.getByText("Môj katalóg", { exact: true }).click();
+    await page.getByText(headingPattern("Môj katalóg")).click();
     await expect(
       catalogModal(page).getByText("Mliečne", { exact: true }),
     ).toHaveCount(0);
@@ -202,7 +219,7 @@ test.describe("catalogue manage view", () => {
       catalogModal(page).getByText("Iné", { exact: true }),
     ).toHaveCount(0);
 
-    await page.getByText("Systémový katalóg", { exact: true }).click();
+    await page.getByText(headingPattern("Systémový katalóg")).click();
     // The system category is unlocked for the admin who owns it.
     await expect(
       page.getByRole("img", {
@@ -217,7 +234,7 @@ test.describe("catalogue manage view", () => {
     await page.getByText("Uložiť").click();
 
     // Expand the category itself to reveal its (now non-empty) item list.
-    await page.getByText("Novinky", { exact: true }).click();
+    await page.getByText(headingPattern("Novinky")).click();
     await expect(page.getByText("Letná akcia")).toBeVisible();
 
     await page.getByText("Zatvoriť", { exact: true }).click();
