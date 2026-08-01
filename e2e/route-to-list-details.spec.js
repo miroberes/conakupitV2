@@ -37,7 +37,7 @@ test.describe("route to list details view", () => {
 
     await page.getByLabel("Zdieľať zoznam").click();
     await expect(
-      page.getByText("Zdieľať zoznam", { selector: "h3" }),
+      page.getByRole("heading", { name: "Zdieľať zoznam" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Zatvoriť" }).click();
 
