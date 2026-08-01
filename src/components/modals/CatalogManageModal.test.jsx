@@ -24,6 +24,7 @@ function renderModal(props = {}) {
   const onRenameCategory = vi.fn().mockResolvedValue(true);
   const onDeleteCategory = vi.fn().mockResolvedValue(true);
   const onAddItemToCategory = vi.fn().mockResolvedValue(true);
+  const onMoveItemToCategory = vi.fn().mockResolvedValue(true);
   const onClose = vi.fn();
   const canDeleteCategory = props.canDeleteCategory ?? vi.fn().mockReturnValue(true);
   render(
@@ -45,6 +46,7 @@ function renderModal(props = {}) {
         onRenameCategory={onRenameCategory}
         onDeleteCategory={onDeleteCategory}
         onAddItemToCategory={onAddItemToCategory}
+        onMoveItemToCategory={onMoveItemToCategory}
         onClose={onClose}
         {...props}
       />
@@ -57,6 +59,7 @@ function renderModal(props = {}) {
     onRenameCategory,
     onDeleteCategory,
     onAddItemToCategory,
+    onMoveItemToCategory,
     onClose,
     canDeleteCategory,
   };
@@ -260,6 +263,63 @@ describe("CatalogManageModal", () => {
     await userEvent.click(screen.getByText("Uložiť"));
 
     expect(onAddItemToCategory).toHaveBeenCalledWith("cat-1", "Maslo");
+  });
+
+  it("moves an item to a new (existing) category and calls onMoveItemToCategory", async () => {
+    const { onMoveItemToCategory } = renderModal();
+    await expandMyCatalog();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(onMoveItemToCategory).toHaveBeenCalledWith("1", "Ovocie");
+  });
+
+  it("shows an error and does not call onMoveItemToCategory for a too-short category name", async () => {
+    const { onMoveItemToCategory } = renderModal();
+    await expandMyCatalog();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(
+      screen.getByText(/Kategória musí mať aspoň 3 znaky/),
+    ).toBeInTheDocument();
+    expect(onMoveItemToCategory).not.toHaveBeenCalled();
+  });
+
+  it("cancels an in-progress move without calling onMoveItemToCategory", async () => {
+    const { onMoveItemToCategory } = renderModal();
+    await expandMyCatalog();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+    await userEvent.click(screen.getByText("Zrušiť"));
+
+    expect(onMoveItemToCategory).not.toHaveBeenCalled();
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+  });
+
+  it("only shows the move-to-category icon for items the user can manage", async () => {
+    renderModal({ isAdmin: true });
+    await expandMyCatalog();
+
+    expect(
+      screen.getAllByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).toHaveLength(1);
+
+    await expandSystemCatalog();
+
+    expect(
+      screen.queryByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows each category's item count next to its name", async () => {

@@ -100,6 +100,7 @@ const baseCatalog = {
   renameCategory: vi.fn(),
   deleteCategory: vi.fn(),
   canDeleteCategory: () => true,
+  moveCatalogItemToCategory: vi.fn(),
   addItemToCategory: vi.fn(),
   canManageCatalogItem: () => false,
   canManageCategory: () => false,
@@ -273,7 +274,7 @@ describe("ListEditorPage add-item catalogue access", () => {
     await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
     await userEvent.click(screen.getByLabelText("Vybrať z katalógu"));
     await userEvent.click(screen.getByText("Môj katalóg"));
-    await userEvent.click(screen.getByText("Mliečne", { exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Mliečne" }));
     await userEvent.click(screen.getByRole("button", { name: "Mlieko" }));
 
     expect(
@@ -306,7 +307,7 @@ describe("ListEditorPage add-item catalogue access", () => {
     await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
     await userEvent.click(screen.getByLabelText("Vybrať z katalógu"));
     await userEvent.click(screen.getByText("Môj katalóg"));
-    await userEvent.click(screen.getByText("Mliečne", { exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Mliečne" }));
     await userEvent.click(screen.getByRole("button", { name: "Mlieko" }));
 
     await userEvent.click(screen.getByText("Zatvoriť"));
@@ -341,6 +342,68 @@ describe("ListEditorPage catalogue write-gate", () => {
     );
 
     expect(screen.queryByText(/do katalógu/)).not.toBeInTheDocument();
+  });
+});
+
+describe("ListEditorPage list-view category reassignment", () => {
+  it("only offers the reassign-category control to the list's owner", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-2", email: "bob@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: {
+        list1: { listName: "Nákup", ownerId: "user-1", members: ["user-1", "user-2"] },
+      },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      categories: [MLIECNE_CATEGORY],
+      catalogItems: [
+        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-2" },
+      ],
+      canManageCatalogItem: () => true,
+    });
+
+    renderPage();
+
+    expect(
+      screen.queryByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers the reassign-category control to the list's owner", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: {
+        list1: { listName: "Nákup", ownerId: "user-1", members: ["user-1"] },
+      },
+      currentListId: "list1",
+      currentListName: "Nákup",
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      categories: [MLIECNE_CATEGORY],
+      catalogItems: [
+        { id: "1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" },
+      ],
+      canManageCatalogItem: () => true,
+    });
+
+    renderPage();
+
+    expect(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).toBeInTheDocument();
   });
 });
 

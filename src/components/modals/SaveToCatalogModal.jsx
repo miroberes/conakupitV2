@@ -2,8 +2,8 @@ import React, { useState } from "react";
 import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
-import Input from "../ui/Input";
 import Modal from "../ui/Modal";
+import CategoryNameField from "./CategoryNameField";
 
 const Message = styled.div`
   color: ${(props) => props.theme.colors.text};
@@ -15,28 +15,6 @@ const Field = styled.div`
   display: flex;
   flex-direction: column;
   gap: 10px;
-`;
-
-const SuggestionList = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-`;
-
-const SuggestionChip = styled.button`
-  background: ${(props) => props.theme.colors.surfaceSunken};
-  border: none;
-  border-radius: ${(props) => props.theme.radius.sm};
-  padding: 4px 10px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.82rem;
-  color: ${(props) => props.theme.colors.text};
-
-  &:hover {
-    background: ${(props) => props.theme.colors.inkTint};
-    color: ${(props) => props.theme.colors.ink};
-  }
 `;
 
 const ErrorText = styled.p`
@@ -69,11 +47,6 @@ function SaveToCatalogModal({
   if (!visible) return null;
 
   const trimmedCategory = category.trim();
-  const suggestions = trimmedCategory
-    ? categories.filter((c) =>
-        c.toLowerCase().includes(trimmedCategory.toLowerCase()),
-      )
-    : categories;
 
   const handleSave = async () => {
     if (!trimmedCategory) return;
@@ -103,24 +76,12 @@ function SaveToCatalogModal({
         </Trans>
       </Message>
       <Field>
-        <Input
-          placeholder={t("catalog.categoryPlaceholder")}
+        <CategoryNameField
           value={category}
-          inputChanged={(e) => setCategory(e.target.value)}
+          onChange={setCategory}
+          categories={categories}
+          placeholder={t("catalog.categoryPlaceholder")}
         />
-        {suggestions.length > 0 && (
-          <SuggestionList>
-            {suggestions.map((c) => (
-              <SuggestionChip
-                key={c}
-                type="button"
-                onClick={() => setCategory(c)}
-              >
-                {c}
-              </SuggestionChip>
-            ))}
-          </SuggestionList>
-        )}
         {(catalogError || localError) && (
           <ErrorText>
             {t("common.errorPrefix", { message: catalogError || localError })}

@@ -28,6 +28,10 @@ export async function updateCatalogItem(id, { text }) {
   store.updateCatalogItem(id, { text: text.trim() });
 }
 
+export async function moveCatalogItemToCategory(id, categoryId) {
+  store.updateCatalogItem(id, { categoryId });
+}
+
 export async function deleteCatalogItem(id) {
   store.deleteCatalogItem(id);
 }

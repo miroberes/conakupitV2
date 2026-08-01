@@ -71,6 +71,10 @@ export async function updateCatalogItem(id, { text }) {
   });
 }
 
+export async function moveCatalogItemToCategory(id, categoryId) {
+  await updateDoc(doc(getFirebaseDb(), "catalogItems", id), { categoryId });
+}
+
 export async function deleteCatalogItem(id) {
   await deleteDoc(doc(getFirebaseDb(), "catalogItems", id));
 }

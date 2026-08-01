@@ -1,0 +1,93 @@
+import { test, expect } from "@playwright/test";
+import { ALICE, BOB, login } from "./helpers.js";
+
+test.describe("list view category grouping and reassignment", () => {
+  test("adding a fresh item groups it under the picked category once saved", async ({
+    page,
+  }) => {
+    await login(page, ALICE);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    await page.getByRole("button", { name: "Pridať novú položku do zoznamu" }).click();
+    await page.fill("textarea", "Jablká");
+    await page.click('button:has-text("Pridať")');
+
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByPlaceholder("Kategória").fill("Ovocie");
+    await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+
+    // the new "Ovocie" category heading appears, with "Jablká" grouped under it
+    await expect(page.getByText("Ovocie", { exact: true })).toBeVisible();
+    await expect(page.getByText("Jablká")).toBeVisible();
+  });
+
+  test("skipping the catalog prompt groups the item under Nezaradené", async ({
+    page,
+  }) => {
+    await login(page, ALICE);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    await page.getByRole("button", { name: "Pridať novú položku do zoznamu" }).click();
+    await page.fill("textarea", "Neznáma vec");
+    await page.click('button:has-text("Pridať")');
+
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByRole("button", { name: "Preskočiť" }).click();
+
+    await expect(page.getByText("Nezaradené", { exact: true })).toBeVisible();
+    await expect(page.getByText("Neznáma vec")).toBeVisible();
+  });
+
+  test("the list owner can reassign an item's category, and the manage dialog reflects it", async ({
+    page,
+  }) => {
+    await login(page, ALICE);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    // "Chlieb" is seeded under alice's "Pekáreň" category
+    await page
+      .locator("text=Chlieb")
+      .locator("xpath=../..")
+      .getByRole("button", { name: "presunúť položku do inej kategórie" })
+      .click();
+    await page.getByPlaceholder("Kategória").fill("Mliečne");
+    await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+
+    // "Chlieb" now groups under "Mliečne" in the list view
+    await expect(
+      page.locator("text=Mliečne").locator("xpath=..").getByText("Chlieb"),
+    ).toBeVisible();
+
+    // opening the manage dialog reflects the same move
+    await page.getByLabel("Vybrať z katalógu").click();
+    await page.getByText("Spravovať katalóg").click();
+    await page.getByText(/^Môj katalóg/).click();
+    // the underlying (still-mounted) list view also has a "Mliečne" group
+    // heading, so target the manage dialog's category-toggle button
+    // specifically, which is labeled "Mliečne (<count>)".
+    await page.getByRole("button", { name: /^Mliečne/ }).click();
+    // the underlying list view still shows its own "Chlieb" row behind the
+    // dialog, so scope the assertion to the manage-dialog container itself.
+    const manageDialog = page
+      .getByRole("heading", { name: "Spravovať katalóg" })
+      .locator("xpath=..");
+    await expect(manageDialog.getByText("Chlieb")).toBeVisible();
+  });
+
+  test("a non-owner shared-list member does not see the reassign-category control", async ({
+    page,
+  }) => {
+    // bob is a member (not owner) of alice's shared list in the seed data;
+    // login as bob and switch to that shared list
+    await login(page, BOB);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    await expect(
+      page.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).toHaveCount(0);
+  });
+});

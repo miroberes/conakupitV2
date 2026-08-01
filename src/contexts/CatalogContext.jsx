@@ -10,6 +10,7 @@ import {
   createCategory as serviceCreateCategory,
   deleteCatalogItem as serviceDeleteCatalogItem,
   deleteCategory as serviceDeleteCategory,
+  moveCatalogItemToCategory as serviceMoveCatalogItemToCategory,
   renameCategory as serviceRenameCategory,
   saveToCatalog as serviceSaveToCatalog,
   subscribeToCatalog,
@@ -77,17 +78,31 @@ export function CatalogProvider({ children }) {
     [isAdmin, canEditCatalog, user],
   );
 
+  const resolveOrCreateCategoryId = async (categoryName) => {
+    const trimmedName = categoryName.trim();
+    const manageable = categories.filter((c) => canManageCategory(c));
+    const existing = manageable.find(
+      (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+    );
+    return existing?.id ?? serviceCreateCategory(trimmedName, user.uid, false);
+  };
+
   const saveToCatalog = async (text, categoryName) => {
     try {
-      const trimmedName = categoryName.trim();
-      const manageable = categories.filter((c) => canManageCategory(c));
-      const existing = manageable.find(
-        (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
-      );
-      const categoryId =
-        existing?.id ??
-        (await serviceCreateCategory(trimmedName, user.uid, false));
+      const categoryId = await resolveOrCreateCategoryId(categoryName);
       await serviceSaveToCatalog(text, categoryId, user.uid);
+      setCatalogError(null);
+      return true;
+    } catch (err) {
+      setCatalogError(err.message);
+      return false;
+    }
+  };
+
+  const moveCatalogItemToCategory = async (itemId, categoryName) => {
+    try {
+      const categoryId = await resolveOrCreateCategoryId(categoryName);
+      await serviceMoveCatalogItemToCategory(itemId, categoryId);
       setCatalogError(null);
       return true;
     } catch (err) {
@@ -196,6 +211,7 @@ export function CatalogProvider({ children }) {
     loadingCatalog,
     isInCatalog,
     saveToCatalog,
+    moveCatalogItemToCategory,
     updateCatalogItem,
     deleteCatalogItem,
     createCategory,

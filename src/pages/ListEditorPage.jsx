@@ -83,6 +83,7 @@ function ListEditorPage() {
     renameCategory,
     deleteCategory,
     canDeleteCategory,
+    moveCatalogItemToCategory,
     addItemToCategory,
     canManageCatalogItem,
     canManageCategory,
@@ -152,6 +153,9 @@ function ListEditorPage() {
         return;
       }
       await createItem(listItemText);
+      if (canEditCatalog !== false && !isInCatalog(listItemText)) {
+        setSavingCatalogItemText(listItemText);
+      }
       setListItemText("");
       setIsCreatingListItem(false);
     }
@@ -182,9 +186,6 @@ function ListEditorPage() {
     setDeletingItemId(null);
     setIsCreatingListItem(false);
     setLocalError(null);
-    if (markingDone && canEditCatalog !== false && !isInCatalog(item.listItemText)) {
-      setSavingCatalogItemText(item.listItemText);
-    }
   };
 
   const listItemDeleteClickHandler = (id) => {
@@ -196,12 +197,8 @@ function ListEditorPage() {
   };
 
   const listItemDeleteConfirmedHandler = async () => {
-    const deletedText = items[deletingItemId]?.listItemText;
     await deleteItem(deletingItemId);
     setDeletingItemId(null);
-    if (deletedText && canEditCatalog !== false && !isInCatalog(deletedText)) {
-      setSavingCatalogItemText(deletedText);
-    }
   };
 
   const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
@@ -214,7 +211,8 @@ function ListEditorPage() {
     return success;
   };
 
-  const handleSkipCatalogSave = () => {
+  const handleSkipCatalogSave = async () => {
+    await saveToCatalog(savingCatalogItemText, t("catalog.uncategorized"));
     setSavingCatalogItemText(null);
     clearCatalogError();
   };
@@ -390,6 +388,10 @@ function ListEditorPage() {
     ? t("item.editSubmit")
     : t("item.addSubmit");
   const isListModalVisible = !!listModalMode;
+  const manageableCategoryNames = categories
+    .filter((category) => canManageCategory(category))
+    .map((category) => category.name);
+  const isCurrentListOwner = lists?.[currentListId]?.ownerId === user.uid;
 
   return (
     <div>
@@ -400,9 +402,7 @@ function ListEditorPage() {
       <SaveToCatalogModal
         visible={!!savingCatalogItemText}
         itemText={savingCatalogItemText}
-        categories={categories
-          .filter((category) => canManageCategory(category))
-          .map((category) => category.name)}
+        categories={manageableCategoryNames}
         catalogError={catalogError}
         onSave={handleSaveToCatalog}
         onSkip={handleSkipCatalogSave}
@@ -465,6 +465,13 @@ function ListEditorPage() {
             <ListOfItems
               currentListName={currentListName}
               listItems={items}
+              catalogItems={catalogItems}
+              categories={categories}
+              currentUserId={user.uid}
+              canManageCatalogItem={canManageCatalogItem}
+              isListOwner={isCurrentListOwner}
+              manageableCategoryNames={manageableCategoryNames}
+              onReassignCategory={moveCatalogItemToCategory}
               loadingListItems={loadingItems}
               clicked={listItemClickHandler}
               markdone={listItemMarkDoneClickHandler}
@@ -532,6 +539,7 @@ function ListEditorPage() {
           onRenameCategory={renameCategory}
           onDeleteCategory={deleteCategory}
           onAddItemToCategory={addItemToCategory}
+          onMoveItemToCategory={moveCatalogItemToCategory}
           onClose={handleCloseCatalogManage}
         />
       )}

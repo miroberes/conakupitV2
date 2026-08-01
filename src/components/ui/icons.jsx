@@ -165,6 +165,26 @@ export function LockIcon(props) {
   );
 }
 
+export function MoveToCategoryIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path
+        d="M3 6h5l1.5 2H17v8H3V6z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7 12h6m0 0l-2-2m2 2l-2 2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function CheckMark(props) {
   return (
     <svg viewBox="0 0 14 14" aria-hidden focusable="false" {...props}>
