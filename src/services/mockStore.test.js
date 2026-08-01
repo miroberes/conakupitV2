@@ -331,6 +331,23 @@ describe("mockStore catalog mutation and profile", () => {
     expect(updated.createdBy).toBe(alice.uid);
   });
 
+  it("updateCatalogItem can move an item to a different category", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const fromCategoryId = store.createCategory("Ovocie", alice.uid, false);
+    const toCategoryId = store.createCategory("Zelenina", alice.uid, false);
+    let catalogItems;
+    store.subscribeToCatalog((data) => {
+      catalogItems = data;
+    });
+    store.saveToCatalog("Mrkva", fromCategoryId, alice.uid);
+    const { id } = catalogItems.find((item) => item.text === "Mrkva");
+
+    store.updateCatalogItem(id, { categoryId: toCategoryId });
+
+    const updated = catalogItems.find((item) => item.id === id);
+    expect(updated.categoryId).toBe(toCategoryId);
+  });
+
   it("deleteCatalogItem removes the item", () => {
     const alice = store.findUserByEmail("alice@example.com");
     const categoryId = store.createCategory("Ovocie", alice.uid, false);

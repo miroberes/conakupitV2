@@ -12,4 +12,5 @@ export const {
   renameCategory,
   deleteCategory,
   deleteCatalogItem,
+  moveCatalogItemToCategory,
 } = impl;
