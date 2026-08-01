@@ -2109,9 +2109,7 @@ test.describe("list view category grouping and reassignment", () => {
 
 Run: `npx playwright test e2e/list-category-grouping.spec.js`
 
-If the last test's assumption about "Nákup" being a shared list bob is a non-owner member of doesn't hold against the actual seed data read in Step 1, adjust that test to use whatever seeded shared-list setup actually exists (or, if none does, share alice's "Nákup" list with bob via the UI at the start of that test using the existing "Zdieľať zoznam" share flow, then switch to it as bob) — do not assert against a shared-list setup that doesn't actually exist in the mock seed.
-
-Expected: PASS, all 4 scenarios.
+Expected: PASS, all 4 scenarios. The last test's premise is confirmed against the actual seed data (`src/services/mockStore.js`'s `seed()` function): "Nákup" is created with `ownerId: aliceUid` and `members: [aliceUid, bobUid, adminUid]`, so logging in as bob and opening "Nákup" always lands him on that exact list as a non-owner member — no setup needed beyond `login(page, BOB)`.
 
 - [ ] **Step 4: Run the full e2e suite as a regression check**
 
