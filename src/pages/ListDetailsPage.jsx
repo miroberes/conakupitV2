@@ -103,7 +103,7 @@ function ListDetailsPage() {
 
   const list = useMemo(
     () => findListBySlug(userId, listSlug),
-    [findListBySlug, userId, listSlug],
+    [findListBySlug, userId, listSlug, lists],
   );
 
   useEffect(() => {
