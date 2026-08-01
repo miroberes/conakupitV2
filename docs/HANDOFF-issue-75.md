@@ -71,13 +71,18 @@ Pass the design spec to the skill. It will generate:
 - E2E: navigation flow, item CRUD on detail page, shared list behavior
 - Integration: slug generation and lookup
 
-## Important: Branch Strategy
+## Branch Strategy
 
-✓ **This is a clean branch** (`feature/route-to-list-details`) created from `main`.
+✓ **Working on clean branch:** `feature/route-to-list-details`
 
-This branch contains **only** the design spec and this handoff document. Implementation work should build from here.
+This branch was created from `main` and contains **only**:
+- Design spec
+- This handoff document
+- Nothing else
 
-**No other features mixed in.** No deploy workflow changes. Just the design and handoff for issue #75.
+**Why:** User preference is focused, single-concern PRs. Implementation work builds from here with no other features mixed in.
+
+This approach keeps the next agent's PR clean and focused on just issue #75.
 
 ## Success Criteria (from design)
 
