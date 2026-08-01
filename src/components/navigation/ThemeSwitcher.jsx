@@ -58,6 +58,7 @@ function ThemeSwitcher() {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-label={t("nav.theme")}
+        title={t("nav.theme")}
       >
         {triggerEmoji}
       </Trigger>

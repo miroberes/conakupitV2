@@ -52,6 +52,7 @@ function Checkbox({ checked, onChange, label }) {
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      title={label}
       $checked={checked}
       onClick={onChange}
     >

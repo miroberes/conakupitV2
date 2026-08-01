@@ -42,7 +42,12 @@ const StyledIconButton = styled.button`
 
 function IconButton({ clicked, icon: Icon, altName }) {
   return (
-    <StyledIconButton type="button" onClick={clicked} aria-label={altName}>
+    <StyledIconButton
+      type="button"
+      onClick={clicked}
+      aria-label={altName}
+      title={altName}
+    >
       <Icon />
     </StyledIconButton>
   );
