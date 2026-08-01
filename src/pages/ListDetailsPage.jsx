@@ -123,6 +123,19 @@ function ListDetailsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list?.id]);
 
+  // Known, deliberately-deferred limitation: `list` (and therefore the
+  // not-found detection below, and the selectList effect above) can
+  // resolve to null for one transient render during a rename — the
+  // renamed list's data (new listSlug) can land, via ListsContext's
+  // subscription, before navigate() finishes swapping the URL's slug
+  // segment to match (see listUpdateSubmitHandler's `await
+  // updateList(...)` followed by `navigate(...)`). findListBySlug then
+  // briefly finds no match against the still-old URL slug. This is not
+  // the same issue the selectList effect's dependency array was fixed
+  // for above; that fix (list.id-only deps) narrowed but did not close
+  // this window, since list?.id genuinely changes to undefined for that
+  // one render. Not fixed here — see e2e/route-to-list-details.spec.js's
+  // rename test for how the transient is tolerated in test coverage.
   useEffect(() => {
     if (loadingLists || list) return undefined;
     const timer = setTimeout(
