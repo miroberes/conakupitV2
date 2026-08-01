@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import "../i18n";
 import {
+  createList,
   deleteList,
   findUserByEmail,
   hasItems,
@@ -54,6 +55,7 @@ beforeEach(() => {
   deleteList.mockReset();
   findUserByEmail.mockReset();
   shareList.mockReset();
+  createList.mockClear();
 });
 
 function emitLists(lists) {
@@ -105,6 +107,34 @@ function ShareListProbe({ listId, email }) {
         share
       </button>
       <span data-testid="error">{listsError ?? ""}</span>
+    </div>
+  );
+}
+
+function CreateListProbe() {
+  const { createList: contextCreateList } = useLists();
+  return (
+    <button
+      type="button"
+      onClick={() => contextCreateList("Nový zoznam", "novy-zoznam")}
+    >
+      create
+    </button>
+  );
+}
+
+function FindListBySlugProbe({ userId, listSlug }) {
+  const { findListBySlug } = useLists();
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setResult(findListBySlug(userId, listSlug))}
+      >
+        find
+      </button>
+      <span data-testid="result">{result ? result.id : "null"}</span>
     </div>
   );
 }
@@ -180,5 +210,65 @@ describe("ListsContext canDeleteList", () => {
 
     expect(screen.getByTestId("result")).toHaveTextContent("true");
     expect(screen.getByTestId("error")).toHaveTextContent("");
+  });
+});
+
+describe("ListsContext createList", () => {
+  it("passes the given slug through to the service layer", async () => {
+    render(
+      <ListsProvider>
+        <CreateListProbe />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("create"));
+
+    expect(createList).toHaveBeenCalledWith(
+      "test-uid",
+      "alice@example.com",
+      "Nový zoznam",
+      "novy-zoznam",
+    );
+  });
+});
+
+describe("ListsContext findListBySlug", () => {
+  it("finds a list owned by the given user with the matching slug", async () => {
+    render(
+      <ListsProvider>
+        <FindListBySlugProbe userId="owner-1" listSlug="groceries" />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": {
+        listName: "Groceries",
+        ownerId: "owner-1",
+        listSlug: "groceries",
+      },
+    });
+
+    await userEvent.click(screen.getByText("find"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("list-1");
+  });
+
+  it("returns null when no list matches", async () => {
+    render(
+      <ListsProvider>
+        <FindListBySlugProbe userId="owner-1" listSlug="nonexistent" />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": {
+        listName: "Groceries",
+        ownerId: "owner-1",
+        listSlug: "groceries",
+      },
+    });
+
+    await userEvent.click(screen.getByText("find"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
   });
 });
