@@ -60,10 +60,11 @@ lists/{listId}
 - User B can also have list with slug `groceries`
 - Same user cannot have two lists with the same slug
 
-**Collision handling:**
-- On list creation/rename, generate slug and check for collisions
+**Collision handling (interactive create/rename only):**
+- On list creation/rename, generate slug and check for collisions among that user's lists
 - If slug already exists for this user: show error "A list with a similar name already exists, please choose a different name"
 - User must rename before proceeding (no auto-suffix, no silent collision)
+- This rule applies only to user-initiated create/rename. The one-time migration script (below) is exempt — it auto-suffixes to guarantee every pre-existing list ends up with a working slug with no user present to ask.
 
 ---
 
@@ -72,15 +73,15 @@ lists/{listId}
 ### ListEditorPage (Updated)
 **Changes:**
 - Remove `ListOfItems` rendering (currently shown inline)
-- Keep `ListOfLists` component unchanged
-- Clicking a list in `ListOfLists` now calls `navigate(`/list-editor/${list.ownerId}/${list.listSlug}`)` instead of `selectList()`
-- Keep all list CRUD modals (create/edit/delete/share) — they don't move
+- Simplify `ListOfLists` / `ListRow`: rows are no longer a select-to-reveal-actions UI. Every row is a plain nav link — clicking it always calls `navigate(`/list-editor/${list.ownerId}/${list.listSlug}`)`, never `selectList()`. Drop the `$selected` / `isCurrentList` highlighting and the per-row Edit/Share/Delete icons entirely.
+- **List actions (edit/rename, share, delete) move to `ListDetailsPage`.** The overview page only keeps the "create list" action (there's nothing to view details of yet, so creation has to stay here). Edit/share/delete only make sense once you're looking at a specific list, and that's now always the detail page.
+- Keep the create-list modal on this page; the edit/delete/share modals move with their actions to `ListDetailsPage` (via the shared `useListModals()` hook, see below).
 
 **Props/State:**
-- Remain as-is; no new state needed for navigation
+- Drop `newListName`/`listModalMode`/`editingListId` etc. for edit — only the create-list slice remains local; the rest lives in `useListModals()` and is used by `ListDetailsPage`.
 
 ### ListDetailsPage (New)
-**Purpose:** Display a single list and its items
+**Purpose:** Display a single list, its items, and the list-level actions for it (edit/rename, share, delete)
 
 **Props:**
 - None (reads from URL params and context)
@@ -91,26 +92,33 @@ lists/{listId}
 
 **Behavior:**
 1. On mount, read URL params (userId, listSlug)
-2. Search `lists` from `ListsContext` to find matching list: `lists.find(l => l.ownerId === userId && l.listSlug === listSlug)`
+2. Search `lists` from `ListsContext` to find matching list. Note `lists` is a plain object keyed by listId (as returned by `subscribeToLists`), not an array — use `Object.entries(lists).find(([, l]) => l.ownerId === userId && l.listSlug === listSlug)`.
 3. If found:
-   - Set `currentListId` via `selectList(listId)` from `ListsContext`
-   - Render: back button + list name + `ListOfItems` component + item modals
-4. If not found:
+   - Set `currentListId` via `selectList(listId, listName)` from `ListsContext` (both args — `selectList` sets both `currentListId` and `currentListName`)
+   - Render: back button + list name + Edit/Share/Delete icons (owner-only for share/delete, same rules as today) + `ListOfItems` component + item modals + list-action modals
+4. If not found (including: slug field missing entirely — see Migration section):
    - Render error message: "List not found"
    - Start 3-second timer
    - Auto-redirect to `/list-editor` via `navigate('/list-editor', { replace: true })`
 
+**On navigating back to `/list-editor`:** clear `currentListId`/`currentListName` (e.g. `selectList(null, null)`) so stale "current list" state from a previous detail-page visit doesn't leak into the overview page.
+
 **Rendering:**
 ```
 <Header>
-  <BackButton onClick={() => navigate('/list-editor')} />
+  <BackButton onClick={() => { selectList(null, null); navigate('/list-editor'); }} />
   <ListName>{list.listName}</ListName>
+  <EditIcon onClick={...} />
+  {isOwner && <ShareIcon onClick={...} />}
+  {isOwner && <DeleteIcon onClick={...} />}
 </Header>
 <ListOfItems items={items} list={list} />
 <Modals>
-  {/* Item CRUD, catalog picker, etc. — all existing modals */}
+  {/* List CRUD (edit/delete/share) + item CRUD, catalog picker, etc. */}
 </Modals>
 ```
+
+**Delete from detail view:** on confirmed delete, navigate to `/list-editor` (the list being viewed no longer exists).
 
 ### Modal State Extraction (Refactoring)
 **Goal:** Avoid code duplication between `ListEditorPage` and `ListDetailsPage`
@@ -157,17 +165,18 @@ export function useItemModals() {
 
 ## ListsContext Changes
 
-**New method:** `selectList(listId)` must be available (it already exists, no change needed)
+**Existing method:** `selectList(listId, listName)` already exists and takes both args — no signature change needed, but call sites must pass both.
 
 **Lookup utility (new):**
-Add helper to `ListsContext` for finding a list by userId + listSlug:
+`lists` is a plain object keyed by listId (as returned by `subscribeToLists`), not an array — `Array.prototype.find` doesn't apply directly. Add helper to `ListsContext`:
 ```js
 const findListBySlug = (userId, listSlug) => {
-  return lists.find(l => l.ownerId === userId && l.listSlug === listSlug);
+  const entry = Object.entries(lists || {}).find(
+    ([, l]) => l.ownerId === userId && l.listSlug === listSlug,
+  );
+  return entry ? { id: entry[0], ...entry[1] } : null;
 };
 ```
-
-Or: `ListDetailsPage` can do the lookup inline from the `lists` array.
 
 ---
 
@@ -184,20 +193,24 @@ Lookup by slug doesn't change access control.
 ## Testing
 
 ### Unit/Component Tests
-- **ListDetailsPage with valid list:** Renders list name, items, back button
-- **ListDetailsPage with missing list:** Shows "List not found", redirects after 3 seconds
-- **Back button:** Navigates to `/list-editor`
+- **ListDetailsPage with valid list:** Renders list name, items, back button, Edit/Share/Delete icons (share/delete owner-only)
+- **ListDetailsPage with missing list (including no listSlug field at all):** Shows "List not found", redirects after 3 seconds
+- **Back button:** Navigates to `/list-editor` and clears `currentListId`/`currentListName`
+- **List actions in detail view:** Edit (rename), share, delete all work; delete navigates back to `/list-editor`
 - **Item CRUD in detail view:** Create, edit, delete, mark done all work
 - **Item modals:** All modals (save-to-catalog, picker, manage) open and close correctly
-- **Shared list:** Detail view works for shared lists (not just owned)
+- **Shared list:** Detail view works for shared lists (not just owned); non-owner doesn't see share/delete icons
+- **ListEditorPage (overview):** Rows navigate on click, no per-row edit/share/delete icons remain, create-list action still present
+- **Slug generation util:** Collision-free names, special-char names, migration auto-suffix logic (if implemented as a shared/testable function)
 
 ### E2E Scenarios
 1. **Navigate to detail view:** User on `/list-editor` clicks a list → navigate to `/list-editor/:userId/:listSlug` → correct list loads
 2. **Item CRUD:** From detail view, create/edit/delete item → updates Firestore → UI reflects change
 3. **Back navigation:** Click "Back to all lists" → navigate to `/list-editor` → see all lists
-4. **Missing list:** Navigate to `/list-editor/:userId:nonexistent` → see 404 → redirected to `/list-editor`
+4. **Missing list:** Navigate to `/list-editor/:userId/:nonexistent` → see 404 → redirected to `/list-editor`
 5. **Shared list:** Click shared list → detail view loads with shared list's items
 6. **URL encoding:** List with special chars (e.g., "My List!") → slug generated correctly → URL works
+7. **List actions from detail view:** Rename, share, and delete a list from within `ListDetailsPage`; delete redirects to `/list-editor`
 
 ### Integration Tests
 - `ListsContext.selectList()` sets `currentListId` correctly
@@ -238,11 +251,17 @@ Lookup by slug doesn't change access control.
 
 **Migration required for existing lists:**
 - Existing lists don't have `listSlug` field
-- On first load after deployment, `ListsContext` should generate slugs for any list without one
-- OR: Firebase Cloud Function migration (safer, one-time)
-- OR: Generate slug on-demand in `findListBySlug()` if missing
+- No client-side on-demand generation, no fallback routing by listId. A list with no `listSlug` field simply isn't found by `findListBySlug` and renders as 404 — same as any other not-found case.
 
-**Decision:** Generate slug on-demand for simplicity (add to helper function)
+**Decision:** One-time backend migration script, run manually (e.g. Node script using the Firebase Admin SDK) against Firestore before this feature ships:
+1. Read every `lists/{listId}` document
+2. Group by `ownerId`, generate a slug per list from `listName` using the same slugify rule as the interactive path
+3. Within each owner's group, if two or more lists would produce the same slug, auto-suffix all but the first (`-2`, `-3`, …) so every existing list ends up with a unique, working `listSlug` — no list is left without one
+4. Write `listSlug` back to each document
+
+This auto-suffixing is specific to the one-time migration (no user is present to ask for a rename). It does not change the interactive create/rename behavior above, which still rejects collisions with an error.
+
+Going forward, `createList`/`updateList` always generate and persist `listSlug` at write time, so no list created after migration is ever missing one.
 
 ---
 

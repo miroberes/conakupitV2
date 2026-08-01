@@ -38,7 +38,9 @@ describe("hasSlugCollision", () => {
   });
 
   it("excludes the given list id from the check (for renames)", () => {
-    expect(hasSlugCollision(lists, "owner-a", "groceries", "list-1")).toBe(false);
+    expect(hasSlugCollision(lists, "owner-a", "groceries", "list-1")).toBe(
+      false,
+    );
   });
 
   it("returns false when lists is null", () => {
