@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as store from "./mockStore";
+
+const SESSION_STORAGE_KEY = "conakupit.mockAuth.currentUser";
 
 beforeEach(() => {
   store.resetStore();
+  sessionStorage.clear();
 });
 
 describe("mockStore seed data", () => {
@@ -135,6 +138,62 @@ describe("mockStore auth", () => {
     expect(seen[0]).toBeNull();
     expect(seen[1]?.email).toBe("alice@example.com");
     expect(seen[2]).toBeNull();
+  });
+});
+
+describe("mockStore session persistence", () => {
+  // Simulates a full page reload (e.g. typing/opening a URL directly):
+  // vi.resetModules() + a fresh dynamic import re-runs mockStore.js's
+  // top-level module code from scratch, exactly like a real reload would,
+  // while sessionStorage (a jsdom global, not part of the module registry)
+  // survives untouched — the same way it survives a real browser reload.
+  it("restores the logged-in user after a simulated page reload", async () => {
+    store.loginWithCredentials("alice@example.com", "Alice1234");
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toContain(
+      "alice@example.com",
+    );
+
+    vi.resetModules();
+    const freshStore = await import("./mockStore");
+
+    expect(freshStore.getCurrentUser()).toEqual({
+      uid: expect.any(String),
+      email: "alice@example.com",
+    });
+  });
+
+  it("stays logged out after a simulated page reload if no one was logged in", async () => {
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+
+    vi.resetModules();
+    const freshStore = await import("./mockStore");
+
+    expect(freshStore.getCurrentUser()).toBeNull();
+  });
+
+  it("does not restore a session after logging out, even on a simulated page reload", async () => {
+    store.loginWithCredentials("alice@example.com", "Alice1234");
+    store.logoutCurrentUser();
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+
+    vi.resetModules();
+    const freshStore = await import("./mockStore");
+
+    expect(freshStore.getCurrentUser()).toBeNull();
+  });
+
+  it("does not restore a session left over from resetStore()'s clean-slate contract", () => {
+    // resetStore() (used by this file's beforeEach) must always yield a
+    // logged-out store regardless of sessionStorage contents — restoration
+    // only happens on the lazy first-touch init path, not on every reset.
+    sessionStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({ uid: "mock-alice", email: "alice@example.com" }),
+    );
+
+    store.resetStore();
+
+    expect(store.getCurrentUser()).toBeNull();
   });
 });
 
