@@ -17,7 +17,9 @@ const CATALOG_ITEMS = [
 
 describe("groupListItemsByCategory", () => {
   it("groups an item under its matching category, matched case-insensitively and trimmed", () => {
-    const items = { item1: { listItemText: "  MLIEKO  ", listItemDone: false } };
+    const items = {
+      item1: { listItemText: "  MLIEKO  ", listItemDone: false },
+    };
 
     const groups = groupListItemsByCategory(
       items,
@@ -31,14 +33,20 @@ describe("groupListItemsByCategory", () => {
       {
         categoryName: "Mliečne",
         entries: [
-          { id: "item1", item: items.item1, matchedCatalogItem: CATALOG_ITEMS[0] },
+          {
+            id: "item1",
+            item: items.item1,
+            matchedCatalogItem: CATALOG_ITEMS[0],
+          },
         ],
       },
     ]);
   });
 
   it("matches against a system catalog item", () => {
-    const items = { item1: { listItemText: "Zľava týždňa", listItemDone: false } };
+    const items = {
+      item1: { listItemText: "Zľava týždňa", listItemDone: false },
+    };
 
     const groups = groupListItemsByCategory(
       items,
@@ -52,7 +60,11 @@ describe("groupListItemsByCategory", () => {
       {
         categoryName: "Novinky",
         entries: [
-          { id: "item1", item: items.item1, matchedCatalogItem: CATALOG_ITEMS[2] },
+          {
+            id: "item1",
+            item: items.item1,
+            matchedCatalogItem: CATALOG_ITEMS[2],
+          },
         ],
       },
     ]);
@@ -80,9 +92,16 @@ describe("groupListItemsByCategory", () => {
   it("prefers the user's own match over a system match with the same text", () => {
     const catalogItems = [
       ...CATALOG_ITEMS,
-      { id: "ci-5", text: "Zľava týždňa", categoryId: "cat-1", createdBy: "alice" },
+      {
+        id: "ci-5",
+        text: "Zľava týždňa",
+        categoryId: "cat-1",
+        createdBy: "alice",
+      },
     ];
-    const items = { item1: { listItemText: "Zľava týždňa", listItemDone: false } };
+    const items = {
+      item1: { listItemText: "Zľava týždňa", listItemDone: false },
+    };
 
     const groups = groupListItemsByCategory(
       items,
@@ -96,7 +115,11 @@ describe("groupListItemsByCategory", () => {
       {
         categoryName: "Mliečne",
         entries: [
-          { id: "item1", item: items.item1, matchedCatalogItem: catalogItems[4] },
+          {
+            id: "item1",
+            item: items.item1,
+            matchedCatalogItem: catalogItems[4],
+          },
         ],
       },
     ]);
@@ -123,7 +146,12 @@ describe("groupListItemsByCategory", () => {
 
   it("falls back to the uncategorized label when the matched catalog item's category no longer exists", () => {
     const catalogItems = [
-      { id: "ci-1", text: "Mlieko", categoryId: "missing-cat", createdBy: "alice" },
+      {
+        id: "ci-1",
+        text: "Mlieko",
+        categoryId: "missing-cat",
+        createdBy: "alice",
+      },
     ];
     const items = { item1: { listItemText: "Mlieko", listItemDone: false } };
 
@@ -184,7 +212,11 @@ describe("groupListItemsByCategory", () => {
       {
         categoryName: "Mliečne",
         entries: [
-          { id: "item1", item: items.item1, matchedCatalogItem: CATALOG_ITEMS[0] },
+          {
+            id: "item1",
+            item: items.item1,
+            matchedCatalogItem: CATALOG_ITEMS[0],
+          },
         ],
       },
     ]);

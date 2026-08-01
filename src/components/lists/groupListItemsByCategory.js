@@ -2,7 +2,12 @@ function normalize(text) {
   return text.trim().toLowerCase();
 }
 
-function findMatchingCatalogItem(text, catalogItems, categoryById, currentUserId) {
+function findMatchingCatalogItem(
+  text,
+  catalogItems,
+  categoryById,
+  currentUserId,
+) {
   const normalized = normalize(text);
   const candidates = catalogItems.filter((catalogItem) => {
     const category = categoryById.get(catalogItem.categoryId);
@@ -27,7 +32,9 @@ export default function groupListItemsByCategory(
   currentUserId,
   uncategorizedLabel,
 ) {
-  const categoryById = new Map(categories.map((category) => [category.id, category]));
+  const categoryById = new Map(
+    categories.map((category) => [category.id, category]),
+  );
   const groups = new Map();
 
   Object.entries(items).forEach(([id, item]) => {
@@ -46,7 +53,9 @@ export default function groupListItemsByCategory(
   });
 
   return [...groups.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, "sk", { numeric: true, sensitivity: "accent" }))
+    .sort(([a], [b]) =>
+      a.localeCompare(b, "sk", { numeric: true, sensitivity: "accent" }),
+    )
     .map(([categoryName, entries]) => ({
       categoryName,
       entries: entries.sort((a, b) =>
