@@ -45,6 +45,10 @@ function ListOfItems({
   catalogItems = [],
   categories = [],
   currentUserId,
+  canManageCatalogItem,
+  isListOwner,
+  manageableCategoryNames,
+  onReassignCategory,
   clicked,
   markdone,
   onDelete,
@@ -100,7 +104,7 @@ function ListOfItems({
           {groups.map(({ categoryName, entries }) => (
             <div key={categoryName}>
               <CategoryHeading>{categoryName}</CategoryHeading>
-              {entries.map(({ id, item }) => (
+              {entries.map(({ id, item, matchedCatalogItem }) => (
                 <ListRow
                   key={id}
                   itemKey={id}
@@ -109,6 +113,15 @@ function ListOfItems({
                   done={item.listItemDone}
                   onDelete={onDelete}
                   markdone={markdone}
+                  canReassignCategory={
+                    Boolean(matchedCatalogItem) &&
+                    isListOwner &&
+                    canManageCatalogItem(matchedCatalogItem)
+                  }
+                  categoryNames={manageableCategoryNames}
+                  onReassignCategory={(newCategoryName) =>
+                    onReassignCategory(matchedCatalogItem.id, newCategoryName)
+                  }
                 />
               ))}
             </div>

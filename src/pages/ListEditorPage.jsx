@@ -391,6 +391,10 @@ function ListEditorPage() {
     ? t("item.editSubmit")
     : t("item.addSubmit");
   const isListModalVisible = !!listModalMode;
+  const manageableCategoryNames = categories
+    .filter((category) => canManageCategory(category))
+    .map((category) => category.name);
+  const isCurrentListOwner = lists?.[currentListId]?.ownerId === user.uid;
 
   return (
     <div>
@@ -401,9 +405,7 @@ function ListEditorPage() {
       <SaveToCatalogModal
         visible={!!savingCatalogItemText}
         itemText={savingCatalogItemText}
-        categories={categories
-          .filter((category) => canManageCategory(category))
-          .map((category) => category.name)}
+        categories={manageableCategoryNames}
         catalogError={catalogError}
         onSave={handleSaveToCatalog}
         onSkip={handleSkipCatalogSave}
@@ -466,6 +468,13 @@ function ListEditorPage() {
             <ListOfItems
               currentListName={currentListName}
               listItems={items}
+              catalogItems={catalogItems}
+              categories={categories}
+              currentUserId={user.uid}
+              canManageCatalogItem={canManageCatalogItem}
+              isListOwner={isCurrentListOwner}
+              manageableCategoryNames={manageableCategoryNames}
+              onReassignCategory={moveCatalogItemToCategory}
               loadingListItems={loadingItems}
               clicked={listItemClickHandler}
               markdone={listItemMarkDoneClickHandler}
