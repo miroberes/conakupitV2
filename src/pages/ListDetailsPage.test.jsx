@@ -209,4 +209,75 @@ describe("ListDetailsPage valid list", () => {
 
     expect(createItem).toHaveBeenCalledWith("Maslo");
   });
+
+  it("submits a rename with an unchanged name without a duplicate-name error, and navigates to the new URL", async () => {
+    const updateList = vi.fn();
+    const navigate = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {},
+      updateList,
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(navigate);
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByLabelText("Upraviť názov zoznamu"));
+    expect(screen.getByRole("textbox")).toHaveValue("Nákup");
+    await userEvent.click(screen.getByText("Zmeniť názov zoznamu"));
+
+    expect(
+      screen.queryByText("Chyba: Zoznam s názvom Nákup už existuje"),
+    ).not.toBeInTheDocument();
+    expect(updateList).toHaveBeenCalledWith("list1", "Nákup", "nakup");
+    expect(navigate).toHaveBeenCalledWith("/list-editor/user-1/nakup", {
+      replace: true,
+    });
+  });
+
+  it("shows the duplicate-name error when renaming to a name used by a different list", async () => {
+    const updateList = vi.fn();
+    const lists = {
+      list1: LIST,
+      list2: {
+        listName: "Drogéria",
+        ownerId: "user-1",
+        listSlug: "drogeria",
+        members: ["user-1"],
+      },
+    };
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists,
+      items: {},
+      updateList,
+      findListBySlug: findListBySlugFor(lists),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByLabelText("Upraviť názov zoznamu"));
+    const textbox = screen.getByRole("textbox");
+    await userEvent.clear(textbox);
+    await userEvent.type(textbox, "Drogéria");
+    await userEvent.click(screen.getByText("Zmeniť názov zoznamu"));
+
+    expect(
+      screen.getByText("Chyba: Zoznam s názvom Drogéria už existuje"),
+    ).toBeInTheDocument();
+    expect(updateList).not.toHaveBeenCalled();
+  });
 });

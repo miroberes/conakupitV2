@@ -294,7 +294,11 @@ function ListDetailsPage() {
       setLocalError(t("list.nameTooShort"));
       return;
     }
-    if (Object.values(lists).some((l) => l.listName === newListName)) {
+    if (
+      Object.entries(lists).some(
+        ([id, l]) => id !== list.id && l.listName === newListName,
+      )
+    ) {
       setLocalError(t("list.duplicateName", { name: newListName }));
       return;
     }
