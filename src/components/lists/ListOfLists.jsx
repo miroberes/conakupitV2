@@ -4,15 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
 import Spinner from "../ui/Spinner";
 import Button from "../ui/Button";
-import DeleteModal from "../modals/DeleteModal";
 import IconButton from "../ui/IconButton";
-import {
-  AddIcon,
-  ChevronIcon,
-  DeleteIcon,
-  EditIcon,
-  ShareIcon,
-} from "../ui/icons";
+import { AddIcon, ChevronIcon } from "../ui/icons";
 
 const SectionLabel = styled.div`
   display: flex;
@@ -32,19 +25,10 @@ const ListRowStyled = styled.div`
   gap: 10px;
   padding: 11px 12px;
   cursor: pointer;
-  position: relative;
   border-bottom: 1px solid ${(props) => props.theme.colors.border};
-  background: ${(props) =>
-    props.$selected ? props.theme.colors.inkTint : "transparent"};
 
-  &::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    background: ${(props) => (props.$selected ? props.theme.colors.ink : "transparent")};
+  &:hover {
+    background: ${(props) => props.theme.colors.surfaceSunken};
   }
 `;
 
@@ -55,9 +39,8 @@ const ListName = styled.span`
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.92rem;
-  font-weight: ${(props) => (props.$selected ? 600 : 500)};
-  color: ${(props) =>
-    props.$selected ? props.theme.colors.ink : props.theme.colors.text};
+  font-weight: 500;
+  color: ${(props) => props.theme.colors.text};
 `;
 
 const OwnerTag = styled.span`
@@ -65,12 +48,6 @@ const OwnerTag = styled.span`
   font-weight: 400;
   color: ${(props) => props.theme.colors.textMuted};
   margin-left: 4px;
-`;
-
-const RowActions = styled.div`
-  display: flex;
-  gap: 4px;
-  flex-shrink: 0;
 `;
 
 const Chevron = styled(ChevronIcon)`
@@ -87,21 +64,7 @@ const EmptyState = styled.div`
   font-size: 0.9rem;
 `;
 
-function ListOfLists({
-  lists,
-  currentListName,
-  clicked,
-  loadingLists,
-  onDelete,
-  isDeleteListModalVisible,
-  isListModalVisible,
-  onCreateList,
-  onUpdateList,
-  onShare,
-  confirmDelete,
-  cancelDelete,
-  listContent,
-}) {
+function ListOfLists({ lists, clicked, loadingLists, onCreateList }) {
   const { user } = useAuth();
   const { t } = useTranslation();
 
@@ -117,12 +80,6 @@ function ListOfLists({
 
     return (
       <>
-        <DeleteModal
-          visible={isDeleteListModalVisible}
-          confirm={confirmDelete}
-          cancel={cancelDelete}
-          listDeleting={currentListName}
-        />
         <SectionLabel>
           {t("list.myLists")}
           <IconButton
@@ -132,55 +89,25 @@ function ListOfLists({
           />
         </SectionLabel>
         {sortedEntries.map(([listId, listData]) => {
-          const isCurrentList = currentListName === listData.listName;
           const isOwner = listData.ownerId === user?.uid;
-          const handleClick = () =>
-            clicked([listId, listData], listId, listData.listName);
-
           return (
-            <React.Fragment key={listId}>
-              <ListRowStyled $selected={isCurrentList} onClick={handleClick}>
-                <ListName $selected={isCurrentList}>
-                  {listData.listName}
-                  {!isOwner && listData.ownerEmail && (
-                    <OwnerTag>({listData.ownerEmail.split("@")[0]})</OwnerTag>
-                  )}
-                </ListName>
-                {isCurrentList ? (
-                  <RowActions onClick={(e) => e.stopPropagation()}>
-                    <IconButton
-                      icon={EditIcon}
-                      altName={t("list.renameTitle")}
-                      clicked={() => onUpdateList(listId)}
-                    />
-                    {isOwner && (
-                      <IconButton
-                        icon={ShareIcon}
-                        altName={t("list.share")}
-                        clicked={() => onShare(listId)}
-                      />
-                    )}
-                    {isOwner && (
-                      <IconButton
-                        icon={DeleteIcon}
-                        altName={t("list.delete")}
-                        clicked={() => onDelete([listId, listData])}
-                      />
-                    )}
-                  </RowActions>
-                ) : (
-                  <Chevron />
+            <ListRowStyled
+              key={listId}
+              onClick={() => clicked(listId, listData)}
+            >
+              <ListName>
+                {listData.listName}
+                {!isOwner && listData.ownerEmail && (
+                  <OwnerTag>({listData.ownerEmail.split("@")[0]})</OwnerTag>
                 )}
-              </ListRowStyled>
-              {isCurrentList && listContent}
-            </React.Fragment>
+              </ListName>
+              <Chevron />
+            </ListRowStyled>
           );
         })}
       </>
     );
   }
-
-  if (isListModalVisible || loadingLists) return null;
 
   return (
     <EmptyState>

@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as store from "./mockStore";
+
+const SESSION_STORAGE_KEY = "conakupit.mockAuth.currentUser";
 
 beforeEach(() => {
   store.resetStore();
+  sessionStorage.clear();
 });
 
 describe("mockStore seed data", () => {
@@ -138,6 +141,62 @@ describe("mockStore auth", () => {
   });
 });
 
+describe("mockStore session persistence", () => {
+  // Simulates a full page reload (e.g. typing/opening a URL directly):
+  // vi.resetModules() + a fresh dynamic import re-runs mockStore.js's
+  // top-level module code from scratch, exactly like a real reload would,
+  // while sessionStorage (a jsdom global, not part of the module registry)
+  // survives untouched — the same way it survives a real browser reload.
+  it("restores the logged-in user after a simulated page reload", async () => {
+    store.loginWithCredentials("alice@example.com", "Alice1234");
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toContain(
+      "alice@example.com",
+    );
+
+    vi.resetModules();
+    const freshStore = await import("./mockStore");
+
+    expect(freshStore.getCurrentUser()).toEqual({
+      uid: expect.any(String),
+      email: "alice@example.com",
+    });
+  });
+
+  it("stays logged out after a simulated page reload if no one was logged in", async () => {
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+
+    vi.resetModules();
+    const freshStore = await import("./mockStore");
+
+    expect(freshStore.getCurrentUser()).toBeNull();
+  });
+
+  it("does not restore a session after logging out, even on a simulated page reload", async () => {
+    store.loginWithCredentials("alice@example.com", "Alice1234");
+    store.logoutCurrentUser();
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+
+    vi.resetModules();
+    const freshStore = await import("./mockStore");
+
+    expect(freshStore.getCurrentUser()).toBeNull();
+  });
+
+  it("does not restore a session left over from resetStore()'s clean-slate contract", () => {
+    // resetStore() (used by this file's beforeEach) must always yield a
+    // logged-out store regardless of sessionStorage contents — restoration
+    // only happens on the lazy first-touch init path, not on every reset.
+    sessionStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({ uid: "mock-alice", email: "alice@example.com" }),
+    );
+
+    store.resetStore();
+
+    expect(store.getCurrentUser()).toBeNull();
+  });
+});
+
 describe("mockStore lists and items", () => {
   it("creates a new list owned by the given user", () => {
     const alice = store.findUserByEmail("alice@example.com");
@@ -153,6 +212,38 @@ describe("mockStore lists and items", () => {
     );
     expect(created).toBeDefined();
     expect(created.members).toEqual([alice.uid]);
+  });
+
+  it("persists the given listSlug when creating a list", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+
+    store.createList(alice.uid, alice.email, "Nový zoznam", "novy-zoznam");
+
+    const created = Object.values(aliceLists).find(
+      (l) => l.listName === "Nový zoznam",
+    );
+    expect(created.listSlug).toBe("novy-zoznam");
+  });
+
+  it("updateListName persists a new listSlug alongside the new name", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    store.createList(alice.uid, alice.email, "Starý názov", "stary-nazov");
+    const listId = Object.keys(aliceLists).find(
+      (id) => aliceLists[id].listName === "Starý názov",
+    );
+
+    store.updateListName(listId, "Nový názov", "novy-nazov");
+
+    expect(aliceLists[listId].listName).toBe("Nový názov");
+    expect(aliceLists[listId].listSlug).toBe("novy-nazov");
   });
 
   it("hasItems reflects whether a list currently has items", () => {
@@ -240,6 +331,28 @@ describe("mockStore lists and items", () => {
 
     store.removeShare(listId, bob.uid);
     expect(bobLists[listId]).toBeUndefined();
+  });
+});
+
+describe("mockStore seeded list slugs", () => {
+  it("seeds listSlug values for the seeded lists", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    const nakup = Object.values(aliceLists).find((l) => l.listName === "Nákup");
+    expect(nakup.listSlug).toBe("nakup");
+
+    const bob = store.findUserByEmail("bob@example.com");
+    let bobLists;
+    store.subscribeToLists(bob.uid, (data) => {
+      bobLists = data;
+    });
+    const drogeria = Object.values(bobLists).find(
+      (l) => l.listName === "Drogéria",
+    );
+    expect(drogeria.listSlug).toBe("drogeria");
   });
 });
 

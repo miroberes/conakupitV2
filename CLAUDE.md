@@ -13,6 +13,7 @@ npm run lint:fix   # auto-fix lint issues
 npm run format     # prettier on all JS/JSX/JSON/CSS/MD
 npm test           # Vitest unit/component tests
 npm run test:e2e   # Playwright end-to-end scenarios (starts dev:mock automatically)
+npm run migrate:list-slugs   # one-time: backfill listSlug on existing Firestore lists (see scripts/backfill-list-slugs.mjs)
 ```
 
 Deploying — usually automatic. `.github/workflows/deploy.yml` runs lint + build on every PR/push to `main`, and on push to `main` deploys hosting + firestore rules to `conakupit-v2`. Manual deploy:

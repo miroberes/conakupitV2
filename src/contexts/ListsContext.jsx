@@ -21,6 +21,7 @@ import {
   updateItem as serviceUpdateItem,
   updateList as serviceUpdateList,
 } from "../services/lists";
+import { slugify } from "../utils/slug";
 import { useAuth } from "./AuthContext";
 
 const ListsContext = createContext(null);
@@ -103,16 +104,25 @@ export function ListsProvider({ children }) {
     setListsError(null);
   }, []);
 
-  const createList = async (name) => {
+  const createList = async (name, listSlug) => {
     if (!user) return;
-    await serviceCreateList(user.uid, user.email, name);
+    await serviceCreateList(user.uid, user.email, name, listSlug);
   };
 
-  const updateList = async (listId, name) => {
-    await serviceUpdateList(listId, name);
+  const updateList = async (listId, name, listSlug) => {
+    await serviceUpdateList(listId, name, listSlug);
     if (currentListId === listId) {
       setCurrentListName(name);
     }
+  };
+
+  const findListBySlug = (userId, listSlug) => {
+    const entry = Object.entries(lists || {}).find(
+      ([, l]) =>
+        l.ownerId === userId &&
+        (l.listSlug || slugify(l.listName)) === listSlug,
+    );
+    return entry ? { id: entry[0], ...entry[1] } : null;
   };
 
   const deleteList = async (listId) => {
@@ -181,6 +191,7 @@ export function ListsProvider({ children }) {
     selectList,
     createList,
     updateList,
+    findListBySlug,
     deleteList,
     canDeleteList,
     createItem,

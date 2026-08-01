@@ -185,6 +185,20 @@ export function MoveToCategoryIcon(props) {
   );
 }
 
+export function BackIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path
+        d="M12 4l-6 6 6 6M6 10h10"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function CheckMark(props) {
   return (
     <svg viewBox="0 0 14 14" aria-hidden focusable="false" {...props}>

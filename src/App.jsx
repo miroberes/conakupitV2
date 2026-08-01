@@ -4,6 +4,8 @@ import Layout from "./components/layout/Layout";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import ListEditorPage from "./pages/ListEditorPage";
+import ListDetailsPage from "./pages/ListDetailsPage";
+import Spinner from "./components/ui/Spinner";
 import { useAuth } from "./contexts/AuthContext";
 
 function LogoutRoute() {
@@ -15,14 +17,37 @@ function LogoutRoute() {
 }
 
 function App() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+
+  // Auth resolution is async (even the mock session-restore in
+  // mockStore.js reads sessionStorage inside an effect, and real Firebase
+  // Auth is async too), so `user` is still null on the very first render
+  // after a fresh page load. Without this guard, that first render would
+  // treat the visitor as logged out, skip the protected routes below, and
+  // the catch-all route would redirect away (e.g. off a deep link like
+  // /list-editor/:userId/:listSlug) before `user` gets a chance to resolve.
+  if (loading) {
+    return (
+      <Layout>
+        <Spinner />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/logout" element={<LogoutRoute />} />
-        {user && <Route path="/list-editor" element={<ListEditorPage />} />}
+        {user && (
+          <>
+            <Route path="/list-editor" element={<ListEditorPage />} />
+            <Route
+              path="/list-editor/:userId/:listSlug"
+              element={<ListDetailsPage />}
+            />
+          </>
+        )}
         <Route path="/" element={<HomePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

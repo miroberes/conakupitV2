@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import theme from "../../theme";
@@ -11,83 +12,87 @@ vi.mock("../../contexts/AuthContext", () => ({
   useAuth: () => ({ user: CURRENT_USER }),
 }));
 
-function renderList(ownerId) {
-  const lists = {
-    list1: { listName: "Zoznam", ownerId },
-  };
-
+function renderLists(lists, clicked = () => {}) {
   return render(
     <ThemeProvider theme={theme}>
       <ListOfLists
         lists={lists}
-        currentListName="Zoznam"
-        clicked={() => {}}
+        clicked={clicked}
         loadingLists={false}
-        onDelete={() => {}}
-        isDeleteListModalVisible={false}
-        isListModalVisible={false}
         onCreateList={() => {}}
-        onUpdateList={() => {}}
-        onShare={() => {}}
-        confirmDelete={() => {}}
-        cancelDelete={() => {}}
-        listContent={null}
       />
     </ThemeProvider>,
   );
 }
 
-describe("ListOfLists delete-button ownership gating", () => {
-  it("hides the delete button when the current user is not the owner", () => {
-    renderList("someone-else-uid");
+describe("ListOfLists navigation", () => {
+  it("calls clicked with the list id and data when a row is clicked", async () => {
+    const clicked = vi.fn();
+    const listData = {
+      listName: "Zoznam",
+      ownerId: CURRENT_USER.uid,
+      listSlug: "zoznam",
+    };
+    renderLists({ list1: listData }, clicked);
 
-    expect(
-      screen.queryByRole("button", { name: "Zmazať zoznam" }),
-    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText("Zoznam"));
+
+    expect(clicked).toHaveBeenCalledWith("list1", listData);
   });
 
-  it("shows the delete button when the current user is the owner", () => {
-    renderList(CURRENT_USER.uid);
+  it("shows the owner's email tag for a list you don't own", () => {
+    renderLists({
+      list1: {
+        listName: "Zdieľaný",
+        ownerId: "someone-else-uid",
+        ownerEmail: "bob@example.com",
+        listSlug: "zdielany",
+      },
+    });
 
-    expect(
-      screen.getByRole("button", { name: "Zmazať zoznam" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("(bob)")).toBeInTheDocument();
+  });
+
+  it("does not show an owner tag for a list you own", () => {
+    renderLists({
+      list1: {
+        listName: "Zoznam",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "zoznam",
+      },
+    });
+
+    expect(screen.queryByText(/^\(/)).not.toBeInTheDocument();
   });
 });
-
-function renderMultipleLists(lists) {
-  return render(
-    <ThemeProvider theme={theme}>
-      <ListOfLists
-        lists={lists}
-        currentListName={null}
-        clicked={() => {}}
-        loadingLists={false}
-        onDelete={() => {}}
-        isDeleteListModalVisible={false}
-        isListModalVisible={false}
-        onCreateList={() => {}}
-        onUpdateList={() => {}}
-        onShare={() => {}}
-        confirmDelete={() => {}}
-        cancelDelete={() => {}}
-        listContent={null}
-      />
-    </ThemeProvider>,
-  );
-}
 
 describe("ListOfLists ordering", () => {
   it("sorts lists alphanumerically, case-insensitively, respecting Slovak accents", () => {
     const lists = {
-      list1: { listName: "Nákup 10", ownerId: CURRENT_USER.uid },
-      list2: { listName: "nákup 2", ownerId: CURRENT_USER.uid },
-      list3: { listName: "Ulica", ownerId: CURRENT_USER.uid },
-      list4: { listName: "Auto", ownerId: CURRENT_USER.uid },
-      list5: { listName: "banán", ownerId: CURRENT_USER.uid },
+      list1: {
+        listName: "Nákup 10",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "nakup-10",
+      },
+      list2: {
+        listName: "nákup 2",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "nakup-2",
+      },
+      list3: {
+        listName: "Ulica",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "ulica",
+      },
+      list4: { listName: "Auto", ownerId: CURRENT_USER.uid, listSlug: "auto" },
+      list5: {
+        listName: "banán",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "banan",
+      },
     };
 
-    const { container } = renderMultipleLists(lists);
+    const { container } = renderLists(lists);
 
     const expectedOrder = ["Auto", "banán", "nákup 2", "Nákup 10", "Ulica"];
     const positions = expectedOrder.map((name) =>
@@ -103,7 +108,13 @@ describe("ListOfLists ordering", () => {
 
 describe("ListOfLists translated labels", () => {
   it("shows the translated heading and create-list button", () => {
-    renderList(CURRENT_USER.uid);
+    renderLists({
+      list1: {
+        listName: "Zoznam",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "zoznam",
+      },
+    });
 
     expect(screen.getByText("Moje zoznamy")).toBeInTheDocument();
     expect(
@@ -112,25 +123,7 @@ describe("ListOfLists translated labels", () => {
   });
 
   it("shows the translated empty-state message when there are no lists", () => {
-    render(
-      <ThemeProvider theme={theme}>
-        <ListOfLists
-          lists={{}}
-          currentListName={null}
-          clicked={() => {}}
-          loadingLists={false}
-          onDelete={() => {}}
-          isDeleteListModalVisible={false}
-          isListModalVisible={false}
-          onCreateList={() => {}}
-          onUpdateList={() => {}}
-          onShare={() => {}}
-          confirmDelete={() => {}}
-          cancelDelete={() => {}}
-          listContent={null}
-        />
-      </ThemeProvider>,
-    );
+    renderLists({});
 
     expect(screen.getByText("Nemáte žiadne zoznamy")).toBeInTheDocument();
   });

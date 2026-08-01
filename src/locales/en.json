@@ -40,7 +40,10 @@
   "list.nameRequired": "The list must have a name",
   "list.nameTooShort": "The list name must be at least 3 characters long",
   "list.duplicateName": "A list named {{name}} already exists",
+  "list.slugDuplicate": "A list with a similar name already exists, please choose a different name",
   "list.notEmpty": "The list \"{{name}}\" is not empty. Delete its items before deleting the list.",
+  "list.notFound": "List not found",
+  "list.backToAll": "Back to all lists",
 
   "listModal.renameSubmit": "Rename list",
   "listModal.createSubmit": "Add list",

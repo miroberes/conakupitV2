@@ -15,6 +15,44 @@ let authTopic;
 let userProfileTopics;
 let storeInitialized = false;
 
+// Mock auth has no real backend session, so without this a full page
+// reload (e.g. typing a URL directly) would silently log the user out —
+// unlike real Firebase Auth, which persists sessions by default. Persist
+// just the current user to sessionStorage (cleared when the tab closes,
+// unlike localStorage) so a reload within the same tab keeps the session.
+const SESSION_STORAGE_KEY = "conakupit.mockAuth.currentUser";
+
+function persistSession(user) {
+  try {
+    if (typeof sessionStorage === "undefined") return;
+    if (user) {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user));
+    } else {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // sessionStorage may be unavailable (private browsing, storage quota,
+    // non-browser test environments); session persistence is a convenience
+    // on top of the mock store, not a hard requirement.
+  }
+}
+
+function restorePersistedSession() {
+  try {
+    if (typeof sessionStorage === "undefined") return;
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return;
+    const persisted = JSON.parse(raw);
+    if (persisted?.uid && usersById.has(persisted.uid)) {
+      currentUser = { uid: persisted.uid, email: persisted.email };
+    } else {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // Corrupt or inaccessible storage — fall back to a logged-out session.
+  }
+}
+
 function nextId() {
   idCounter += 1;
   return `mock-${idCounter}`;
@@ -76,6 +114,7 @@ function seed() {
   const nakupId = nextId();
   listsById.set(nakupId, {
     listName: "Nákup",
+    listSlug: "nakup",
     ownerId: aliceUid,
     ownerEmail: "alice@example.com",
     members: [aliceUid, bobUid, adminUid],
@@ -106,6 +145,7 @@ function seed() {
   const drogeriaId = nextId();
   listsById.set(drogeriaId, {
     listName: "Drogéria",
+    listSlug: "drogeria",
     ownerId: bobUid,
     ownerEmail: "bob@example.com",
     members: [bobUid],
@@ -201,6 +241,10 @@ export function resetStore() {
 function ensureStore() {
   if (!storeInitialized) {
     resetStore();
+    // Only restore a persisted session on this lazy first-touch init path —
+    // not from resetStore() itself, which callers (notably the test suite's
+    // beforeEach) rely on for a clean, logged-out slate every time.
+    restorePersistedSession();
   }
 }
 
@@ -223,6 +267,7 @@ export function loginWithCredentials(email, password) {
     throw new Error("Nesprávny e-mail alebo heslo.");
   }
   currentUser = { uid: entry.uid, email };
+  persistSession(currentUser);
   authTopic.publish();
   return currentUser;
 }
@@ -236,6 +281,7 @@ export function signupWithCredentials(email, password) {
   credentialsByEmail.set(email, { uid, password });
   usersById.set(uid, { email });
   currentUser = { uid, email };
+  persistSession(currentUser);
   authTopic.publish();
   return currentUser;
 }
@@ -243,6 +289,7 @@ export function signupWithCredentials(email, password) {
 export function logoutCurrentUser() {
   ensureStore();
   currentUser = null;
+  persistSession(null);
   authTopic.publish();
 }
 
@@ -286,11 +333,12 @@ export function subscribeToLists(uid, onNext) {
   });
 }
 
-export function createList(uid, ownerEmail, name) {
+export function createList(uid, ownerEmail, name, listSlug) {
   ensureStore();
   const id = nextId();
   listsById.set(id, {
     listName: name,
+    listSlug,
     ownerId: uid,
     ownerEmail,
     members: [uid],
@@ -301,9 +349,13 @@ export function createList(uid, ownerEmail, name) {
   listsTopic.publish();
 }
 
-export function updateListName(listId, name) {
+export function updateListName(listId, name, listSlug) {
   ensureStore();
-  listsById.set(listId, { ...listsById.get(listId), listName: name });
+  listsById.set(listId, {
+    ...listsById.get(listId),
+    listName: name,
+    listSlug,
+  });
   listsTopic.publish();
 }
 

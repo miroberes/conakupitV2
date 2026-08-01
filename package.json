@@ -1,6 +1,6 @@
 {
   "name": "conakupit",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
@@ -23,7 +23,8 @@
     "lint:fix": "eslint ./src --fix",
     "format": "prettier --write \"**/*.+(js|jsx|json|css|md)\"",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "migrate:list-slugs": "node scripts/backfill-list-slugs.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -41,6 +42,7 @@
     "eslint-plugin-prettier": "^5.5.6",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "firebase-admin": "^14.2.0",
     "globals": "^17.8.0",
     "jsdom": "^30.0.0",
     "prettier": "^3.9.6",
