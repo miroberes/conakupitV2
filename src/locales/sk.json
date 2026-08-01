@@ -42,6 +42,8 @@
   "list.duplicateName": "Zoznam s názvom {{name}} už existuje",
   "list.slugDuplicate": "Zoznam s podobným názvom už existuje, zvoľte prosím iný názov",
   "list.notEmpty": "Zoznam \"{{name}}\" nie je prázdny. Pred zmazaním zoznamu vymažte položky.",
+  "list.notFound": "Zoznam nebol nájdený",
+  "list.backToAll": "Späť na všetky zoznamy",
 
   "listModal.renameSubmit": "Zmeniť názov zoznamu",
   "listModal.createSubmit": "Pridať zoznam",

@@ -1,0 +1,533 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import styled from "styled-components";
+import { useTranslation } from "react-i18next";
+import { useLists } from "../contexts/ListsContext";
+import { useAuth } from "../contexts/AuthContext";
+import { useCatalog } from "../contexts/CatalogContext";
+import ListOfItems from "../components/lists/ListOfItems";
+import ListEditorForm from "../components/ListEditorForm/ListEditorForm";
+import ListModal from "../components/modals/ListModal";
+import ShareListModal from "../components/modals/ShareListModal";
+import SaveToCatalogModal from "../components/modals/SaveToCatalogModal";
+import CatalogPickerModal from "../components/modals/CatalogPickerModal";
+import CatalogManageModal from "../components/modals/CatalogManageModal";
+import DeleteModal from "../components/modals/DeleteModal";
+import IconButton from "../components/ui/IconButton";
+import Spinner from "../components/ui/Spinner";
+import {
+  BackIcon,
+  DeleteIcon,
+  EditIcon,
+  ShareIcon,
+} from "../components/ui/icons";
+import { isDuplicateListItem, isNameTooShort } from "../utils/listValidation";
+import { hasSlugCollision, slugify } from "../utils/slug";
+
+const ErrorText = styled.p`
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.danger};
+  padding: 8px 12px 0;
+  margin: 0;
+`;
+
+const HeaderRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 12px;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
+`;
+
+const ListNameHeading = styled.h1`
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ${(props) => props.theme.font.display};
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: ${(props) => props.theme.colors.text};
+  margin: 0;
+`;
+
+const NotFoundMessage = styled.div`
+  padding: 40px 20px;
+  text-align: center;
+  color: ${(props) => props.theme.colors.textMuted};
+`;
+
+function ListDetailsPage() {
+  const { userId, listSlug } = useParams();
+  const navigate = useNavigate();
+  const { user, canEditCatalog, isAdmin } = useAuth();
+  const { t } = useTranslation();
+  const {
+    lists,
+    loadingLists,
+    items,
+    loadingItems,
+    listsError,
+    selectList,
+    findListBySlug,
+    updateList,
+    deleteList,
+    canDeleteList,
+    createItem,
+    updateItem,
+    deleteItem,
+    shareList,
+    removeShare,
+    clearListsError,
+  } = useLists();
+  const {
+    catalogItems,
+    categories,
+    isInCatalog,
+    saveToCatalog,
+    updateCatalogItem: updateCatalogItemInContext,
+    deleteCatalogItem: deleteCatalogItemInContext,
+    createCategory,
+    renameCategory,
+    deleteCategory,
+    canDeleteCategory,
+    moveCatalogItemToCategory,
+    addItemToCategory,
+    canManageCatalogItem,
+    canManageCategory,
+    catalogError,
+    clearCatalogError,
+  } = useCatalog();
+
+  const list = useMemo(
+    () => findListBySlug(userId, listSlug),
+    [findListBySlug, userId, listSlug],
+  );
+
+  useEffect(() => {
+    if (!list) return undefined;
+    selectList(list.id, list.listName);
+    return () => selectList(null, null);
+    // list.id/list.listName fully capture what this effect reacts to;
+    // selectList is stable (useCallback in ListsContext).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list?.id, list?.listName]);
+
+  useEffect(() => {
+    if (loadingLists || list) return undefined;
+    const timer = setTimeout(
+      () => navigate("/list-editor", { replace: true }),
+      3000,
+    );
+    return () => clearTimeout(timer);
+  }, [loadingLists, list, navigate]);
+
+  const [listItemText, setListItemText] = useState("");
+  const [isCreatingListItem, setIsCreatingListItem] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
+  const [deletingItemId, setDeletingItemId] = useState(null);
+  const [newListName, setNewListName] = useState("");
+  const [isListModalVisible, setIsListModalVisible] = useState(false);
+  const [isDeletingList, setIsDeletingList] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
+  const [localError, setLocalError] = useState(null);
+  const [savingCatalogItemText, setSavingCatalogItemText] = useState(null);
+  const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
+  const [isCatalogManageVisible, setIsCatalogManageVisible] = useState(false);
+
+  if (loadingLists) return <Spinner />;
+
+  if (!list) {
+    return <NotFoundMessage>{t("list.notFound")}</NotFoundMessage>;
+  }
+
+  const isCurrentListOwner = list.ownerId === user.uid;
+
+  // ---- Item handlers ----
+
+  const listItemFormSubmitHandler = async (event) => {
+    event.preventDefault();
+    setLocalError(null);
+
+    if (editingItem) {
+      if (!editingItem.listItemText.trim()) {
+        setLocalError(t("item.textRequired"));
+        return;
+      }
+      if (isNameTooShort(editingItem.listItemText)) {
+        setLocalError(t("item.textTooShort"));
+        return;
+      }
+      await updateItem(editingItem.id, {
+        listItemText: editingItem.listItemText,
+      });
+      setEditingItem(null);
+      setIsCreatingListItem(false);
+    } else {
+      if (!listItemText.trim()) {
+        setLocalError(t("item.textRequired"));
+        return;
+      }
+      if (isNameTooShort(listItemText)) {
+        setLocalError(t("item.textTooShort"));
+        return;
+      }
+      if (isDuplicateListItem(items, listItemText)) {
+        setLocalError(t("item.duplicate"));
+        return;
+      }
+      await createItem(listItemText);
+      if (canEditCatalog !== false && !isInCatalog(listItemText)) {
+        setSavingCatalogItemText(listItemText);
+      }
+      setListItemText("");
+      setIsCreatingListItem(false);
+    }
+  };
+
+  const cancelListItemEditingHandler = (event) => {
+    event.preventDefault();
+    setIsCreatingListItem(false);
+    setListItemText("");
+    setEditingItem(null);
+    setLocalError(null);
+  };
+
+  const listItemClickHandler = (id) => {
+    setEditingItem({ ...items[id], id });
+    setIsCreatingListItem(true);
+    setDeletingItemId(null);
+    setLocalError(null);
+  };
+
+  const listItemMarkDoneClickHandler = async (id) => {
+    const item = items[id];
+    const markingDone = !item.listItemDone;
+    await updateItem(id, { listItemDone: markingDone });
+    setDeletingItemId(null);
+    setIsCreatingListItem(false);
+    setLocalError(null);
+  };
+
+  const listItemDeleteClickHandler = (id) => {
+    setDeletingItemId(id);
+    setIsCreatingListItem(false);
+    clearListsError();
+  };
+
+  const listItemDeleteConfirmedHandler = async () => {
+    await deleteItem(deletingItemId);
+    setDeletingItemId(null);
+  };
+
+  const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
+
+  const handleSaveToCatalog = async (text, category) => {
+    const success = await saveToCatalog(text, category);
+    if (success) {
+      setSavingCatalogItemText(null);
+    }
+    return success;
+  };
+
+  const handleSkipCatalogSave = async () => {
+    await saveToCatalog(savingCatalogItemText, t("catalog.uncategorized"));
+    setSavingCatalogItemText(null);
+    clearCatalogError();
+  };
+
+  const handleOpenCatalogPicker = () => {
+    setLocalError(null);
+    setIsCatalogPickerVisible(true);
+  };
+
+  const handleCloseCatalogPicker = () => {
+    setIsCatalogPickerVisible(false);
+    setLocalError(null);
+  };
+
+  const handleOpenCatalogManage = () => {
+    setIsCatalogPickerVisible(false);
+    setIsCatalogManageVisible(true);
+    clearCatalogError();
+  };
+
+  const handleCloseCatalogManage = () => {
+    setIsCatalogManageVisible(false);
+    clearCatalogError();
+  };
+
+  const handlePickCatalogItemFromPicker = async (text) => {
+    if (isDuplicateListItem(items, text)) {
+      setLocalError(t("item.duplicate"));
+      return;
+    }
+    await createItem(text);
+    setIsCatalogPickerVisible(false);
+  };
+
+  const handlePickCatalogItemFromAutocomplete = async (text) => {
+    if (isDuplicateListItem(items, text)) {
+      setLocalError(t("item.duplicate"));
+      return;
+    }
+    await createItem(text);
+    setListItemText("");
+  };
+
+  // ---- List-level handlers (rename / share / delete) ----
+
+  const listUpdateClickHandler = () => {
+    setNewListName(list.listName);
+    setIsListModalVisible(true);
+    setLocalError(null);
+  };
+
+  const listUpdateSubmitHandler = async () => {
+    if (!newListName.trim()) {
+      setLocalError(t("list.nameRequired"));
+      return;
+    }
+    if (isNameTooShort(newListName)) {
+      setLocalError(t("list.nameTooShort"));
+      return;
+    }
+    if (Object.values(lists).some((l) => l.listName === newListName)) {
+      setLocalError(t("list.duplicateName", { name: newListName }));
+      return;
+    }
+    const slug = slugify(newListName);
+    if (hasSlugCollision(lists, list.ownerId, slug, list.id)) {
+      setLocalError(t("list.slugDuplicate"));
+      return;
+    }
+    await updateList(list.id, newListName, slug);
+    setIsListModalVisible(false);
+    setLocalError(null);
+    // the URL's slug segment is now stale; move to the new one so the page
+    // doesn't 404 against its own rename.
+    navigate(`/list-editor/${list.ownerId}/${slug}`, { replace: true });
+  };
+
+  const listModalCancelHandler = () => {
+    setNewListName("");
+    setIsListModalVisible(false);
+    setLocalError(null);
+    clearListsError();
+  };
+
+  const listDeleteClickHandler = () => {
+    setLocalError(null);
+    clearListsError();
+    if (canDeleteList(list.id)) {
+      setIsDeletingList(true);
+    }
+  };
+
+  const listDeleteConfirmedHandler = async () => {
+    try {
+      await deleteList(list.id);
+      navigate("/list-editor");
+    } catch (err) {
+      setLocalError(err.message);
+    }
+    setIsDeletingList(false);
+  };
+
+  const listDeleteCanceledHandler = () => setIsDeletingList(false);
+
+  const handleShare = async (listId, email) => {
+    try {
+      await shareList(listId, email);
+    } catch (err) {
+      setLocalError(err.message);
+    }
+  };
+
+  const handleRemoveShare = async (listId, uid) => {
+    try {
+      await removeShare(listId, uid);
+    } catch (err) {
+      setLocalError(err.message);
+    }
+  };
+
+  // ---- Render ----
+
+  const error = listsError || localError;
+  const isUpdating = !!editingItem;
+  const isItemFormVisible = isCreatingListItem || isUpdating;
+  const submitButtonCaption = isUpdating
+    ? t("item.editSubmit")
+    : t("item.addSubmit");
+  const manageableCategoryNames = categories
+    .filter((category) => canManageCategory(category))
+    .map((category) => category.name);
+
+  return (
+    <div>
+      <HeaderRow>
+        <IconButton
+          icon={BackIcon}
+          altName={t("list.backToAll")}
+          clicked={() => navigate("/list-editor")}
+        />
+        <ListNameHeading>{list.listName}</ListNameHeading>
+        <IconButton
+          icon={EditIcon}
+          altName={t("list.renameTitle")}
+          clicked={listUpdateClickHandler}
+        />
+        {isCurrentListOwner && (
+          <IconButton
+            icon={ShareIcon}
+            altName={t("list.share")}
+            clicked={() => setIsSharing(true)}
+          />
+        )}
+        {isCurrentListOwner && (
+          <IconButton
+            icon={DeleteIcon}
+            altName={t("list.delete")}
+            clicked={listDeleteClickHandler}
+          />
+        )}
+      </HeaderRow>
+
+      {error && !isCatalogPickerVisible && !isItemFormVisible && (
+        <ErrorText>{t("common.errorPrefix", { message: error })}</ErrorText>
+      )}
+
+      <DeleteModal
+        visible={isDeletingList}
+        confirm={listDeleteConfirmedHandler}
+        cancel={listDeleteCanceledHandler}
+        listDeleting={list.listName}
+      />
+
+      <ListModal
+        isListModalVisible={isListModalVisible}
+        listModalAction="updateList"
+        onListModalCancel={listModalCancelHandler}
+        listModalInputChangeHandler={(e) => setNewListName(e.target.value)}
+        listNameModalInputValue={newListName}
+        onListSubmit={listUpdateSubmitHandler}
+      />
+
+      <SaveToCatalogModal
+        visible={!!savingCatalogItemText}
+        itemText={savingCatalogItemText}
+        categories={manageableCategoryNames}
+        catalogError={catalogError}
+        onSave={handleSaveToCatalog}
+        onSkip={handleSkipCatalogSave}
+      />
+
+      {(isCreatingListItem || isUpdating) && (
+        <ListEditorForm
+          onSubmit={listItemFormSubmitHandler}
+          updating={isUpdating}
+          listItemUpdating={editingItem}
+          listItemText={listItemText}
+          onChange={(e) => {
+            if (isUpdating) {
+              setEditingItem((prev) => ({
+                ...prev,
+                listItemText: e.target.value,
+              }));
+            } else {
+              setListItemText(e.target.value);
+            }
+          }}
+          submitButtonCaption={submitButtonCaption}
+          onCancel={cancelListItemEditingHandler}
+          catalogItems={catalogItems}
+          onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
+          onOpenCatalogPicker={isUpdating ? undefined : handleOpenCatalogPicker}
+          errorMessage={isCatalogPickerVisible ? null : error}
+        />
+      )}
+
+      <ListOfItems
+        currentListName={list.listName}
+        listItems={items}
+        catalogItems={catalogItems}
+        categories={categories}
+        currentUserId={user.uid}
+        canManageCatalogItem={canManageCatalogItem}
+        isListOwner={isCurrentListOwner}
+        manageableCategoryNames={manageableCategoryNames}
+        onReassignCategory={moveCatalogItemToCategory}
+        loadingListItems={loadingItems}
+        clicked={listItemClickHandler}
+        markdone={listItemMarkDoneClickHandler}
+        onDelete={listItemDeleteClickHandler}
+        isDeleteModalVisible={!!deletingItemId}
+        listItemDeletingKey={deletingItemId}
+        confirmDelete={listItemDeleteConfirmedHandler}
+        cancelDelete={listItemDeleteCanceledHandler}
+        onCreateButtonClick={() => {
+          setIsCreatingListItem(true);
+          setDeletingItemId(null);
+          setLocalError(null);
+        }}
+        isCreateListItemButtonHidden={
+          isCreatingListItem || isUpdating || !!deletingItemId
+        }
+        isListModalVisible={isListModalVisible}
+        onOpenCatalogPicker={handleOpenCatalogPicker}
+      />
+
+      {isSharing && (
+        <ShareListModal
+          listId={list.id}
+          listData={list}
+          ownerId={list.ownerId}
+          onShare={handleShare}
+          onRemoveShare={handleRemoveShare}
+          onClose={() => setIsSharing(false)}
+        />
+      )}
+
+      {isCatalogPickerVisible && (
+        <CatalogPickerModal
+          visible
+          catalogItems={catalogItems}
+          categories={categories}
+          currentUserId={user.uid}
+          onPick={handlePickCatalogItemFromPicker}
+          onClose={handleCloseCatalogPicker}
+          onManage={handleOpenCatalogManage}
+          errorMessage={error}
+        />
+      )}
+
+      {isCatalogManageVisible && (
+        <CatalogManageModal
+          visible
+          catalogItems={catalogItems}
+          categories={categories}
+          currentUserId={user.uid}
+          canManageCatalogItem={canManageCatalogItem}
+          canManageCategory={canManageCategory}
+          canDeleteCategory={canDeleteCategory}
+          canEditCatalog={canEditCatalog}
+          isAdmin={isAdmin}
+          catalogError={catalogError}
+          onUpdate={updateCatalogItemInContext}
+          onDelete={deleteCatalogItemInContext}
+          onCreateCategory={createCategory}
+          onRenameCategory={renameCategory}
+          onDeleteCategory={deleteCategory}
+          onAddItemToCategory={addItemToCategory}
+          onMoveItemToCategory={moveCatalogItemToCategory}
+          onClose={handleCloseCatalogManage}
+        />
+      )}
+    </div>
+  );
+}
+
+export default ListDetailsPage;

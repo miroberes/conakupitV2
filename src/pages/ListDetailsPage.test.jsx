@@ -1,0 +1,212 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
+import { ThemeProvider } from "styled-components";
+import { describe, expect, it, vi } from "vitest";
+import "../i18n";
+import { useAuth } from "../contexts/AuthContext";
+import { useLists } from "../contexts/ListsContext";
+import { useCatalog } from "../contexts/CatalogContext";
+import theme from "../theme";
+import ListDetailsPage from "./ListDetailsPage";
+
+vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
+vi.mock("../contexts/ListsContext", () => ({ useLists: vi.fn() }));
+vi.mock("../contexts/CatalogContext", () => ({ useCatalog: vi.fn() }));
+vi.mock("react-router-dom", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, useNavigate: vi.fn() };
+});
+
+// Mirrors the real ListsContext.findListBySlug (Task 4) against whichever
+// `lists` object a given test passes in, so the component's own lookup
+// resolves the same way it would against the real context.
+function findListBySlugFor(lists) {
+  return (userId, listSlug) => {
+    const entry = Object.entries(lists || {}).find(
+      ([, l]) => l.ownerId === userId && l.listSlug === listSlug,
+    );
+    return entry ? { id: entry[0], ...entry[1] } : null;
+  };
+}
+
+const baseLists = {
+  lists: {},
+  loadingLists: false,
+  items: null,
+  loadingItems: false,
+  listsError: null,
+  selectList: vi.fn(),
+  findListBySlug: findListBySlugFor({}),
+  updateList: vi.fn(),
+  deleteList: vi.fn(),
+  canDeleteList: vi.fn(() => true),
+  createItem: vi.fn(),
+  updateItem: vi.fn(),
+  deleteItem: vi.fn(),
+  shareList: vi.fn(),
+  removeShare: vi.fn(),
+  clearListsError: vi.fn(),
+};
+
+const baseCatalog = {
+  catalogItems: [],
+  categories: [],
+  isInCatalog: () => false,
+  saveToCatalog: vi.fn(),
+  updateCatalogItem: vi.fn(),
+  deleteCatalogItem: vi.fn(),
+  createCategory: vi.fn(),
+  renameCategory: vi.fn(),
+  deleteCategory: vi.fn(),
+  canDeleteCategory: () => true,
+  moveCatalogItemToCategory: vi.fn(),
+  addItemToCategory: vi.fn(),
+  canManageCatalogItem: () => false,
+  canManageCategory: () => false,
+  catalogError: null,
+  clearCatalogError: vi.fn(),
+};
+
+function renderAt(path) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <ThemeProvider theme={theme}>
+        <Routes>
+          <Route
+            path="/list-editor/:userId/:listSlug"
+            element={<ListDetailsPage />}
+          />
+        </Routes>
+      </ThemeProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe("ListDetailsPage not-found handling", () => {
+  it("shows the not-found message and redirects to /list-editor after a delay", () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const navigate = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue(baseLists);
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(navigate);
+
+    renderAt("/list-editor/user-1/nonexistent");
+
+    expect(screen.getByText("Zoznam nebol nájdený")).toBeInTheDocument();
+
+    vi.advanceTimersByTime(3000);
+    expect(navigate).toHaveBeenCalledWith("/list-editor", { replace: true });
+
+    vi.useRealTimers();
+  });
+});
+
+describe("ListDetailsPage valid list", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  it("renders the list name, items, and selects the list on mount", () => {
+    const selectList = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      selectList,
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    expect(screen.getByText("Nákup", { selector: "h1" })).toBeInTheDocument();
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(selectList).toHaveBeenCalledWith("list1", "Nákup");
+  });
+
+  it("clears the current list and navigates back when the back button is clicked", async () => {
+    const navigate = vi.fn();
+    const selectList = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {},
+      selectList,
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(navigate);
+
+    const { unmount } = renderAt("/list-editor/user-1/nakup");
+    await userEvent.click(screen.getByLabelText("Späť na všetky zoznamy"));
+
+    expect(navigate).toHaveBeenCalledWith("/list-editor");
+
+    unmount();
+    expect(selectList).toHaveBeenLastCalledWith(null, null);
+  });
+
+  it("shows share and delete icons for the owner, hides them for a non-owner member", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-2", email: "bob@example.com" },
+      canEditCatalog: true,
+    });
+    const lists = { list1: { ...LIST, members: ["user-1", "user-2"] } };
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists,
+      items: {},
+      findListBySlug: findListBySlugFor(lists),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    expect(screen.queryByLabelText("Zdieľať zoznam")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Zmazať zoznam")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Upraviť názov zoznamu")).toBeInTheDocument();
+  });
+
+  it("creates a new item through the add-item form", async () => {
+    const createItem = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {},
+      createItem,
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.type(screen.getByRole("textbox"), "Maslo");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).toHaveBeenCalledWith("Maslo");
+  });
+});
