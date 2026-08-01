@@ -7,6 +7,7 @@ import {
   createCategory,
   deleteCatalogItem,
   deleteCategory,
+  moveCatalogItemToCategory,
   renameCategory,
   saveToCatalog,
   subscribeToCatalog,
@@ -26,6 +27,7 @@ vi.mock("../services/catalog", () => ({
   renameCategory: vi.fn(),
   deleteCategory: vi.fn(),
   deleteCatalogItem: vi.fn(),
+  moveCatalogItemToCategory: vi.fn(),
 }));
 
 let latestItemsOnNext;
@@ -56,6 +58,7 @@ beforeEach(() => {
   renameCategory.mockReset();
   deleteCategory.mockReset();
   deleteCatalogItem.mockReset();
+  moveCatalogItemToCategory.mockReset();
 });
 
 function emitCatalog(items) {
@@ -197,6 +200,75 @@ describe("CatalogContext saveToCatalog", () => {
 
     expect(screen.getByTestId("result")).toHaveTextContent("false");
     expect(screen.getByTestId("error")).toHaveTextContent("network down");
+  });
+});
+
+function MoveCatalogItemProbe() {
+  const { moveCatalogItemToCategory: contextMove, catalogError } = useCatalog();
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={async () => {
+          const success = await contextMove("item-1", "Mliečne");
+          setResult(success);
+        }}
+      >
+        move
+      </button>
+      <span data-testid="result">{String(result)}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
+    </div>
+  );
+}
+
+function renderMoveProbe(categories) {
+  render(
+    <CatalogProvider>
+      <MoveCatalogItemProbe />
+    </CatalogProvider>,
+  );
+  emitCatalog([]);
+  emitCategories(categories);
+}
+
+describe("CatalogContext moveCatalogItemToCategory", () => {
+  it("reuses an existing manageable category matched by name and returns true", async () => {
+    moveCatalogItemToCategory.mockResolvedValueOnce();
+    renderMoveProbe([
+      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    ]);
+
+    await userEvent.click(screen.getByText("move"));
+
+    expect(createCategory).not.toHaveBeenCalled();
+    expect(moveCatalogItemToCategory).toHaveBeenCalledWith("item-1", "cat-1");
+    expect(screen.getByTestId("result")).toHaveTextContent("true");
+    expect(screen.getByTestId("error")).toHaveTextContent("");
+  });
+
+  it("creates a new category when no name match exists, then moves the item into it", async () => {
+    createCategory.mockResolvedValueOnce("cat-new");
+    moveCatalogItemToCategory.mockResolvedValueOnce();
+    renderMoveProbe([]);
+
+    await userEvent.click(screen.getByText("move"));
+
+    expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
+    expect(moveCatalogItemToCategory).toHaveBeenCalledWith("item-1", "cat-new");
+  });
+
+  it("returns false and surfaces the error message on failure", async () => {
+    moveCatalogItemToCategory.mockRejectedValueOnce(new Error("permission denied"));
+    renderMoveProbe([
+      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    ]);
+
+    await userEvent.click(screen.getByText("move"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("false");
+    expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
   });
 });
 
