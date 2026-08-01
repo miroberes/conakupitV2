@@ -110,10 +110,18 @@ function ListDetailsPage() {
     if (!list) return undefined;
     selectList(list.id, list.listName);
     return () => selectList(null, null);
-    // list.id/list.listName fully capture what this effect reacts to;
-    // selectList is stable (useCallback in ListsContext).
+    // Deliberately depends on list.id only, not list.listName: this effect's
+    // job is the items-subscription lifecycle (select/deselect the current
+    // list), which only cares about identity, not display name. Including
+    // listName here caused a spurious deselect/reselect cycle on every
+    // rename, which transiently unsubscribed the items listener in
+    // ListsContext (see its effect at ListsContext.jsx, deps
+    // [currentListId, user]) and produced a flash of the empty-list state.
+    // currentListName in ListsContext is not read anywhere outside that
+    // file itself, so a stale copy there after a rename is harmless — this
+    // page always renders list.listName directly, not the context copy.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list?.id, list?.listName]);
+  }, [list?.id]);
 
   useEffect(() => {
     if (loadingLists || list) return undefined;

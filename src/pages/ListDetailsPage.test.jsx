@@ -242,6 +242,63 @@ describe("ListDetailsPage valid list", () => {
     });
   });
 
+  it("does not deselect/reselect the list (and so does not flash the empty-list state) when only the list name changes", () => {
+    const selectList = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    const lists = { list1: LIST };
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists,
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      selectList,
+      findListBySlug: findListBySlugFor(lists),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    const { rerender } = renderAt("/list-editor/user-1/nakup");
+
+    expect(selectList).toHaveBeenCalledTimes(1);
+    expect(selectList).toHaveBeenCalledWith("list1", "Nákup");
+
+    // Simulate the moment right after a rename succeeds: the list's id and
+    // listSlug are unchanged (still resolves at the same URL), only its
+    // listName changed. This used to retrigger the selectList effect
+    // (dep on list.listName), causing a spurious selectList(null, null)
+    // deselect that, in the real ListsContext, unsubscribes/resubscribes
+    // items and flashes the empty-list state.
+    const renamedLists = { list1: { ...LIST, listName: "Nákup 2" } };
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: renamedLists,
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      selectList,
+      findListBySlug: findListBySlugFor(renamedLists),
+    });
+
+    rerender(
+      <MemoryRouter initialEntries={["/list-editor/user-1/nakup"]}>
+        <ThemeProvider theme={theme}>
+          <Routes>
+            <Route
+              path="/list-editor/:userId/:listSlug"
+              element={<ListDetailsPage />}
+            />
+          </Routes>
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(selectList).not.toHaveBeenCalledWith(null, null);
+    // Still just the one call from mount: an id-stable listName change
+    // must not re-run the select/deselect effect at all.
+    expect(selectList).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the duplicate-name error when renaming to a name used by a different list", async () => {
     const updateList = vi.fn();
     const lists = {
