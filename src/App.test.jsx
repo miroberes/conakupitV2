@@ -84,3 +84,33 @@ describe("App routing for the list details route", () => {
     expect(screen.queryByText("Zoznam nebol nájdený")).not.toBeInTheDocument();
   });
 });
+
+describe("App auth-loading gate", () => {
+  it("renders a loading state instead of resolving routes while auth is still loading", () => {
+    useAuth.mockReturnValue({ user: null, loading: true });
+
+    renderAt("/list-editor/user-1/nakup");
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    // Neither the protected route's content nor the logged-out catch-all
+    // redirect target (HomePage) should render while auth is unresolved.
+    expect(
+      screen.queryByText("Zoznam nebol nájdený"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("resumes normal routing once loading resolves, without losing a deep link to a protected route", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      loading: false,
+    });
+
+    renderAt("/list-editor/user-1/nonexistent");
+
+    // Reaching ListDetailsPage's own not-found state (rather than being
+    // bounced to HomePage by the catch-all route) confirms the protected
+    // route matched, i.e. the loading gate didn't block it once resolved.
+    expect(screen.getByText("Zoznam nebol nájdený")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+});
