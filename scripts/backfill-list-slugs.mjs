@@ -56,13 +56,21 @@ async function main() {
         suffix += 1;
       }
       usedSlugs.add(candidate);
-      writes.push({ id: list.id, ownerId, name: list.listName, listSlug: candidate });
+      writes.push({
+        id: list.id,
+        ownerId,
+        name: list.listName,
+        listSlug: candidate,
+      });
     });
   });
 
   for (const write of writes) {
     // eslint-disable-next-line no-await-in-loop
-    await db.collection("lists").doc(write.id).update({ listSlug: write.listSlug });
+    await db
+      .collection("lists")
+      .doc(write.id)
+      .update({ listSlug: write.listSlug });
     console.log(
       `updated ${write.id} (owner ${write.ownerId}): "${write.name}" -> ${write.listSlug}`,
     );

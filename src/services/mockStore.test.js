@@ -349,7 +349,9 @@ describe("mockStore seeded list slugs", () => {
     store.subscribeToLists(bob.uid, (data) => {
       bobLists = data;
     });
-    const drogeria = Object.values(bobLists).find((l) => l.listName === "Drogéria");
+    const drogeria = Object.values(bobLists).find(
+      (l) => l.listName === "Drogéria",
+    );
     expect(drogeria.listSlug).toBe("drogeria");
   });
 });

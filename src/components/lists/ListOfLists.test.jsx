@@ -55,7 +55,11 @@ describe("ListOfLists navigation", () => {
 
   it("does not show an owner tag for a list you own", () => {
     renderLists({
-      list1: { listName: "Zoznam", ownerId: CURRENT_USER.uid, listSlug: "zoznam" },
+      list1: {
+        listName: "Zoznam",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "zoznam",
+      },
     });
 
     expect(screen.queryByText(/^\(/)).not.toBeInTheDocument();
@@ -65,11 +69,27 @@ describe("ListOfLists navigation", () => {
 describe("ListOfLists ordering", () => {
   it("sorts lists alphanumerically, case-insensitively, respecting Slovak accents", () => {
     const lists = {
-      list1: { listName: "Nákup 10", ownerId: CURRENT_USER.uid, listSlug: "nakup-10" },
-      list2: { listName: "nákup 2", ownerId: CURRENT_USER.uid, listSlug: "nakup-2" },
-      list3: { listName: "Ulica", ownerId: CURRENT_USER.uid, listSlug: "ulica" },
+      list1: {
+        listName: "Nákup 10",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "nakup-10",
+      },
+      list2: {
+        listName: "nákup 2",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "nakup-2",
+      },
+      list3: {
+        listName: "Ulica",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "ulica",
+      },
       list4: { listName: "Auto", ownerId: CURRENT_USER.uid, listSlug: "auto" },
-      list5: { listName: "banán", ownerId: CURRENT_USER.uid, listSlug: "banan" },
+      list5: {
+        listName: "banán",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "banan",
+      },
     };
 
     const { container } = renderLists(lists);
@@ -89,7 +109,11 @@ describe("ListOfLists ordering", () => {
 describe("ListOfLists translated labels", () => {
   it("shows the translated heading and create-list button", () => {
     renderLists({
-      list1: { listName: "Zoznam", ownerId: CURRENT_USER.uid, listSlug: "zoznam" },
+      list1: {
+        listName: "Zoznam",
+        ownerId: CURRENT_USER.uid,
+        listSlug: "zoznam",
+      },
     });
 
     expect(screen.getByText("Moje zoznamy")).toBeInTheDocument();

@@ -94,9 +94,7 @@ describe("App auth-loading gate", () => {
     expect(screen.getByRole("status")).toBeInTheDocument();
     // Neither the protected route's content nor the logged-out catch-all
     // redirect target (HomePage) should render while auth is unresolved.
-    expect(
-      screen.queryByText("Zoznam nebol nájdený"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Zoznam nebol nájdený")).not.toBeInTheDocument();
   });
 
   it("resumes normal routing once loading resolves, without losing a deep link to a protected route", () => {

@@ -91,7 +91,10 @@ function ListOfLists({ lists, clicked, loadingLists, onCreateList }) {
         {sortedEntries.map(([listId, listData]) => {
           const isOwner = listData.ownerId === user?.uid;
           return (
-            <ListRowStyled key={listId} onClick={() => clicked(listId, listData)}>
+            <ListRowStyled
+              key={listId}
+              onClick={() => clicked(listId, listData)}
+            >
               <ListName>
                 {listData.listName}
                 {!isOwner && listData.ownerEmail && (

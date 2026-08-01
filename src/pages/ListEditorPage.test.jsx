@@ -49,7 +49,9 @@ describe("ListEditorPage logged-out view", () => {
 
 describe("ListEditorPage logged-in empty state", () => {
   it("shows the translated 'no lists' message", () => {
-    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
     useLists.mockReturnValue({ ...baseLists, lists: {} });
     useNavigate.mockReturnValue(vi.fn());
 
@@ -62,10 +64,14 @@ describe("ListEditorPage logged-in empty state", () => {
 describe("ListEditorPage list navigation", () => {
   it("navigates to the detail route for the clicked list", async () => {
     const navigate = vi.fn();
-    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
     useLists.mockReturnValue({
       ...baseLists,
-      lists: { list1: { listName: "Nákup", ownerId: "user-1", listSlug: "nakup" } },
+      lists: {
+        list1: { listName: "Nákup", ownerId: "user-1", listSlug: "nakup" },
+      },
     });
     useNavigate.mockReturnValue(navigate);
 
@@ -77,7 +83,9 @@ describe("ListEditorPage list navigation", () => {
 
   it("navigates using a slugified list name when the list has no listSlug", async () => {
     const navigate = vi.fn();
-    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
     useLists.mockReturnValue({
       ...baseLists,
       lists: { list1: { listName: "Nákup", ownerId: "user-1" } },
@@ -94,7 +102,9 @@ describe("ListEditorPage list navigation", () => {
 describe("ListEditorPage list creation", () => {
   function setup(overrides = {}) {
     const navigate = vi.fn();
-    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
     useLists.mockReturnValue({ ...baseLists, ...overrides });
     useNavigate.mockReturnValue(navigate);
     return { navigate };
@@ -104,19 +114,29 @@ describe("ListEditorPage list creation", () => {
     setup();
     renderPage();
 
-    await userEvent.click(screen.getByRole("button", { name: "Vytvoriť nový zoznam" }));
-    await userEvent.click(screen.getByRole("button", { name: "Pridať zoznam" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vytvoriť nový zoznam" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať zoznam" }),
+    );
 
-    expect(screen.getByText("Chyba: Zoznam musí mať názov")).toBeInTheDocument();
+    expect(
+      screen.getByText("Chyba: Zoznam musí mať názov"),
+    ).toBeInTheDocument();
   });
 
   it("shows an error for a name shorter than 3 characters", async () => {
     setup();
     renderPage();
 
-    await userEvent.click(screen.getByRole("button", { name: "Vytvoriť nový zoznam" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vytvoriť nový zoznam" }),
+    );
     await userEvent.type(screen.getByRole("textbox"), "ab");
-    await userEvent.click(screen.getByRole("button", { name: "Pridať zoznam" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať zoznam" }),
+    );
 
     expect(
       screen.getByText("Chyba: Názov zoznamu musí mať aspoň 3 znaky"),
@@ -124,12 +144,20 @@ describe("ListEditorPage list creation", () => {
   });
 
   it("shows an error when the exact name is already taken", async () => {
-    setup({ lists: { list1: { listName: "Nákup", ownerId: "user-1", listSlug: "nakup" } } });
+    setup({
+      lists: {
+        list1: { listName: "Nákup", ownerId: "user-1", listSlug: "nakup" },
+      },
+    });
     renderPage();
 
-    await userEvent.click(screen.getByRole("button", { name: "Vytvoriť nový zoznam" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vytvoriť nový zoznam" }),
+    );
     await userEvent.type(screen.getByRole("textbox"), "Nákup");
-    await userEvent.click(screen.getByRole("button", { name: "Pridať zoznam" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať zoznam" }),
+    );
 
     expect(
       screen.getByText("Chyba: Zoznam s názvom Nákup už existuje"),
@@ -137,12 +165,20 @@ describe("ListEditorPage list creation", () => {
   });
 
   it("shows an error when a different name would collide on slug", async () => {
-    setup({ lists: { list1: { listName: "Nákup!", ownerId: "user-1", listSlug: "nakup" } } });
+    setup({
+      lists: {
+        list1: { listName: "Nákup!", ownerId: "user-1", listSlug: "nakup" },
+      },
+    });
     renderPage();
 
-    await userEvent.click(screen.getByRole("button", { name: "Vytvoriť nový zoznam" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vytvoriť nový zoznam" }),
+    );
     await userEvent.type(screen.getByRole("textbox"), "Nákup?");
-    await userEvent.click(screen.getByRole("button", { name: "Pridať zoznam" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať zoznam" }),
+    );
 
     expect(
       screen.getByText(
@@ -156,9 +192,13 @@ describe("ListEditorPage list creation", () => {
     setup({ createList });
     renderPage();
 
-    await userEvent.click(screen.getByRole("button", { name: "Vytvoriť nový zoznam" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vytvoriť nový zoznam" }),
+    );
     await userEvent.type(screen.getByRole("textbox"), "Chalupa");
-    await userEvent.click(screen.getByRole("button", { name: "Pridať zoznam" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať zoznam" }),
+    );
 
     expect(createList).toHaveBeenCalledWith("Chalupa", "chalupa");
   });

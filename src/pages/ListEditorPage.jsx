@@ -103,7 +103,9 @@ function ListEditorPage() {
 
   return (
     <div>
-      {error && <ErrorText>{t("common.errorPrefix", { message: error })}</ErrorText>}
+      {error && (
+        <ErrorText>{t("common.errorPrefix", { message: error })}</ErrorText>
+      )}
 
       <ListModal
         isListModalVisible={isListModalVisible}
