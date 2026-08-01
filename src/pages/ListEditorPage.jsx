@@ -153,6 +153,9 @@ function ListEditorPage() {
         return;
       }
       await createItem(listItemText);
+      if (canEditCatalog !== false && !isInCatalog(listItemText)) {
+        setSavingCatalogItemText(listItemText);
+      }
       setListItemText("");
       setIsCreatingListItem(false);
     }
@@ -183,9 +186,6 @@ function ListEditorPage() {
     setDeletingItemId(null);
     setIsCreatingListItem(false);
     setLocalError(null);
-    if (markingDone && canEditCatalog !== false && !isInCatalog(item.listItemText)) {
-      setSavingCatalogItemText(item.listItemText);
-    }
   };
 
   const listItemDeleteClickHandler = (id) => {
@@ -197,12 +197,8 @@ function ListEditorPage() {
   };
 
   const listItemDeleteConfirmedHandler = async () => {
-    const deletedText = items[deletingItemId]?.listItemText;
     await deleteItem(deletingItemId);
     setDeletingItemId(null);
-    if (deletedText && canEditCatalog !== false && !isInCatalog(deletedText)) {
-      setSavingCatalogItemText(deletedText);
-    }
   };
 
   const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
@@ -215,7 +211,8 @@ function ListEditorPage() {
     return success;
   };
 
-  const handleSkipCatalogSave = () => {
+  const handleSkipCatalogSave = async () => {
+    await saveToCatalog(savingCatalogItemText, t("catalog.uncategorized"));
     setSavingCatalogItemText(null);
     clearCatalogError();
   };

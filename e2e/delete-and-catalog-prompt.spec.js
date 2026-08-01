@@ -9,13 +9,16 @@ test.describe("delete confirmation and catalog prompt", () => {
     await page.click("text=Nákup");
     await page.waitForSelector("text=Chlieb");
 
-    // pad the list out so there's real scroll distance to test against
+    // pad the list out so there's real scroll distance to test against;
+    // each fresh item triggers (and immediately dismisses) a save-to-catalog
+    // prompt, since none of them match anything in alice's catalog.
     for (let i = 0; i < 10; i += 1) {
       await page
         .getByRole("button", { name: "Pridať novú položku do zoznamu" })
         .click();
       await page.fill("textarea", `Padding item ${i}`);
       await page.click('button:has-text("Pridať")');
+      await page.getByRole("button", { name: "Preskočiť" }).click();
     }
 
     // scroll to the bottom before triggering the delete confirmation
@@ -34,8 +37,15 @@ test.describe("delete confirmation and catalog prompt", () => {
 
     await page.getByRole("button", { name: "Zmazať", exact: true }).click();
 
-    // the confirmation must be gone the instant the catalog prompt appears
+    // deleting an already-catalogued item no longer triggers a save prompt.
     await expect(confirmDialog).toHaveCount(0);
+
+    // trigger the catalog prompt by adding one more fresh item instead.
+    await page
+      .getByRole("button", { name: "Pridať novú položku do zoznamu" })
+      .click();
+    await page.fill("textarea", "Nová položka");
+    await page.click('button:has-text("Pridať")');
 
     const catalogPrompt = page.getByText(/do katalógu\?/);
     await expect(catalogPrompt).toBeVisible();
