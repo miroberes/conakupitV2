@@ -1,18 +1,20 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import theme from "../../theme";
 import CatalogSection from "./CatalogSection";
 
 function renderSection(props = {}) {
+  const onToggle = vi.fn();
   render(
     <ThemeProvider theme={theme}>
-      <CatalogSection title="Môj katalóg" {...props}>
+      <CatalogSection title="Môj katalóg" open={false} onToggle={onToggle} {...props}>
         <div>Mlieko</div>
       </CatalogSection>
     </ThemeProvider>,
   );
+  return { onToggle };
 }
 
 describe("CatalogSection", () => {
@@ -21,21 +23,20 @@ describe("CatalogSection", () => {
     expect(screen.getByText("Môj katalóg")).toBeInTheDocument();
   });
 
-  it("starts collapsed, hiding its children", () => {
-    renderSection();
+  it("hides its children when closed", () => {
+    renderSection({ open: false });
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
   });
 
-  it("expands to show children when the title is clicked", async () => {
-    renderSection();
-    await userEvent.click(screen.getByText("Môj katalóg"));
+  it("shows its children when open", () => {
+    renderSection({ open: true });
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
-  it("collapses again on a second click", async () => {
-    renderSection();
+  it("calls onToggle when the title is clicked, instead of managing its own open state", async () => {
+    const { onToggle } = renderSection({ open: false });
     await userEvent.click(screen.getByText("Môj katalóg"));
-    await userEvent.click(screen.getByText("Môj katalóg"));
+    expect(onToggle).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
   });
 
@@ -47,25 +48,5 @@ describe("CatalogSection", () => {
   it("does not show a count when it is not provided", () => {
     renderSection();
     expect(screen.getByText("Môj katalóg")).toBeInTheDocument();
-  });
-
-  it("expands automatically when forceOpenSignal changes", () => {
-    const { rerender } = render(
-      <ThemeProvider theme={theme}>
-        <CatalogSection title="Môj katalóg" forceOpenSignal={0}>
-          <div>Mlieko</div>
-        </CatalogSection>
-      </ThemeProvider>,
-    );
-    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
-
-    rerender(
-      <ThemeProvider theme={theme}>
-        <CatalogSection title="Môj katalóg" forceOpenSignal={1}>
-          <div>Mlieko</div>
-        </CatalogSection>
-      </ThemeProvider>,
-    );
-    expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 });

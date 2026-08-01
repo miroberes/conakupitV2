@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
@@ -72,8 +72,16 @@ function CatalogPickerModal({
   errorMessage,
 }) {
   const { t } = useTranslation();
+  const [openSection, setOpenSection] = useState(null); // null | "my" | "system"
+  const [openCategoryId, setOpenCategoryId] = useState(null);
 
   if (!visible) return null;
+
+  const toggleSection = (section) =>
+    setOpenSection((prev) => (prev === section ? null : section));
+
+  const toggleCategory = (categoryId) =>
+    setOpenCategoryId((prev) => (prev === categoryId ? null : categoryId));
 
   const relevantCategories = categories.filter(
     (category) => category.isSystem || category.createdBy === currentUserId,
@@ -86,7 +94,12 @@ function CatalogPickerModal({
   const systemGroups = groups.filter(({ category }) => category.isSystem);
 
   const renderGroup = ({ category, items }) => (
-    <CategoryGroup key={category.id} category={category}>
+    <CategoryGroup
+      key={category.id}
+      category={category}
+      open={openCategoryId === category.id}
+      onToggle={() => toggleCategory(category.id)}
+    >
       {items.map((item) => (
         <ItemButton
           key={item.id}
@@ -108,12 +121,20 @@ function CatalogPickerModal({
         </ErrorText>
       )}
       {myGroups.length > 0 && (
-        <CatalogSection title={t("catalog.myCatalog")}>
+        <CatalogSection
+          title={t("catalog.myCatalog")}
+          open={openSection === "my"}
+          onToggle={() => toggleSection("my")}
+        >
           {myGroups.map(renderGroup)}
         </CatalogSection>
       )}
       {systemGroups.length > 0 && (
-        <CatalogSection title={t("catalog.systemCatalog")}>
+        <CatalogSection
+          title={t("catalog.systemCatalog")}
+          open={openSection === "system"}
+          onToggle={() => toggleSection("system")}
+        >
           {systemGroups.map(renderGroup)}
         </CatalogSection>
       )}

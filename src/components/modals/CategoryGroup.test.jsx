@@ -17,11 +17,14 @@ function renderGroup(props = {}) {
   const onRename = vi.fn().mockResolvedValue(true);
   const onRequestDelete = vi.fn();
   const onAddItem = vi.fn().mockResolvedValue(true);
+  const onToggle = vi.fn();
   render(
     <ThemeProvider theme={theme}>
       <CategoryGroup
         category={CATEGORY}
         canManage={false}
+        open={false}
+        onToggle={onToggle}
         onRename={onRename}
         onRequestDelete={onRequestDelete}
         onAddItem={onAddItem}
@@ -31,7 +34,7 @@ function renderGroup(props = {}) {
       </CategoryGroup>
     </ThemeProvider>,
   );
-  return { onRename, onRequestDelete, onAddItem };
+  return { onRename, onRequestDelete, onAddItem, onToggle };
 }
 
 describe("CategoryGroup", () => {
@@ -40,21 +43,20 @@ describe("CategoryGroup", () => {
     expect(screen.getByText("Mliečne")).toBeInTheDocument();
   });
 
-  it("starts collapsed, hiding its children", () => {
-    renderGroup();
+  it("hides its children when closed", () => {
+    renderGroup({ open: false });
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
   });
 
-  it("expands to show children when the heading is clicked", async () => {
-    renderGroup();
-    await userEvent.click(screen.getByText("Mliečne"));
+  it("shows its children when open", () => {
+    renderGroup({ open: true });
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
-  it("collapses again on a second click", async () => {
-    renderGroup();
+  it("calls onToggle when the heading is clicked, instead of managing its own open state", async () => {
+    const { onToggle } = renderGroup({ open: false });
     await userEvent.click(screen.getByText("Mliečne"));
-    await userEvent.click(screen.getByText("Mliečne"));
+    expect(onToggle).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
   });
 

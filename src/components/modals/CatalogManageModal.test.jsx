@@ -100,17 +100,62 @@ describe("CatalogManageModal", () => {
     expect(screen.queryByText("Iné")).not.toBeInTheDocument();
   });
 
+  it("keeps only one catalog section open at a time", async () => {
+    renderModal({ isAdmin: true });
+
+    await userEvent.click(screen.getByText(/^Môj katalóg/));
+    expect(screen.getByText(/^Mliečne/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText(/^Systémový katalóg/));
+    expect(screen.queryByText(/^Mliečne/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Novinky/)).toBeInTheDocument();
+  });
+
+  it("keeps only one category open at a time within a section", async () => {
+    const PEKAREN = {
+      id: "cat-4",
+      name: "Pekáreň",
+      createdBy: "alice",
+      isSystem: false,
+    };
+    renderModal({
+      categories: [...CATEGORIES, PEKAREN],
+      catalogItems: [
+        ...CATALOG_ITEMS,
+        { id: "3", text: "Chlieb", categoryId: "cat-4", createdBy: "alice" },
+      ],
+    });
+    await expandMyCatalog();
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText(/^Pekáreň/));
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+  });
+
   it("shows edit/delete controls only for manageable items", async () => {
     renderModal({ isAdmin: true });
     await expandMyCatalog();
-    await expandSystemCatalog();
 
     expect(
       screen.getByRole("button", { name: "upraviť položku katalógu" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryAllByRole("button", { name: "zmazať položku katalógu" }),
+      screen.getAllByRole("button", { name: "zmazať položku katalógu" }),
     ).toHaveLength(1);
+
+    // Only one catalog section can be open at a time, so opening the
+    // system one closes "Môj katalóg" - its (non-manageable) item never
+    // gets edit/delete controls anyway.
+    await expandSystemCatalog();
+
+    expect(
+      screen.queryByRole("button", { name: "upraviť položku katalógu" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "zmazať položku katalógu" }),
+    ).not.toBeInTheDocument();
   });
 
   it("edits an item's text inline and calls onUpdate", async () => {

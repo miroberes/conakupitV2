@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import styled from "styled-components";
 import { ChevronIcon } from "../ui/icons";
 
@@ -40,19 +40,13 @@ const Body = styled.div`
   padding: 0 8px;
 `;
 
-function CatalogSection({ title, count, forceOpenSignal, children }) {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (forceOpenSignal) setOpen(true);
-  }, [forceOpenSignal]);
-
+function CatalogSection({ title, count, open, onToggle, children }) {
   return (
     <Wrapper>
       <ToggleButton
         type="button"
         $open={open}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={onToggle}
         aria-expanded={open}
       >
         <ChevronIcon />
