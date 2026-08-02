@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { AddIcon, ChevronIcon, DeleteIcon, EditIcon, LockIcon } from "../ui/icons";
@@ -106,22 +106,35 @@ function CategoryGroup({
   onRename,
   onRequestDelete,
   onAddItem,
+  itemEditingActive,
+  onStartEditing,
 }) {
   const { t } = useTranslation();
   const [mode, setMode] = useState(null); // null | "rename" | "add"
   const [fieldValue, setFieldValue] = useState("");
   const [error, setError] = useState(null);
 
+  // An item (in this category or another) started its own edit/move form -
+  // close ours so the two never show at once.
+  useEffect(() => {
+    if (itemEditingActive) {
+      setMode(null);
+      setError(null);
+    }
+  }, [itemEditingActive]);
+
   const startRename = () => {
     setFieldValue(category.name);
     setError(null);
     setMode("rename");
+    onStartEditing?.();
   };
 
   const startAdd = () => {
     setFieldValue("");
     setError(null);
     setMode("add");
+    onStartEditing?.();
   };
 
   const cancel = () => {

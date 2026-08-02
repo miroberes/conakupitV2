@@ -142,6 +142,7 @@ function CatalogManageModal({
     .filter((category) => canManageCategory(category))
     .map((category) => category.name);
   const showSystemSection = isAdmin;
+  const itemEditingActive = editingId !== null || movingId !== null;
   const deletingItem = catalogItems.find((item) => item.id === deletingId);
   const deletingCategory = categories.find(
     (category) => category.id === deletingCategoryId,
@@ -241,6 +242,11 @@ function CatalogManageModal({
         }
       }}
       onAddItem={(text) => onAddItemToCategory(category.id, text)}
+      itemEditingActive={itemEditingActive}
+      onStartEditing={() => {
+        setEditingId(null);
+        setMovingId(null);
+      }}
     >
       {items.map((item) => {
         if (editingId === item.id) {
