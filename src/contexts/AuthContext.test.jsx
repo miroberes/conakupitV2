@@ -46,11 +46,10 @@ function emitProfile(profile) {
 }
 
 function Probe() {
-  const { isAdmin, canEditCatalog } = useAuth();
+  const { isAdmin } = useAuth();
   return (
     <div>
       <span data-testid="isAdmin">{String(isAdmin)}</span>
-      <span data-testid="canEditCatalog">{String(canEditCatalog)}</span>
     </div>
   );
 }
@@ -64,20 +63,12 @@ function renderProbe() {
 }
 
 describe("AuthContext role/catalog permission flags", () => {
-  it("defaults to non-admin and catalog-enabled once a profile with no role/catalogEnabled loads", () => {
+  it("defaults to non-admin once a profile with no role loads", () => {
     renderProbe();
     emitUser({ uid: "user-1", email: "alice@example.com" });
     emitProfile({ email: "alice@example.com" });
 
     expect(screen.getByTestId("isAdmin")).toHaveTextContent("false");
-    expect(screen.getByTestId("canEditCatalog")).toHaveTextContent("true");
-  });
-
-  it("treats a not-yet-loaded profile as catalog-enabled", () => {
-    renderProbe();
-    emitUser({ uid: "user-1", email: "alice@example.com" });
-
-    expect(screen.getByTestId("canEditCatalog")).toHaveTextContent("true");
   });
 
   it("reports isAdmin true when the profile has role 'admin'", () => {
@@ -86,14 +77,6 @@ describe("AuthContext role/catalog permission flags", () => {
     emitProfile({ email: "alice@example.com", role: "admin" });
 
     expect(screen.getByTestId("isAdmin")).toHaveTextContent("true");
-  });
-
-  it("reports canEditCatalog false when the profile has catalogEnabled: false", () => {
-    renderProbe();
-    emitUser({ uid: "user-1", email: "alice@example.com" });
-    emitProfile({ email: "alice@example.com", catalogEnabled: false });
-
-    expect(screen.getByTestId("canEditCatalog")).toHaveTextContent("false");
   });
 
   it("subscribes to the profile of the current uid once signed in", () => {

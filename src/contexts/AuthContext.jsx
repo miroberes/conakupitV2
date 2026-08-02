@@ -73,7 +73,6 @@ export function AuthProvider({ children }) {
   const clearAuthError = () => setAuthError(null);
 
   const isAdmin = profile?.role === "admin";
-  const canEditCatalog = profile?.catalogEnabled !== false;
 
   const value = {
     user,
@@ -81,7 +80,6 @@ export function AuthProvider({ children }) {
     authError,
     passwordResetSent,
     isAdmin,
-    canEditCatalog,
     login,
     signup,
     logout,
