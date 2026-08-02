@@ -21,8 +21,11 @@ export function subscribeToCatalog(categoryIds, onNext, onError) {
   const db = getFirebaseDb();
   const col = collection(db, "catalogItems");
   const chunks = [];
-  for (let i = 0; i < categoryIds.length; i += 30) {
-    chunks.push(categoryIds.slice(i, i + 30));
+  // Firestore's IN-query rules-evaluation budget, not the "in" operator's own 30-value limit —
+  // the currentCategory() get() join in firestore.rules costs one document-access per id in the
+  // clause, and that budget caps out well below 30.
+  for (let i = 0; i < categoryIds.length; i += 10) {
+    chunks.push(categoryIds.slice(i, i + 10));
   }
 
   const perChunkDocs = chunks.map(() => null);
@@ -56,7 +59,7 @@ export function subscribeToCategories(uid, onNext, onError) {
   const emit = () => {
     if (ownDocs === null || systemDocs === null) return;
     const byId = new Map();
-    [...ownDocs, ...systemDocs].forEach((doc) => byId.set(doc.id, doc));
+    [...ownDocs, ...systemDocs].forEach((d) => byId.set(d.id, d));
     onNext([...byId.values()]);
   };
 

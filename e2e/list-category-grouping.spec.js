@@ -112,7 +112,9 @@ test.describe("list view category grouping and reassignment", () => {
 
     // picking the chip prefills the name but still requires manual category
     // assignment via the modal (no automatic category inference from catalog match).
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    // "Maslo" is already in the catalog, so this flow does not re-save it —
+    // the modal shows the assign-only prompt, not the save-to-catalog one.
+    await expect(page.getByText(/do kategórie:/)).toBeVisible();
     await page.getByPlaceholder("Kategória").fill("Mliečne");
     await page.getByRole("button", { name: "Uložiť", exact: true }).click();
 

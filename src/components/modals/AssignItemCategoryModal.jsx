@@ -34,6 +34,7 @@ const ButtonRow = styled.div`
 function AssignItemCategoryModal({
   visible,
   itemText,
+  alsoSaveToCatalog,
   categories,
   catalogError,
   onConfirm,
@@ -56,10 +57,13 @@ function AssignItemCategoryModal({
       return;
     }
     setSubmitting(true);
-    const success = await onConfirm(itemText, category);
-    setSubmitting(false);
-    if (success) {
-      setCategory("");
+    try {
+      const success = await onConfirm(itemText, category);
+      if (success) {
+        setCategory("");
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -71,7 +75,14 @@ function AssignItemCategoryModal({
   return (
     <Modal onClose={handleSkip}>
       <Message>
-        <Trans i18nKey="catalog.saveModalPrompt" values={{ itemText }}>
+        <Trans
+          i18nKey={
+            alsoSaveToCatalog
+              ? "catalog.saveModalPrompt"
+              : "catalog.assignModalPrompt"
+          }
+          values={{ itemText }}
+        >
           Uložiť <strong>{{ itemText }}</strong> do katalógu?
         </Trans>
       </Message>

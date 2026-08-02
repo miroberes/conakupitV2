@@ -143,7 +143,7 @@ function renderSaveProbe(categories) {
 }
 
 describe("CatalogContext saveToCatalog", () => {
-  it("reuses an existing manageable category matched by name and returns true", async () => {
+  it("reuses an existing manageable category matched by name and returns the resolved category id", async () => {
     saveToCatalog.mockResolvedValueOnce();
     renderSaveProbe([
       { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
@@ -752,7 +752,7 @@ describe("CatalogContext addItemToCategory", () => {
 });
 
 function ResolveOwnCategoryIdProbe() {
-  const { resolveOwnCategoryId } = useCatalog();
+  const { resolveOwnCategoryId, catalogError } = useCatalog();
   const [result, setResult] = useState(null);
   return (
     <div>
@@ -763,6 +763,7 @@ function ResolveOwnCategoryIdProbe() {
         resolve-own
       </button>
       <span data-testid="result">{result ?? "null"}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
     </div>
   );
 }
@@ -802,10 +803,26 @@ describe("CatalogContext resolveOwnCategoryId", () => {
     expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
     expect(screen.getByTestId("result")).toHaveTextContent("cat-new");
   });
+
+  it("returns null and surfaces the error message when creating the category fails", async () => {
+    createCategory.mockRejectedValueOnce(new Error("permission denied"));
+    render(
+      <CatalogProvider>
+        <ResolveOwnCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve-own"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
+    expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
+  });
 });
 
 function ResolveCategoryIdProbe() {
-  const { resolveCategoryId } = useCatalog();
+  const { resolveCategoryId, catalogError } = useCatalog();
   const [result, setResult] = useState(null);
   return (
     <div>
@@ -816,6 +833,7 @@ function ResolveCategoryIdProbe() {
         resolve
       </button>
       <span data-testid="result">{result ?? "null"}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
     </div>
   );
 }
@@ -869,6 +887,22 @@ describe("CatalogContext resolveCategoryId", () => {
 
     expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
     expect(screen.getByTestId("result")).toHaveTextContent("cat-new");
+  });
+
+  it("returns null and surfaces the error message when creating the category fails", async () => {
+    createCategory.mockRejectedValueOnce(new Error("permission denied"));
+    render(
+      <CatalogProvider>
+        <ResolveCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
+    expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
   });
 });
 

@@ -117,20 +117,37 @@ export function CatalogProvider({ children }) {
   );
 
   const resolveOwnCategoryId = async (categoryName) => {
-    const trimmedName = categoryName.trim();
-    const manageable = categories.filter((c) => canManageCategory(c));
-    const existing = manageable.find(
-      (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
-    );
-    return existing?.id ?? serviceCreateCategory(trimmedName, user.uid, false);
+    try {
+      const trimmedName = categoryName.trim();
+      const manageable = categories.filter((c) => canManageCategory(c));
+      const existing = manageable.find(
+        (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+      );
+      const categoryId =
+        existing?.id ?? (await serviceCreateCategory(trimmedName, user.uid, false));
+      setCatalogError(null);
+      return categoryId;
+    } catch (err) {
+      setCatalogError(err.message);
+      return null;
+    }
   };
 
   const resolveCategoryId = async (categoryName) => {
-    const trimmedName = categoryName.trim();
-    const existing = categories.find(
-      (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
-    );
-    return existing?.id ?? resolveOwnCategoryId(categoryName);
+    try {
+      const trimmedName = categoryName.trim();
+      const existing = categories.find(
+        (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+      );
+      if (existing) {
+        setCatalogError(null);
+        return existing.id;
+      }
+      return await resolveOwnCategoryId(categoryName);
+    } catch (err) {
+      setCatalogError(err.message);
+      return null;
+    }
   };
 
   const saveToCatalog = async (text, categoryName) => {

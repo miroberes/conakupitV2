@@ -58,6 +58,7 @@
 
   "catalog.categoryTooShort": "Kategória musí mať aspoň 3 znaky",
   "catalog.saveModalPrompt": "Uložiť <1>{{itemText}}</1> do katalógu?",
+  "catalog.assignModalPrompt": "Priradiť <1>{{itemText}}</1> do kategórie:",
   "catalog.moveModalPrompt": "Presunúť <1>{{itemText}}</1> do kategórie:",
   "catalog.categoryPlaceholder": "Kategória",
   "catalog.save": "Uložiť",

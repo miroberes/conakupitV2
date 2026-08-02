@@ -14,6 +14,7 @@ function renderModal(props = {}) {
       <AssignItemCategoryModal
         visible
         itemText="Mlieko"
+        alsoSaveToCatalog
         categories={["Mliečne", "Pekáreň"]}
         catalogError={null}
         onConfirm={onConfirm}
@@ -86,5 +87,53 @@ describe("AssignItemCategoryModal", () => {
       screen.getByText("Mlieko", { selector: "strong" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/do katalógu\?/)).toBeInTheDocument();
+  });
+
+  it("shows the save-to-catalog prompt when alsoSaveToCatalog is true", () => {
+    renderModal({ alsoSaveToCatalog: true });
+    expect(screen.getByText(/do katalógu\?/)).toBeInTheDocument();
+  });
+
+  it("shows the assign-only prompt when alsoSaveToCatalog is false", () => {
+    renderModal({ alsoSaveToCatalog: false });
+    expect(screen.getByText(/do kategórie:/)).toBeInTheDocument();
+  });
+
+  it("re-enables the Save button after onConfirm rejects", async () => {
+    // handleConfirm intentionally lets a throwing onConfirm keep propagating
+    // (belt-and-suspenders for future consumers) after clearing submitting
+    // state in a finally block, so the rejection here is expected to surface
+    // as an unhandled rejection rather than something the component catches.
+    const originalListeners = process.listeners("unhandledRejection");
+    process.removeAllListeners("unhandledRejection");
+    process.on("unhandledRejection", () => {});
+
+    try {
+      const onConfirm = vi.fn().mockRejectedValue(new Error("boom"));
+      const onSkip = vi.fn();
+      render(
+        <ThemeProvider theme={theme}>
+          <AssignItemCategoryModal
+            visible
+            itemText="Mlieko"
+            alsoSaveToCatalog
+            categories={["Mliečne", "Pekáreň"]}
+            catalogError={null}
+            onConfirm={onConfirm}
+            onSkip={onSkip}
+          />
+        </ThemeProvider>,
+      );
+
+      await userEvent.click(screen.getByText("Mliečne"));
+      await userEvent.click(screen.getByText("Uložiť"));
+
+      expect(screen.getByText("Uložiť")).not.toBeDisabled();
+    } finally {
+      process.removeAllListeners("unhandledRejection");
+      originalListeners.forEach((listener) =>
+        process.on("unhandledRejection", listener),
+      );
+    }
   });
 });
