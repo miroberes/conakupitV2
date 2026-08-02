@@ -413,14 +413,16 @@ export function subscribeToItems(listId, onNext) {
   });
 }
 
-export function createItem(listId, text, createdBy) {
+export function createItem(listId, text, createdBy, categoryId) {
   ensureStore();
-  itemsByListId.get(listId).set(nextId(), {
+  const fields = {
     listItemText: text,
     listItemDone: false,
     createdAt: nextCreatedAt(),
     createdBy,
-  });
+  };
+  if (categoryId) fields.categoryId = categoryId;
+  itemsByListId.get(listId).set(nextId(), fields);
   getItemsTopic(listId).publish();
 }
 
@@ -463,21 +465,30 @@ export function deleteItem(listId, itemId) {
 
 // ---- Catalog ----
 
-export function subscribeToCatalog(onNext) {
+export function subscribeToCatalog(categoryIds, onNext) {
   ensureStore();
+  if (categoryIds.length === 0) {
+    onNext([]);
+    return () => {};
+  }
   return catalogTopic.subscribe(() => {
-    onNext([...catalogItems.entries()].map(([id, item]) => ({ id, ...item })));
+    onNext(
+      [...catalogItems.entries()]
+        .filter(([, item]) => categoryIds.includes(item.categoryId))
+        .map(([id, item]) => ({ id, ...item })),
+    );
   });
 }
 
-export function subscribeToCategories(onNext) {
+export function subscribeToCategories(uid, onNext) {
   ensureStore();
   return catalogCategoriesTopic.subscribe(() => {
     onNext(
-      [...catalogCategories.entries()].map(([id, category]) => ({
-        id,
-        ...category,
-      })),
+      [...catalogCategories.entries()]
+        .filter(
+          ([, category]) => category.createdBy === uid || category.isSystem,
+        )
+        .map(([id, category]) => ({ id, ...category })),
     );
   });
 }

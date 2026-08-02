@@ -108,13 +108,15 @@ export async function deleteList(listId) {
   await deleteDoc(doc(getFirebaseDb(), "lists", listId));
 }
 
-export async function createItem(listId, text, createdBy) {
-  await addDoc(collection(getFirebaseDb(), "lists", listId, "items"), {
+export async function createItem(listId, text, createdBy, categoryId) {
+  const fields = {
     listItemText: text,
     listItemDone: false,
     createdAt: serverTimestamp(),
     createdBy,
-  });
+  };
+  if (categoryId) fields.categoryId = categoryId;
+  await addDoc(collection(getFirebaseDb(), "lists", listId, "items"), fields);
 }
 
 export async function updateItem(listId, itemId, fields) {

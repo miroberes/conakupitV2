@@ -31,12 +31,13 @@ const ButtonRow = styled.div`
   margin-top: 16px;
 `;
 
-function SaveToCatalogModal({
+function AssignItemCategoryModal({
   visible,
   itemText,
+  alsoSaveToCatalog,
   categories,
   catalogError,
-  onSave,
+  onConfirm,
   onSkip,
 }) {
   const { t } = useTranslation();
@@ -48,7 +49,7 @@ function SaveToCatalogModal({
 
   const trimmedCategory = category.trim();
 
-  const handleSave = async () => {
+  const handleConfirm = async () => {
     if (!trimmedCategory) return;
     setLocalError(null);
     if (trimmedCategory.length < 3) {
@@ -56,10 +57,13 @@ function SaveToCatalogModal({
       return;
     }
     setSubmitting(true);
-    const success = await onSave(itemText, category);
-    setSubmitting(false);
-    if (success) {
-      setCategory("");
+    try {
+      const success = await onConfirm(itemText, category);
+      if (success) {
+        setCategory("");
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -71,7 +75,14 @@ function SaveToCatalogModal({
   return (
     <Modal onClose={handleSkip}>
       <Message>
-        <Trans i18nKey="catalog.saveModalPrompt" values={{ itemText }}>
+        <Trans
+          i18nKey={
+            alsoSaveToCatalog
+              ? "catalog.saveModalPrompt"
+              : "catalog.assignModalPrompt"
+          }
+          values={{ itemText }}
+        >
           Uložiť <strong>{{ itemText }}</strong> do katalógu?
         </Trans>
       </Message>
@@ -94,7 +105,7 @@ function SaveToCatalogModal({
         </Button>
         <Button
           visible
-          clicked={handleSave}
+          clicked={handleConfirm}
           disabled={submitting || !trimmedCategory}
         >
           {t("catalog.save")}
@@ -104,4 +115,4 @@ function SaveToCatalogModal({
   );
 }
 
-export default SaveToCatalogModal;
+export default AssignItemCategoryModal;

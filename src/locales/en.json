@@ -58,6 +58,7 @@
 
   "catalog.categoryTooShort": "The category must be at least 3 characters long",
   "catalog.saveModalPrompt": "Save <1>{{itemText}}</1> to the catalog?",
+  "catalog.assignModalPrompt": "Assign <1>{{itemText}}</1> to a category:",
   "catalog.moveModalPrompt": "Move <1>{{itemText}}</1> to category:",
   "catalog.categoryPlaceholder": "Category",
   "catalog.save": "Save",
@@ -66,7 +67,6 @@
   "catalog.manageTitle": "Manage catalog",
   "catalog.edit": "edit catalog item",
   "catalog.delete": "delete catalog item",
-  "catalog.manageDisabled": "Your catalog edits have been temporarily suspended.",
   "catalog.renameCategory": "rename category",
   "catalog.deleteCategory": "delete category",
   "catalog.moveItem": "move item to another category",

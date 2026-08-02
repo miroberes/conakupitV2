@@ -8,7 +8,11 @@ const DIVISIONS = [
   { amount: Number.POSITIVE_INFINITY, unit: "year" },
 ];
 
-export default function formatRelativeTime(timestampMs, locale, now = Date.now()) {
+export default function formatRelativeTime(
+  timestampMs,
+  locale,
+  now = Date.now(),
+) {
   let duration = (timestampMs - now) / 1000;
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 

@@ -40,15 +40,14 @@ beforeEach(() => {
   useAuth.mockReturnValue({
     user: { uid: "test-uid" },
     isAdmin: false,
-    canEditCatalog: true,
   });
   subscribeToCatalog.mockReset();
-  subscribeToCatalog.mockImplementation((onNext) => {
+  subscribeToCatalog.mockImplementation((categoryIds, onNext) => {
     latestItemsOnNext = onNext;
     return () => {};
   });
   subscribeToCategories.mockReset();
-  subscribeToCategories.mockImplementation((onNext) => {
+  subscribeToCategories.mockImplementation((uid, onNext) => {
     latestCategoriesOnNext = onNext;
     return () => {};
   });
@@ -84,11 +83,11 @@ function renderIsInCatalog(text) {
       <IsInCatalogProbe text={text} />
     </CatalogProvider>,
   );
+  emitCategories([]);
   emitCatalog([
     { id: "1", text: "Mlieko", categoryId: "cat-1" },
     { id: "2", text: "Chlieb", categoryId: "cat-2" },
   ]);
-  emitCategories([]);
 }
 
 describe("CatalogContext isInCatalog", () => {
@@ -121,13 +120,13 @@ function SaveProbe() {
       <button
         type="button"
         onClick={async () => {
-          const success = await contextSaveToCatalog("Maslo", "Mliečne");
-          setResult(success);
+          const categoryId = await contextSaveToCatalog("Maslo", "Mliečne");
+          setResult(categoryId);
         }}
       >
         save
       </button>
-      <span data-testid="result">{String(result)}</span>
+      <span data-testid="result">{result ?? "null"}</span>
       <span data-testid="error">{catalogError ?? ""}</span>
     </div>
   );
@@ -139,12 +138,12 @@ function renderSaveProbe(categories) {
       <SaveProbe />
     </CatalogProvider>,
   );
-  emitCatalog([]);
   emitCategories(categories);
+  emitCatalog([]);
 }
 
 describe("CatalogContext saveToCatalog", () => {
-  it("reuses an existing manageable category matched by name and returns true", async () => {
+  it("reuses an existing manageable category matched by name and returns the resolved category id", async () => {
     saveToCatalog.mockResolvedValueOnce();
     renderSaveProbe([
       { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
@@ -154,7 +153,7 @@ describe("CatalogContext saveToCatalog", () => {
 
     expect(createCategory).not.toHaveBeenCalled();
     expect(saveToCatalog).toHaveBeenCalledWith("Maslo", "cat-1", "test-uid");
-    expect(screen.getByTestId("result")).toHaveTextContent("true");
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-1");
     expect(screen.getByTestId("error")).toHaveTextContent("");
   });
 
@@ -190,7 +189,7 @@ describe("CatalogContext saveToCatalog", () => {
     );
   });
 
-  it("returns false and surfaces the error message on failure", async () => {
+  it("returns null and surfaces the error message on failure", async () => {
     saveToCatalog.mockRejectedValueOnce(new Error("network down"));
     renderSaveProbe([
       { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
@@ -198,7 +197,7 @@ describe("CatalogContext saveToCatalog", () => {
 
     await userEvent.click(screen.getByText("save"));
 
-    expect(screen.getByTestId("result")).toHaveTextContent("false");
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
     expect(screen.getByTestId("error")).toHaveTextContent("network down");
   });
 });
@@ -211,7 +210,7 @@ function MoveCatalogItemProbe() {
       <button
         type="button"
         onClick={async () => {
-          const success = await contextMove("item-1", "Mliečne");
+          const success = await contextMove("item-1", "cat-1");
           setResult(success);
         }}
       >
@@ -223,47 +222,32 @@ function MoveCatalogItemProbe() {
   );
 }
 
-function renderMoveProbe(categories) {
-  render(
-    <CatalogProvider>
-      <MoveCatalogItemProbe />
-    </CatalogProvider>,
-  );
-  emitCatalog([]);
-  emitCategories(categories);
-}
-
 describe("CatalogContext moveCatalogItemToCategory", () => {
-  it("reuses an existing manageable category matched by name and returns true", async () => {
+  it("calls the service with the given catalog item id and category id", async () => {
     moveCatalogItemToCategory.mockResolvedValueOnce();
-    renderMoveProbe([
-      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
-    ]);
+    render(
+      <CatalogProvider>
+        <MoveCatalogItemProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("move"));
 
-    expect(createCategory).not.toHaveBeenCalled();
     expect(moveCatalogItemToCategory).toHaveBeenCalledWith("item-1", "cat-1");
     expect(screen.getByTestId("result")).toHaveTextContent("true");
-    expect(screen.getByTestId("error")).toHaveTextContent("");
-  });
-
-  it("creates a new category when no name match exists, then moves the item into it", async () => {
-    createCategory.mockResolvedValueOnce("cat-new");
-    moveCatalogItemToCategory.mockResolvedValueOnce();
-    renderMoveProbe([]);
-
-    await userEvent.click(screen.getByText("move"));
-
-    expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
-    expect(moveCatalogItemToCategory).toHaveBeenCalledWith("item-1", "cat-new");
   });
 
   it("returns false and surfaces the error message on failure", async () => {
     moveCatalogItemToCategory.mockRejectedValueOnce(new Error("permission denied"));
-    renderMoveProbe([
-      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
-    ]);
+    render(
+      <CatalogProvider>
+        <MoveCatalogItemProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("move"));
 
@@ -300,8 +284,8 @@ describe("CatalogContext updateCatalogItem", () => {
         <UpdateProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("update"));
 
@@ -316,8 +300,8 @@ describe("CatalogContext updateCatalogItem", () => {
         <UpdateProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("update"));
 
@@ -354,8 +338,8 @@ describe("CatalogContext deleteCatalogItem", () => {
         <DeleteProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("delete"));
 
@@ -370,8 +354,8 @@ describe("CatalogContext deleteCatalogItem", () => {
         <DeleteProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("delete"));
 
@@ -408,7 +392,6 @@ describe("CatalogContext canManageCatalogItem", () => {
     useAuth.mockReturnValue({
       user: { uid: "test-uid" },
       isAdmin: true,
-      canEditCatalog: true,
     });
     render(
       <CatalogProvider>
@@ -418,19 +401,6 @@ describe("CatalogContext canManageCatalogItem", () => {
     expect(screen.getByTestId("result")).toHaveTextContent("true");
   });
 
-  it("is false for the user's own item when canEditCatalog is false", () => {
-    useAuth.mockReturnValue({
-      user: { uid: "test-uid" },
-      isAdmin: false,
-      canEditCatalog: false,
-    });
-    render(
-      <CatalogProvider>
-        <ManageItemProbe item={{ createdBy: "test-uid" }} />
-      </CatalogProvider>,
-    );
-    expect(screen.getByTestId("result")).toHaveTextContent("false");
-  });
 });
 
 function ManageCategoryProbe({ category }) {
@@ -478,7 +448,6 @@ describe("CatalogContext canManageCategory", () => {
     useAuth.mockReturnValue({
       user: { uid: "test-uid" },
       isAdmin: true,
-      canEditCatalog: true,
     });
     render(
       <CatalogProvider>
@@ -520,8 +489,8 @@ describe("CatalogContext createCategory", () => {
         <CreateCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("create"));
 
@@ -533,7 +502,6 @@ describe("CatalogContext createCategory", () => {
     useAuth.mockReturnValue({
       user: { uid: "test-uid" },
       isAdmin: true,
-      canEditCatalog: true,
     });
     createCategory.mockResolvedValueOnce("cat-new");
     render(
@@ -541,8 +509,8 @@ describe("CatalogContext createCategory", () => {
         <CreateCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("create"));
 
@@ -556,8 +524,8 @@ describe("CatalogContext createCategory", () => {
         <CreateCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("create"));
 
@@ -595,8 +563,8 @@ describe("CatalogContext renameCategory", () => {
         <RenameCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("rename"));
 
@@ -611,8 +579,8 @@ describe("CatalogContext renameCategory", () => {
         <RenameCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("rename"));
 
@@ -650,12 +618,12 @@ describe("CatalogContext deleteCategory", () => {
         <DeleteCategoryProbe />
       </CatalogProvider>,
     );
+    emitCategories([]);
     emitCatalog([
       { id: "1", text: "Mlieko", categoryId: "cat-1" },
       { id: "2", text: "Jogurt", categoryId: "cat-1" },
       { id: "3", text: "Chlieb", categoryId: "cat-2" },
     ]);
-    emitCategories([]);
 
     await userEvent.click(screen.getByText("delete-category"));
 
@@ -670,8 +638,8 @@ describe("CatalogContext deleteCategory", () => {
         <DeleteCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("delete-category"));
 
@@ -704,8 +672,8 @@ describe("CatalogContext canDeleteCategory", () => {
         <CanDeleteCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([{ id: "1", text: "Chlieb", categoryId: "cat-2" }]);
     emitCategories([{ id: "cat-1", name: "Mliečne" }]);
+    emitCatalog([{ id: "1", text: "Chlieb", categoryId: "cat-2" }]);
 
     await userEvent.click(screen.getByText("can-delete-category"));
 
@@ -719,8 +687,8 @@ describe("CatalogContext canDeleteCategory", () => {
         <CanDeleteCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([{ id: "1", text: "Mlieko", categoryId: "cat-1" }]);
     emitCategories([{ id: "cat-1", name: "Mliečne" }]);
+    emitCatalog([{ id: "1", text: "Mlieko", categoryId: "cat-1" }]);
 
     await userEvent.click(screen.getByText("can-delete-category"));
 
@@ -757,8 +725,8 @@ describe("CatalogContext addItemToCategory", () => {
         <AddItemToCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("add-item"));
 
@@ -773,12 +741,250 @@ describe("CatalogContext addItemToCategory", () => {
         <AddItemToCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("add-item"));
 
     expect(screen.getByTestId("result")).toHaveTextContent("false");
     expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
+  });
+});
+
+function ResolveOwnCategoryIdProbe() {
+  const { resolveOwnCategoryId, catalogError } = useCatalog();
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={async () => setResult(await resolveOwnCategoryId("Mliečne"))}
+      >
+        resolve-own
+      </button>
+      <span data-testid="result">{result ?? "null"}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
+    </div>
+  );
+}
+
+describe("CatalogContext resolveOwnCategoryId", () => {
+  it("reuses the user's own category matched by name", async () => {
+    render(
+      <CatalogProvider>
+        <ResolveOwnCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve-own"));
+
+    expect(createCategory).not.toHaveBeenCalled();
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-1");
+  });
+
+  it("forks a new own category when the name only matches a system category", async () => {
+    createCategory.mockResolvedValueOnce("cat-new");
+    render(
+      <CatalogProvider>
+        <ResolveOwnCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-sys", name: "Mliečne", createdBy: "admin-uid", isSystem: true },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve-own"));
+
+    expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-new");
+  });
+
+  it("returns null and surfaces the error message when creating the category fails", async () => {
+    createCategory.mockRejectedValueOnce(new Error("permission denied"));
+    render(
+      <CatalogProvider>
+        <ResolveOwnCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve-own"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
+    expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
+  });
+});
+
+function ResolveCategoryIdProbe() {
+  const { resolveCategoryId, catalogError } = useCatalog();
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={async () => setResult(await resolveCategoryId("Mliečne"))}
+      >
+        resolve
+      </button>
+      <span data-testid="result">{result ?? "null"}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
+    </div>
+  );
+}
+
+describe("CatalogContext resolveCategoryId", () => {
+  it("reuses a system category matched by name without creating anything", async () => {
+    render(
+      <CatalogProvider>
+        <ResolveCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-sys", name: "Mliečne", createdBy: "admin-uid", isSystem: true },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve"));
+
+    expect(createCategory).not.toHaveBeenCalled();
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-sys");
+  });
+
+  it("reuses the user's own category matched by name", async () => {
+    render(
+      <CatalogProvider>
+        <ResolveCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve"));
+
+    expect(createCategory).not.toHaveBeenCalled();
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-1");
+  });
+
+  it("creates a new own category when the name matches nothing at all", async () => {
+    createCategory.mockResolvedValueOnce("cat-new");
+    render(
+      <CatalogProvider>
+        <ResolveCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve"));
+
+    expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-new");
+  });
+
+  it("returns null and surfaces the error message when creating the category fails", async () => {
+    createCategory.mockRejectedValueOnce(new Error("permission denied"));
+    render(
+      <CatalogProvider>
+        <ResolveCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
+    expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
+  });
+});
+
+function FindOwnCatalogItemProbe({ text }) {
+  const { findOwnCatalogItemByText } = useCatalog();
+  const found = findOwnCatalogItemByText(text);
+  return <span data-testid="result">{found ? found.id : "null"}</span>;
+}
+
+describe("CatalogContext findOwnCatalogItemByText", () => {
+  it("finds a manageable catalog item by exact normalized text", () => {
+    render(
+      <CatalogProvider>
+        <FindOwnCatalogItemProbe text="  mlieko  " />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([{ id: "ci-1", text: "Mlieko", createdBy: "test-uid" }]);
+
+    expect(screen.getByTestId("result")).toHaveTextContent("ci-1");
+  });
+
+  it("returns null when the matching item belongs to someone else", () => {
+    render(
+      <CatalogProvider>
+        <FindOwnCatalogItemProbe text="Mlieko" />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([{ id: "ci-1", text: "Mlieko", createdBy: "someone-else" }]);
+
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
+  });
+
+  it("returns null when there is no text match", () => {
+    render(
+      <CatalogProvider>
+        <FindOwnCatalogItemProbe text="Banán" />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([{ id: "ci-1", text: "Mlieko", createdBy: "test-uid" }]);
+
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
+  });
+});
+
+function SuggestionNamesProbe() {
+  const { categorySuggestionNames } = useCatalog();
+  return <span data-testid="result">{categorySuggestionNames.join(",")}</span>;
+}
+
+describe("CatalogContext categorySuggestionNames", () => {
+  it("includes both own and system category names", () => {
+    render(
+      <CatalogProvider>
+        <SuggestionNamesProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+      { id: "cat-2", name: "Novinky", createdBy: "admin", isSystem: true },
+    ]);
+    emitCatalog([]);
+
+    expect(screen.getByTestId("result")).toHaveTextContent("Mliečne");
+    expect(screen.getByTestId("result")).toHaveTextContent("Novinky");
+  });
+
+  it("dedupes by name, own winning over a system category with the same name", () => {
+    render(
+      <CatalogProvider>
+        <SuggestionNamesProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-sys", name: "Mliečne", createdBy: "admin", isSystem: true },
+      { id: "cat-own", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    ]);
+    emitCatalog([]);
+
+    const names = screen.getByTestId("result").textContent.split(",");
+    expect(names.filter((n) => n === "Mliečne")).toHaveLength(1);
   });
 });

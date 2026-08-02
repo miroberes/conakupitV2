@@ -105,7 +105,7 @@ function CatalogPickerModal({
         <ItemButton
           key={item.id}
           type="button"
-          onClick={() => onPick(item.text)}
+          onClick={() => onPick(item)}
         >
           {item.text}
         </ItemButton>

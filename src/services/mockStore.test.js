@@ -65,28 +65,42 @@ describe("mockStore seed data", () => {
     expect(aliceLists[drogeriaId]).toBeUndefined();
   });
 
-  it("seeds catalog items", () => {
-    let catalogItems;
-    store.subscribeToCatalog((data) => {
-      catalogItems = data;
+  it("scopes categories to the requesting user's own plus system categories", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceCategories;
+    store.subscribeToCategories(alice.uid, (data) => {
+      aliceCategories = data;
     });
-    expect(catalogItems.length).toBeGreaterThan(0);
-    expect(catalogItems.some((item) => item.text === "Mlieko")).toBe(true);
+
+    expect(aliceCategories.some((c) => c.name === "Mliečne")).toBe(true); // alice's own
+    expect(aliceCategories.some((c) => c.name === "Novinky")).toBe(true); // isSystem
+    expect(aliceCategories.some((c) => c.name === "Iné")).toBe(false); // bob's own
   });
 
-  it("seeds most catalog items with alice as the creator, and one with bob", () => {
+  it("scopes catalog items to the given category ids", () => {
     const alice = store.findUserByEmail("alice@example.com");
-    const bob = store.findUserByEmail("bob@example.com");
-    let catalogItems;
-    store.subscribeToCatalog((data) => {
-      catalogItems = data;
+    let aliceCategories;
+    store.subscribeToCategories(alice.uid, (data) => {
+      aliceCategories = data;
     });
-    expect(
-      catalogItems.every(
-        (item) => item.createdBy === alice.uid || item.createdBy === bob.uid,
-      ),
-    ).toBe(true);
-    expect(catalogItems.some((item) => item.createdBy === bob.uid)).toBe(true);
+    let aliceItems;
+    store.subscribeToCatalog(
+      aliceCategories.map((c) => c.id),
+      (data) => {
+        aliceItems = data;
+      },
+    );
+
+    expect(aliceItems.some((item) => item.text === "Mlieko")).toBe(true);
+    expect(aliceItems.some((item) => item.text === "Sviečka")).toBe(false); // bob's, non-system
+  });
+
+  it("emits an empty array from subscribeToCatalog when given no category ids", () => {
+    let items;
+    store.subscribeToCatalog([], (data) => {
+      items = data;
+    });
+    expect(items).toEqual([]);
   });
 });
 
@@ -421,7 +435,7 @@ describe("mockStore catalog", () => {
   it("seeds a system category owned by the admin user", () => {
     const admin = store.findUserByEmail("admin@example.com");
     let categories;
-    store.subscribeToCategories((data) => {
+    store.subscribeToCategories(admin.uid, (data) => {
       categories = data;
     });
 
@@ -432,13 +446,14 @@ describe("mockStore catalog", () => {
   });
 
   it("createCategory adds a new category and notifies subscribers", () => {
+    const someUid = "some-uid";
     let categories;
-    store.subscribeToCategories((data) => {
+    store.subscribeToCategories(someUid, (data) => {
       categories = data;
     });
     const before = categories.length;
 
-    const id = store.createCategory("Testovacia kategória", "some-uid", false);
+    const id = store.createCategory("Testovacia kategória", someUid, false);
 
     expect(categories.length).toBe(before + 1);
     expect(id).toBeDefined();
@@ -446,7 +461,7 @@ describe("mockStore catalog", () => {
     expect(created).toEqual({
       id,
       name: "Testovacia kategória",
-      createdBy: "some-uid",
+      createdBy: someUid,
       isSystem: false,
       createdAt: expect.any(Number),
     });
@@ -455,7 +470,7 @@ describe("mockStore catalog", () => {
   it("adds a new catalog item under the given category and notifies subscribers", () => {
     const categoryId = store.createCategory("Ovocie", "some-uid", false);
     let catalogItems;
-    store.subscribeToCatalog((data) => {
+    store.subscribeToCatalog([categoryId], (data) => {
       catalogItems = data;
     });
     const before = catalogItems.length;
@@ -476,7 +491,7 @@ describe("mockStore catalog mutation and profile", () => {
     const alice = store.findUserByEmail("alice@example.com");
     const categoryId = store.createCategory("Ovocie", alice.uid, false);
     let catalogItems;
-    store.subscribeToCatalog((data) => {
+    store.subscribeToCatalog([categoryId], (data) => {
       catalogItems = data;
     });
 
@@ -491,7 +506,7 @@ describe("mockStore catalog mutation and profile", () => {
     const alice = store.findUserByEmail("alice@example.com");
     const categoryId = store.createCategory("Ovocie", alice.uid, false);
     let catalogItems;
-    store.subscribeToCatalog((data) => {
+    store.subscribeToCatalog([categoryId], (data) => {
       catalogItems = data;
     });
     store.saveToCatalog("Banány", categoryId, alice.uid);
@@ -510,7 +525,7 @@ describe("mockStore catalog mutation and profile", () => {
     const fromCategoryId = store.createCategory("Ovocie", alice.uid, false);
     const toCategoryId = store.createCategory("Zelenina", alice.uid, false);
     let catalogItems;
-    store.subscribeToCatalog((data) => {
+    store.subscribeToCatalog([fromCategoryId, toCategoryId], (data) => {
       catalogItems = data;
     });
     store.saveToCatalog("Mrkva", fromCategoryId, alice.uid);
@@ -526,7 +541,7 @@ describe("mockStore catalog mutation and profile", () => {
     const alice = store.findUserByEmail("alice@example.com");
     const categoryId = store.createCategory("Ovocie", alice.uid, false);
     let catalogItems;
-    store.subscribeToCatalog((data) => {
+    store.subscribeToCatalog([categoryId], (data) => {
       catalogItems = data;
     });
     store.saveToCatalog("Banány", categoryId, alice.uid);
@@ -540,7 +555,7 @@ describe("mockStore catalog mutation and profile", () => {
   it("renameCategory updates the category's name only", () => {
     const alice = store.findUserByEmail("alice@example.com");
     let categories;
-    store.subscribeToCategories((data) => {
+    store.subscribeToCategories(alice.uid, (data) => {
       categories = data;
     });
     const categoryId = store.createCategory("Ovocie", alice.uid, false);
@@ -555,17 +570,17 @@ describe("mockStore catalog mutation and profile", () => {
   it("deleteCategory removes the given items and the category itself", () => {
     const alice = store.findUserByEmail("alice@example.com");
     let categories;
-    store.subscribeToCategories((data) => {
+    store.subscribeToCategories(alice.uid, (data) => {
       categories = data;
     });
+    const categoryId = store.createCategory("Ovocie", alice.uid, false);
+    const otherCategoryId = store.createCategory("Zelenina", alice.uid, false);
     let catalogItems;
-    store.subscribeToCatalog((data) => {
+    store.subscribeToCatalog([categoryId, otherCategoryId], (data) => {
       catalogItems = data;
     });
-    const categoryId = store.createCategory("Ovocie", alice.uid, false);
     store.saveToCatalog("Banány", categoryId, alice.uid);
     store.saveToCatalog("Jablká", categoryId, alice.uid);
-    const otherCategoryId = store.createCategory("Zelenina", alice.uid, false);
     store.saveToCatalog("Mrkva", otherCategoryId, alice.uid);
     const banany = catalogItems.find((item) => item.text === "Banány");
     const jablka = catalogItems.find((item) => item.text === "Jablká");

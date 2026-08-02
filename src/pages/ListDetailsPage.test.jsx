@@ -54,8 +54,12 @@ const baseLists = {
 const baseCatalog = {
   catalogItems: [],
   categories: [],
+  categorySuggestionNames: [],
   isInCatalog: () => false,
   saveToCatalog: vi.fn(),
+  resolveCategoryId: vi.fn(),
+  resolveOwnCategoryId: vi.fn(),
+  findOwnCatalogItemByText: () => null,
   updateCatalogItem: vi.fn(),
   deleteCatalogItem: vi.fn(),
   createCategory: vi.fn(),
@@ -91,7 +95,6 @@ describe("ListDetailsPage not-found handling", () => {
     const navigate = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue(baseLists);
     useCatalog.mockReturnValue(baseCatalog);
@@ -120,7 +123,6 @@ describe("ListDetailsPage valid list", () => {
     const selectList = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -144,7 +146,6 @@ describe("ListDetailsPage valid list", () => {
     const selectList = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -168,7 +169,6 @@ describe("ListDetailsPage valid list", () => {
   it("shows share, delete and edit icons for the owner, hides them for a non-owner member", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-2", email: "bob@example.com" },
-      canEditCatalog: true,
     });
     const lists = { list1: { ...LIST, members: ["user-1", "user-2"] } };
     useLists.mockReturnValue({
@@ -192,7 +192,6 @@ describe("ListDetailsPage valid list", () => {
   it("shows share, delete and edit icons for the owner", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     const lists = { list1: { ...LIST, members: ["user-1", "user-2"] } };
     useLists.mockReturnValue({
@@ -211,11 +210,11 @@ describe("ListDetailsPage valid list", () => {
     expect(screen.getByLabelText("Upraviť názov zoznamu")).toBeInTheDocument();
   });
 
-  it("creates a new item through the add-item form", async () => {
+  it("creates a new item through the add-item form, after confirming its category", async () => {
     const createItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -224,7 +223,7 @@ describe("ListDetailsPage valid list", () => {
       createItem,
       findListBySlug: findListBySlugFor({ list1: LIST }),
     });
-    useCatalog.mockReturnValue(baseCatalog);
+    useCatalog.mockReturnValue({ ...baseCatalog, saveToCatalog });
     useNavigate.mockReturnValue(vi.fn());
 
     renderAt("/list-editor/user-1/nakup");
@@ -232,8 +231,11 @@ describe("ListDetailsPage valid list", () => {
     await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
     await userEvent.click(screen.getByText("Pridať"));
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(createItem).toHaveBeenCalledWith("Maslo");
+    expect(saveToCatalog).toHaveBeenCalledWith("Maslo", "Mliečne");
+    expect(createItem).toHaveBeenCalledWith("Maslo", "cat-new");
   });
 
   it("submits a rename with an unchanged name without a duplicate-name error, and navigates to the new URL", async () => {
@@ -241,7 +243,6 @@ describe("ListDetailsPage valid list", () => {
     const navigate = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -272,7 +273,6 @@ describe("ListDetailsPage valid list", () => {
     const selectList = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     const lists = { list1: LIST };
     useLists.mockReturnValue({
@@ -338,7 +338,6 @@ describe("ListDetailsPage valid list", () => {
     };
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -367,7 +366,6 @@ describe("ListDetailsPage valid list", () => {
   it("shows the owner's email tag for a non-owner member, and hides it for the owner", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-2", email: "bob@example.com" },
-      canEditCatalog: true,
     });
     const lists = {
       list1: {
@@ -395,7 +393,6 @@ describe("ListDetailsPage valid list", () => {
     const markItemUndone = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -418,5 +415,198 @@ describe("ListDetailsPage valid list", () => {
 
     expect(markItemDone).toHaveBeenCalledWith("item1");
     expect(markItemUndone).not.toHaveBeenCalled();
+  });
+});
+
+describe("ListDetailsPage item creation flows", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  function setup(catalogOverrides = {}, listsOverrides = {}) {
+    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {},
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      ...listsOverrides,
+    });
+    useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
+    renderAt("/list-editor/user-1/nakup");
+  }
+
+  it("Flow A: blocks item creation behind the category modal for genuinely new text, and dual-writes on confirm", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    setup({ isInCatalog: () => false, saveToCatalog }, { createItem });
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.type(screen.getByRole("textbox"), "Jogurt");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
+    expect(createItem).toHaveBeenCalledWith("Jogurt", "cat-new");
+  });
+
+  it("Flow A skip: creates the item with no categoryId and does not touch the catalog", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn();
+    setup({ isInCatalog: () => false, saveToCatalog }, { createItem });
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.type(screen.getByRole("textbox"), "Jogurt");
+    await userEvent.click(screen.getByText("Pridať"));
+    await userEvent.click(screen.getByText("Preskočiť"));
+
+    expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(createItem).toHaveBeenCalledWith("Jogurt", undefined);
+  });
+
+  it("Flow B: blocks behind the category modal for text already in the catalog, and only sets categoryId (no catalog write)", async () => {
+    const createItem = vi.fn();
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-1");
+    const saveToCatalog = vi.fn();
+    setup(
+      { isInCatalog: () => true, resolveCategoryId, saveToCatalog },
+      { createItem },
+    );
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(resolveCategoryId).toHaveBeenCalledWith("Mliečne");
+    expect(createItem).toHaveBeenCalledWith("Mlieko", "cat-1");
+  });
+
+  it("Flow C: picking from the catalog picker creates the item with the picked item's categoryId, no modal", async () => {
+    const createItem = vi.fn();
+    setup(
+      {
+        catalogItems: [{ id: "ci-1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" }],
+        categories: [{ id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false }],
+      },
+      { createItem },
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Vybrať z katalógu" }));
+    await userEvent.click(screen.getByText(/^Môj katalóg/));
+    await userEvent.click(screen.getByText(/^Mliečne/));
+    await userEvent.click(screen.getByText("Mlieko"));
+
+    expect(createItem).toHaveBeenCalledWith("Mlieko", "cat-1");
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+  });
+});
+
+describe("ListDetailsPage item reassignment", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  function setup(catalogOverrides = {}, listsOverrides = {}) {
+    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {
+        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+      },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      ...listsOverrides,
+    });
+    useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
+    renderAt("/list-editor/user-1/nakup");
+  }
+
+  async function triggerReassign(categoryName) {
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), categoryName);
+    await userEvent.click(screen.getByText("Uložiť"));
+  }
+
+  it("does not call updateItem (or touch the catalog) when the category name cannot be resolved", async () => {
+    const updateItem = vi.fn();
+    const moveCatalogItemToCategory = vi.fn();
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue(null);
+    setup({ resolveOwnCategoryId, moveCatalogItemToCategory }, { updateItem });
+
+    await triggerReassign("Mliečne");
+
+    expect(resolveOwnCategoryId).toHaveBeenCalledWith("Mliečne");
+    expect(updateItem).not.toHaveBeenCalled();
+    expect(moveCatalogItemToCategory).not.toHaveBeenCalled();
+    // the reassign form stays open on failure - the save/cancel buttons for
+    // it are still present instead of the plain reassign trigger button.
+    expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
+  });
+
+  it("calls updateItem with the resolved categoryId on success", async () => {
+    const updateItem = vi.fn();
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
+    setup(
+      { resolveOwnCategoryId, findOwnCatalogItemByText: () => null },
+      { updateItem },
+    );
+
+    await triggerReassign("Mliečne");
+
+    expect(updateItem).toHaveBeenCalledWith("item1", { categoryId: "cat-1" });
+  });
+
+  it("also moves the matching own catalog item to the resolved category, when one exists", async () => {
+    const updateItem = vi.fn();
+    const moveCatalogItemToCategory = vi.fn();
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
+    const findOwnCatalogItemByText = vi.fn(() => ({ id: "ci-1", text: "Mlieko" }));
+    setup(
+      { resolveOwnCategoryId, findOwnCatalogItemByText, moveCatalogItemToCategory },
+      { updateItem },
+    );
+
+    await triggerReassign("Mliečne");
+
+    expect(findOwnCatalogItemByText).toHaveBeenCalledWith("Mlieko");
+    expect(moveCatalogItemToCategory).toHaveBeenCalledWith("ci-1", "cat-1");
+  });
+
+  it("skips the catalog sync (but still succeeds and closes the form) when there's no matching own catalog item", async () => {
+    const updateItem = vi.fn();
+    const moveCatalogItemToCategory = vi.fn();
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
+    const findOwnCatalogItemByText = vi.fn(() => null);
+    setup(
+      { resolveOwnCategoryId, findOwnCatalogItemByText, moveCatalogItemToCategory },
+      { updateItem },
+    );
+
+    await triggerReassign("Mliečne");
+
+    expect(updateItem).toHaveBeenCalledWith("item1", { categoryId: "cat-1" });
+    expect(moveCatalogItemToCategory).not.toHaveBeenCalled();
+    // form closed on success: the reassign trigger button is back, and the
+    // category input is gone.
+    expect(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
   });
 });
