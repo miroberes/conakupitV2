@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import styled from "styled-components";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
 import Input from "../ui/Input";
@@ -57,6 +57,12 @@ const EditForm = styled.div`
   gap: 8px;
   padding: 8px 4px;
   border-bottom: 1px solid ${(props) => props.theme.colors.border};
+`;
+
+const MovePrompt = styled.p`
+  font-size: 0.9rem;
+  color: ${(props) => props.theme.colors.text};
+  margin: 0;
 `;
 
 const EditButtonRow = styled.div`
@@ -258,6 +264,11 @@ function CatalogManageModal({
         if (movingId === item.id) {
           return (
             <EditForm key={item.id}>
+              <MovePrompt>
+                <Trans i18nKey="catalog.moveModalPrompt" values={{ itemText: item.text }}>
+                  Presunúť <strong>{{ itemText: item.text }}</strong> do kategórie:
+                </Trans>
+              </MovePrompt>
               <CategoryNameField
                 value={moveCategoryName}
                 onChange={setMoveCategoryName}

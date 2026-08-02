@@ -75,6 +75,30 @@ describe("ListRow category reassignment", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the item's own name visible while the reassign-category form is open", async () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={() => {}}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          canReassignCategory
+          categoryNames={["Mliečne"]}
+          onReassignCategory={vi.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+  });
+
   it("calls onReassignCategory with the trimmed typed category name", async () => {
     const onReassignCategory = vi.fn().mockResolvedValue(true);
     render(

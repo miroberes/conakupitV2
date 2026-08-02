@@ -265,6 +265,17 @@ describe("CatalogManageModal", () => {
     expect(onAddItemToCategory).toHaveBeenCalledWith("cat-1", "Maslo");
   });
 
+  it("keeps the item's own name visible while the move-to-category form is open", async () => {
+    renderModal();
+    await expandMyCatalog();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+  });
+
   it("moves an item to a new (existing) category and calls onMoveItemToCategory", async () => {
     const { onMoveItemToCategory } = renderModal();
     await expandMyCatalog();

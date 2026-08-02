@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import styled from "styled-components";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import ListItem from "./ListItem";
 import IconButton from "../ui/IconButton";
 import Checkbox from "../ui/Checkbox";
@@ -52,6 +52,12 @@ const ReassignError = styled.p`
   margin: 0;
 `;
 
+const ReassignPrompt = styled.p`
+  font-size: 0.9rem;
+  color: ${(props) => props.theme.colors.text};
+  margin: 0;
+`;
+
 function ListRow({
   clicked,
   content,
@@ -93,6 +99,11 @@ function ListRow({
     return (
       <StyledListRow>
         <ReassignForm>
+          <ReassignPrompt>
+            <Trans i18nKey="catalog.moveModalPrompt" values={{ itemText: content }}>
+              Presunúť <strong>{{ itemText: content }}</strong> do kategórie:
+            </Trans>
+          </ReassignPrompt>
           <CategoryNameField
             value={categoryName}
             onChange={setCategoryName}
