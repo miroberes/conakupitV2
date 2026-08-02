@@ -156,3 +156,121 @@ describe("ListRow category reassignment", () => {
     expect(onReassignCategory).not.toHaveBeenCalled();
   });
 });
+
+describe("ListRow edit/delete gating", () => {
+  it("hides the delete button and renders the item as non-clickable when canEditOrDelete is false", () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          canEditOrDelete={false}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "delete list item" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Mlieko")).toHaveStyle({ cursor: "default" });
+    expect(
+      screen.getByRole("checkbox", { name: "mark list item as done" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the delete button and a clickable item when canEditOrDelete is true", () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          canEditOrDelete
+        />
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "delete list item" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Mlieko")).toHaveStyle({ cursor: "pointer" });
+  });
+});
+
+describe("ListRow done/undone history", () => {
+  const DONE_BY = [{ uid: "u1", email: "bob@example.com", at: 1000 }];
+
+  it("does not render a history toggle when isSharedList is false, even with history entries", () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          doneBy={DONE_BY}
+          isSharedList={false}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "zobraziť históriu položky" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not render a history toggle when there is no history yet, even on a shared list", () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          isSharedList
+        />
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "zobraziť históriu položky" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders a history toggle on a shared list with history, and expands to show who/when on click", async () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          doneBy={DONE_BY}
+          isSharedList
+        />
+      </ThemeProvider>,
+    );
+
+    const toggle = screen.getByRole("button", {
+      name: "zobraziť históriu položky",
+    });
+    expect(screen.queryByText(/bob/)).not.toBeInTheDocument();
+
+    await userEvent.click(toggle);
+
+    expect(screen.getByText(/bob/)).toBeInTheDocument();
+  });
+});
