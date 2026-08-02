@@ -40,7 +40,6 @@ beforeEach(() => {
   useAuth.mockReturnValue({
     user: { uid: "test-uid" },
     isAdmin: false,
-    canEditCatalog: true,
   });
   subscribeToCatalog.mockReset();
   subscribeToCatalog.mockImplementation((categoryIds, onNext) => {
@@ -393,7 +392,6 @@ describe("CatalogContext canManageCatalogItem", () => {
     useAuth.mockReturnValue({
       user: { uid: "test-uid" },
       isAdmin: true,
-      canEditCatalog: true,
     });
     render(
       <CatalogProvider>
@@ -403,19 +401,6 @@ describe("CatalogContext canManageCatalogItem", () => {
     expect(screen.getByTestId("result")).toHaveTextContent("true");
   });
 
-  it("is false for the user's own item when canEditCatalog is false", () => {
-    useAuth.mockReturnValue({
-      user: { uid: "test-uid" },
-      isAdmin: false,
-      canEditCatalog: false,
-    });
-    render(
-      <CatalogProvider>
-        <ManageItemProbe item={{ createdBy: "test-uid" }} />
-      </CatalogProvider>,
-    );
-    expect(screen.getByTestId("result")).toHaveTextContent("false");
-  });
 });
 
 function ManageCategoryProbe({ category }) {
@@ -463,7 +448,6 @@ describe("CatalogContext canManageCategory", () => {
     useAuth.mockReturnValue({
       user: { uid: "test-uid" },
       isAdmin: true,
-      canEditCatalog: true,
     });
     render(
       <CatalogProvider>
@@ -518,7 +502,6 @@ describe("CatalogContext createCategory", () => {
     useAuth.mockReturnValue({
       user: { uid: "test-uid" },
       isAdmin: true,
-      canEditCatalog: true,
     });
     createCategory.mockResolvedValueOnce("cat-new");
     render(

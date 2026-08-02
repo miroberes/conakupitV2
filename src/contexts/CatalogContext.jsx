@@ -24,7 +24,7 @@ const CatalogContext = createContext(null);
 
 export function CatalogProvider({ children }) {
   const { t } = useTranslation();
-  const { user, isAdmin, canEditCatalog } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [catalogItems, setCatalogItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
@@ -81,9 +81,8 @@ export function CatalogProvider({ children }) {
   );
 
   const canManageCatalogItem = useCallback(
-    (item) =>
-      isAdmin || (canEditCatalog !== false && item.createdBy === user?.uid),
-    [isAdmin, canEditCatalog, user],
+    (item) => isAdmin || item.createdBy === user?.uid,
+    [isAdmin, user],
   );
 
   const findOwnCatalogItemByText = useCallback(
@@ -113,11 +112,8 @@ export function CatalogProvider({ children }) {
 
   const canManageCategory = useCallback(
     (category) =>
-      isAdmin ||
-      (canEditCatalog !== false &&
-        !category.isSystem &&
-        category.createdBy === user?.uid),
-    [isAdmin, canEditCatalog, user],
+      isAdmin || (!category.isSystem && category.createdBy === user?.uid),
+    [isAdmin, user],
   );
 
   const resolveOwnCategoryId = async (categoryName) => {
