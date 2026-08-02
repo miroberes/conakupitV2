@@ -39,24 +39,24 @@ function renderModal(onPick = vi.fn(), props = {}) {
 }
 
 async function expandMyCatalog() {
-  await userEvent.click(screen.getByText("Môj katalóg"));
+  await userEvent.click(screen.getByText(/^Môj katalóg/));
 }
 
 describe("CatalogPickerModal", () => {
   it("renders nothing when not visible", () => {
     renderModal(vi.fn(), { visible: false });
-    expect(screen.queryByText("Môj katalóg")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Môj katalóg/)).not.toBeInTheDocument();
   });
 
   it("groups the user's own categories under 'My catalog', collapsed by default", async () => {
     renderModal();
-    expect(screen.getByText("Môj katalóg")).toBeInTheDocument();
-    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
+    expect(screen.getByText(/^Môj katalóg/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Mliečne/)).not.toBeInTheDocument();
 
     await expandMyCatalog();
 
-    expect(screen.getByText("Mliečne")).toBeInTheDocument();
-    expect(screen.getByText("Pekáreň")).toBeInTheDocument();
+    expect(screen.getByText(/^Mliečne/)).toBeInTheDocument();
+    expect(screen.getByText(/^Pekáreň/)).toBeInTheDocument();
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
   });
 
@@ -76,7 +76,7 @@ describe("CatalogPickerModal", () => {
     renderModal();
     await expandMyCatalog();
 
-    await userEvent.click(screen.getByText("Mliečne"));
+    await userEvent.click(screen.getByText(/^Mliečne/));
 
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
     expect(screen.getByText("Jogurt")).toBeInTheDocument();
@@ -87,7 +87,7 @@ describe("CatalogPickerModal", () => {
     const onPick = renderModal();
     await expandMyCatalog();
 
-    await userEvent.click(screen.getByText("Mliečne"));
+    await userEvent.click(screen.getByText(/^Mliečne/));
     await userEvent.click(screen.getByText("Jogurt"));
 
     expect(onPick).toHaveBeenCalledWith("Jogurt");
@@ -97,10 +97,10 @@ describe("CatalogPickerModal", () => {
     renderModal();
     await expandMyCatalog();
 
-    await userEvent.click(screen.getByText("Mliečne"));
+    await userEvent.click(screen.getByText(/^Mliečne/));
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByText("Pekáreň"));
+    await userEvent.click(screen.getByText(/^Pekáreň/));
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
     expect(screen.getByText("Chlieb")).toBeInTheDocument();
   });
@@ -113,12 +113,12 @@ describe("CatalogPickerModal", () => {
       ],
     });
 
-    await userEvent.click(screen.getByText("Môj katalóg"));
-    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+    await userEvent.click(screen.getByText(/^Môj katalóg/));
+    expect(screen.getByText(/^Mliečne/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByText("Systémový katalóg"));
-    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
-    expect(screen.getByText("Novinky")).toBeInTheDocument();
+    await userEvent.click(screen.getByText(/^Systémový katalóg/));
+    expect(screen.queryByText(/^Mliečne/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Novinky/)).toBeInTheDocument();
   });
 
   it("renders no error text when errorMessage is not set", () => {
