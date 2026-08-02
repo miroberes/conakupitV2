@@ -4,10 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import "../i18n";
 import {
+  createItem,
   createList,
   deleteList,
   findUserByEmail,
   hasItems,
+  markItemDone,
+  markItemUndone,
   shareList,
   subscribeToItems,
   subscribeToLists,
@@ -27,6 +30,8 @@ vi.mock("../services/lists", () => ({
   createItem: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
+  markItemDone: vi.fn(),
+  markItemUndone: vi.fn(),
   findUserByEmail: vi.fn(),
   shareList: vi.fn(),
   removeShare: vi.fn(),
@@ -119,6 +124,33 @@ function CreateListProbe() {
       onClick={() => contextCreateList("Nový zoznam", "novy-zoznam")}
     >
       create
+    </button>
+  );
+}
+
+function CreateItemProbe() {
+  const { createItem: contextCreateItem } = useLists();
+  return (
+    <button type="button" onClick={() => contextCreateItem("Maslo")}>
+      create item
+    </button>
+  );
+}
+
+function MarkDoneProbe({ itemId }) {
+  const { markItemDone: contextMarkItemDone } = useLists();
+  return (
+    <button type="button" onClick={() => contextMarkItemDone(itemId)}>
+      mark done
+    </button>
+  );
+}
+
+function MarkUndoneProbe({ itemId }) {
+  const { markItemUndone: contextMarkItemUndone } = useLists();
+  return (
+    <button type="button" onClick={() => contextMarkItemUndone(itemId)}>
+      mark undone
     </button>
   );
 }
@@ -288,5 +320,64 @@ describe("ListsContext findListBySlug", () => {
     await userEvent.click(screen.getByText("find"));
 
     expect(screen.getByTestId("result")).toHaveTextContent("list-1");
+  });
+});
+
+describe("ListsContext createItem", () => {
+  it("passes the current user's uid as createdBy to the service layer", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <CreateItemProbe />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+
+    await userEvent.click(screen.getByText("create item"));
+
+    expect(createItem).toHaveBeenCalledWith("list-1", "Maslo", "test-uid");
+  });
+});
+
+describe("ListsContext markItemDone / markItemUndone", () => {
+  it("marks an item done, passing the current user's uid and email", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <MarkDoneProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+
+    await userEvent.click(screen.getByText("mark done"));
+
+    expect(markItemDone).toHaveBeenCalledWith(
+      "list-1",
+      "item-1",
+      "test-uid",
+      "alice@example.com",
+    );
+  });
+
+  it("marks an item undone, passing the current user's uid and email", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <MarkUndoneProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+
+    await userEvent.click(screen.getByText("mark undone"));
+
+    expect(markItemUndone).toHaveBeenCalledWith(
+      "list-1",
+      "item-1",
+      "test-uid",
+      "alice@example.com",
+    );
   });
 });

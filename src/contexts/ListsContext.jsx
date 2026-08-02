@@ -14,6 +14,8 @@ import {
   deleteList as serviceDeleteList,
   findUserByEmail,
   hasItems,
+  markItemDone as serviceMarkItemDone,
+  markItemUndone as serviceMarkItemUndone,
   removeShare as serviceRemoveShare,
   shareList as serviceShareList,
   subscribeToItems,
@@ -154,7 +156,7 @@ export function ListsProvider({ children }) {
 
   const createItem = async (text) => {
     if (!currentListId || !user) return;
-    await serviceCreateItem(currentListId, text);
+    await serviceCreateItem(currentListId, text, user.uid);
   };
 
   const updateItem = async (itemId, fields) => {
@@ -163,6 +165,14 @@ export function ListsProvider({ children }) {
 
   const deleteItem = async (itemId) => {
     await serviceDeleteItem(currentListId, itemId);
+  };
+
+  const markItemDone = async (itemId) => {
+    await serviceMarkItemDone(currentListId, itemId, user.uid, user.email);
+  };
+
+  const markItemUndone = async (itemId) => {
+    await serviceMarkItemUndone(currentListId, itemId, user.uid, user.email);
   };
 
   const shareList = async (listId, email) => {
@@ -197,6 +207,8 @@ export function ListsProvider({ children }) {
     createItem,
     updateItem,
     deleteItem,
+    markItemDone,
+    markItemUndone,
     shareList,
     removeShare,
     clearListsError,
