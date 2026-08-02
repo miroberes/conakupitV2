@@ -47,6 +47,7 @@ function ListOfItems({
   currentUserId,
   canManageCatalogItem,
   isListOwner,
+  isSharedList = false,
   manageableCategoryNames,
   onReassignCategory,
   clicked,
@@ -104,26 +105,34 @@ function ListOfItems({
           {groups.map(({ categoryName, entries }) => (
             <div key={categoryName}>
               <CategoryHeading>{categoryName}</CategoryHeading>
-              {entries.map(({ id, item, matchedCatalogItem }) => (
-                <ListRow
-                  key={id}
-                  itemKey={id}
-                  clicked={() => clicked(id)}
-                  content={item.listItemText}
-                  done={item.listItemDone}
-                  onDelete={onDelete}
-                  markdone={markdone}
-                  canReassignCategory={
-                    Boolean(matchedCatalogItem) &&
-                    isListOwner &&
-                    canManageCatalogItem(matchedCatalogItem)
-                  }
-                  categoryNames={manageableCategoryNames}
-                  onReassignCategory={(newCategoryName) =>
-                    onReassignCategory(matchedCatalogItem.id, newCategoryName)
-                  }
-                />
-              ))}
+              {entries.map(({ id, item, matchedCatalogItem }) => {
+                const canEditOrDelete =
+                  isListOwner || item.createdBy === currentUserId;
+                return (
+                  <ListRow
+                    key={id}
+                    itemKey={id}
+                    clicked={() => clicked(id)}
+                    content={item.listItemText}
+                    done={item.listItemDone}
+                    onDelete={onDelete}
+                    markdone={markdone}
+                    canEditOrDelete={canEditOrDelete}
+                    doneBy={item.doneBy}
+                    undoneBy={item.undoneBy}
+                    isSharedList={isSharedList}
+                    canReassignCategory={
+                      Boolean(matchedCatalogItem) &&
+                      isListOwner &&
+                      canManageCatalogItem(matchedCatalogItem)
+                    }
+                    categoryNames={manageableCategoryNames}
+                    onReassignCategory={(newCategoryName) =>
+                      onReassignCategory(matchedCatalogItem.id, newCategoryName)
+                    }
+                  />
+                );
+              })}
             </div>
           ))}
         </div>

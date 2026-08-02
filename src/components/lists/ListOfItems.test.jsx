@@ -154,3 +154,53 @@ describe("ListOfItems category grouping", () => {
     expect(screen.getByText("Nezaradené")).toBeInTheDocument();
   });
 });
+
+describe("ListOfItems item ownership gating", () => {
+  it("hides the delete button for an item the current user did not create, when they are not the list owner", () => {
+    const listItems = {
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        createdBy: "owner-uid",
+      },
+    };
+
+    renderListOfItems({ listItems, currentUserId: "member-uid", isListOwner: false });
+
+    expect(
+      screen.queryByRole("button", { name: "delete list item" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the delete button for an item the current user created themselves, even as a non-owner", () => {
+    const listItems = {
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        createdBy: "member-uid",
+      },
+    };
+
+    renderListOfItems({ listItems, currentUserId: "member-uid", isListOwner: false });
+
+    expect(
+      screen.getByRole("button", { name: "delete list item" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the delete button for any item when the current user is the list owner", () => {
+    const listItems = {
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        createdBy: "someone-else-uid",
+      },
+    };
+
+    renderListOfItems({ listItems, currentUserId: "owner-uid", isListOwner: true });
+
+    expect(
+      screen.getByRole("button", { name: "delete list item" }),
+    ).toBeInTheDocument();
+  });
+});

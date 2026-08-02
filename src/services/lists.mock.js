@@ -24,12 +24,20 @@ export async function deleteList(listId) {
   store.deleteList(listId);
 }
 
-export async function createItem(listId, text) {
-  store.createItem(listId, text);
+export async function createItem(listId, text, createdBy) {
+  store.createItem(listId, text, createdBy);
 }
 
 export async function updateItem(listId, itemId, fields) {
   store.updateItem(listId, itemId, fields);
+}
+
+export async function markItemDone(listId, itemId, uid, email) {
+  store.markItemDone(listId, itemId, uid, email);
+}
+
+export async function markItemUndone(listId, itemId, uid, email) {
+  store.markItemUndone(listId, itemId, uid, email);
 }
 
 export async function deleteItem(listId, itemId) {

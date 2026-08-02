@@ -30,6 +30,9 @@
   "item.duplicate": "Táto položka sa už v zozname nachádza",
   "item.editSubmit": "Upraviť",
   "item.addSubmit": "Pridať",
+  "item.historyToggle": "zobraziť históriu položky",
+  "item.historyDone": "{{email}} – dokončené {{time}}",
+  "item.historyUndone": "{{email}} – vrátené {{time}}",
 
   "list.myLists": "Moje zoznamy",
   "list.createNew": "Vytvoriť nový zoznam",

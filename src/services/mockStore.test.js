@@ -280,8 +280,8 @@ describe("mockStore lists and items", () => {
       items = data;
     });
 
-    store.createItem(listId, "Prvá položka");
-    store.createItem(listId, "Druhá položka");
+    store.createItem(listId, "Prvá položka", alice.uid);
+    store.createItem(listId, "Druhá položka", alice.uid);
 
     const orderedTexts = Object.values(items).map((i) => i.listItemText);
     expect(orderedTexts).toEqual(["Prvá položka", "Druhá položka"]);
@@ -292,6 +292,67 @@ describe("mockStore lists and items", () => {
 
     store.deleteItem(listId, firstItemId);
     expect(items[firstItemId]).toBeUndefined();
+  });
+
+  it("stamps createdBy on new items", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    store.createList(alice.uid, alice.email, "Testovací zoznam 2");
+    const listId = Object.keys(aliceLists).find(
+      (id) => aliceLists[id].listName === "Testovací zoznam 2",
+    );
+
+    let items;
+    store.subscribeToItems(listId, (data) => {
+      items = data;
+    });
+    store.createItem(listId, "Položka", alice.uid);
+
+    const [itemId] = Object.keys(items);
+    expect(items[itemId].createdBy).toBe(alice.uid);
+  });
+
+  it("markItemDone appends to doneBy and sets listItemDone true; markItemUndone appends to undoneBy and sets it false", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const bob = store.findUserByEmail("bob@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    store.createList(alice.uid, alice.email, "Testovací zoznam 3");
+    const listId = Object.keys(aliceLists).find(
+      (id) => aliceLists[id].listName === "Testovací zoznam 3",
+    );
+
+    let items;
+    store.subscribeToItems(listId, (data) => {
+      items = data;
+    });
+    store.createItem(listId, "Položka", alice.uid);
+    const [itemId] = Object.keys(items);
+
+    store.markItemDone(listId, itemId, bob.uid, bob.email);
+    expect(items[itemId].listItemDone).toBe(true);
+    expect(items[itemId].doneBy).toHaveLength(1);
+    expect(items[itemId].doneBy[0]).toMatchObject({
+      uid: bob.uid,
+      email: bob.email,
+    });
+    expect(typeof items[itemId].doneBy[0].at).toBe("number");
+
+    store.markItemUndone(listId, itemId, alice.uid, alice.email);
+    expect(items[itemId].listItemDone).toBe(false);
+    expect(items[itemId].undoneBy).toHaveLength(1);
+    expect(items[itemId].undoneBy[0]).toMatchObject({
+      uid: alice.uid,
+      email: alice.email,
+    });
+
+    // doneBy history is preserved across the undo
+    expect(items[itemId].doneBy).toHaveLength(1);
   });
 
   it("deletes a list", () => {

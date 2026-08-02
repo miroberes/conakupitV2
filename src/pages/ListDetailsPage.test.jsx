@@ -44,6 +44,8 @@ const baseLists = {
   createItem: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
+  markItemDone: vi.fn(),
+  markItemUndone: vi.fn(),
   shareList: vi.fn(),
   removeShare: vi.fn(),
   clearListsError: vi.fn(),
@@ -360,5 +362,61 @@ describe("ListDetailsPage valid list", () => {
       screen.getByText("Chyba: Zoznam s názvom Drogéria už existuje"),
     ).toBeInTheDocument();
     expect(updateList).not.toHaveBeenCalled();
+  });
+
+  it("shows the owner's email tag for a non-owner member, and hides it for the owner", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-2", email: "bob@example.com" },
+      canEditCatalog: true,
+    });
+    const lists = {
+      list1: {
+        ...LIST,
+        ownerEmail: "alice@example.com",
+        members: ["user-1", "user-2"],
+      },
+    };
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists,
+      items: {},
+      findListBySlug: findListBySlugFor(lists),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    expect(screen.getByText("(alice)")).toBeInTheDocument();
+  });
+
+  it("marks an item done via markItemDone, and undone via markItemUndone", async () => {
+    const markItemDone = vi.fn();
+    const markItemUndone = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      canEditCatalog: true,
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {
+        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+      },
+      markItemDone,
+      markItemUndone,
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "mark list item as done" }),
+    );
+
+    expect(markItemDone).toHaveBeenCalledWith("item1");
+    expect(markItemUndone).not.toHaveBeenCalled();
   });
 });

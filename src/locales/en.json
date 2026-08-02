@@ -30,6 +30,9 @@
   "item.duplicate": "This item is already on the list",
   "item.editSubmit": "Edit",
   "item.addSubmit": "Add",
+  "item.historyToggle": "show item history",
+  "item.historyDone": "{{email}} – done {{time}}",
+  "item.historyUndone": "{{email}} – undone {{time}}",
 
   "list.myLists": "My lists",
   "list.createNew": "Create new list",
