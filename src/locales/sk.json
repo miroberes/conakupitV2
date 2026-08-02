@@ -66,7 +66,6 @@
   "catalog.manageTitle": "Spravovať katalóg",
   "catalog.edit": "upraviť položku katalógu",
   "catalog.delete": "zmazať položku katalógu",
-  "catalog.manageDisabled": "Vaše úpravy katalógu boli dočasne pozastavené.",
   "catalog.renameCategory": "premenovať kategóriu",
   "catalog.deleteCategory": "zmazať kategóriu",
   "catalog.moveItem": "presunúť položku do inej kategórie",
