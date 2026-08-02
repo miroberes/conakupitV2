@@ -42,13 +42,9 @@ test.describe("catalog picker modal counts", () => {
 
     // Each category should show a count, e.g., "Pekáreň (n items)"
     // "Pekáreň" has seeded items including "Chlieb"
-    await expect(
-      page.getByText(categoryPattern("Pekáreň")),
-    ).toBeVisible();
+    await expect(page.getByText(categoryPattern("Pekáreň"))).toBeVisible();
 
     // "Mliečne" is also a seeded category
-    await expect(
-      page.getByText(categoryPattern("Mliečne")),
-    ).toBeVisible();
+    await expect(page.getByText(categoryPattern("Mliečne"))).toBeVisible();
   });
 });
