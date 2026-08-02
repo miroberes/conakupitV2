@@ -24,8 +24,8 @@ export async function deleteList(listId) {
   store.deleteList(listId);
 }
 
-export async function createItem(listId, text, createdBy) {
-  store.createItem(listId, text, createdBy);
+export async function createItem(listId, text, createdBy, categoryId) {
+  store.createItem(listId, text, createdBy, categoryId);
 }
 
 export async function updateItem(listId, itemId, fields) {

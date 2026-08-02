@@ -131,9 +131,14 @@ function CreateListProbe() {
 function CreateItemProbe() {
   const { createItem: contextCreateItem } = useLists();
   return (
-    <button type="button" onClick={() => contextCreateItem("Maslo")}>
-      create item
-    </button>
+    <div>
+      <button type="button" onClick={() => contextCreateItem("Maslo")}>
+        create item
+      </button>
+      <button type="button" onClick={() => contextCreateItem("Maslo", "cat-1")}>
+        create item with category
+      </button>
+    </div>
   );
 }
 
@@ -336,7 +341,47 @@ describe("ListsContext createItem", () => {
 
     await userEvent.click(screen.getByText("create item"));
 
-    expect(createItem).toHaveBeenCalledWith("list-1", "Maslo", "test-uid");
+    expect(createItem).toHaveBeenCalledWith("list-1", "Maslo", "test-uid", undefined);
+  });
+
+  it("passes categoryId through to the service when provided", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <CreateItemProbe />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+
+    await userEvent.click(screen.getByText("create item with category"));
+
+    expect(createItem).toHaveBeenCalledWith(
+      "list-1",
+      "Maslo",
+      "test-uid",
+      "cat-1",
+    );
+  });
+
+  it("passes undefined categoryId through when not provided", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <CreateItemProbe />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+
+    await userEvent.click(screen.getByText("create item"));
+
+    expect(createItem).toHaveBeenCalledWith(
+      "list-1",
+      "Maslo",
+      "test-uid",
+      undefined,
+    );
   });
 });
 

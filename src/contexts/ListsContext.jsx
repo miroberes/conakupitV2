@@ -154,9 +154,9 @@ export function ListsProvider({ children }) {
     return true;
   };
 
-  const createItem = async (text) => {
+  const createItem = async (text, categoryId) => {
     if (!currentListId || !user) return;
-    await serviceCreateItem(currentListId, text, user.uid);
+    await serviceCreateItem(currentListId, text, user.uid, categoryId);
   };
 
   const updateItem = async (itemId, fields) => {

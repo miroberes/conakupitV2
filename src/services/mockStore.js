@@ -413,14 +413,16 @@ export function subscribeToItems(listId, onNext) {
   });
 }
 
-export function createItem(listId, text, createdBy) {
+export function createItem(listId, text, createdBy, categoryId) {
   ensureStore();
-  itemsByListId.get(listId).set(nextId(), {
+  const fields = {
     listItemText: text,
     listItemDone: false,
     createdAt: nextCreatedAt(),
     createdBy,
-  });
+  };
+  if (categoryId) fields.categoryId = categoryId;
+  itemsByListId.get(listId).set(nextId(), fields);
   getItemsTopic(listId).publish();
 }
 
