@@ -97,6 +97,7 @@ function CatalogPickerModal({
     <CategoryGroup
       key={category.id}
       category={category}
+      itemCount={items.length}
       open={openCategoryId === category.id}
       onToggle={() => toggleCategory(category.id)}
     >
@@ -123,6 +124,7 @@ function CatalogPickerModal({
       {myGroups.length > 0 && (
         <CatalogSection
           title={t("catalog.myCatalog")}
+          count={myGroups.length}
           open={openSection === "my"}
           onToggle={() => toggleSection("my")}
         >
@@ -132,6 +134,7 @@ function CatalogPickerModal({
       {systemGroups.length > 0 && (
         <CatalogSection
           title={t("catalog.systemCatalog")}
+          count={systemGroups.length}
           open={openSection === "system"}
           onToggle={() => toggleSection("system")}
         >
