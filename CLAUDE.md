@@ -71,7 +71,7 @@ users/{uid}
   email: string
 ```
 
-Security rules: any `members` uid can read/write items; only the `ownerId` can modify `sharedWith`/`members` or delete the list.
+Security rules: any `members` uid can read and toggle-done items; only the `ownerId` or the item's `createdBy` uid may edit or delete an item; only the `ownerId` can modify `sharedWith`/`members` or delete the list.
 
 ### UI structure
 
