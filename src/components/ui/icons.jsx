@@ -185,6 +185,21 @@ export function MoveToCategoryIcon(props) {
   );
 }
 
+export function HistoryIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M10 6.5v3.8l2.6 1.6"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function BackIcon(props) {
   return (
     <svg {...base} {...props}>
