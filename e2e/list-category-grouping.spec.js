@@ -95,7 +95,7 @@ test.describe("list view category grouping and reassignment", () => {
     ).toHaveCount(0);
   });
 
-  test("picking a chip suggestion only prefills the name — no catalog prompt, and the item's category stays independently reassignable", async ({
+  test("picking a chip suggestion requires manual category assignment, and the item's category stays independently reassignable", async ({
     page,
   }) => {
     await login(page, ALICE);
@@ -110,16 +110,18 @@ test.describe("list view category grouping and reassignment", () => {
     await page.fill("textarea", "Masl");
     await page.getByRole("button", { name: "Maslo", exact: true }).click();
 
-    // picking the chip only prefilled the name and added the item directly —
-    // no "save to catalog" prompt, since the text is already catalogued.
-    await expect(page.getByText(/do katalógu\?/)).not.toBeVisible();
+    // picking the chip prefills the name but still requires manual category
+    // assignment via the modal (no automatic category inference from catalog match).
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByPlaceholder("Kategória").fill("Mliečne");
+    await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+
+    // "Maslo" now appears grouped under "Mliečne"
     await expect(
       page.locator("text=Mliečne").locator("xpath=..").getByText("Maslo"),
     ).toBeVisible();
 
-    // the category came from the existing catalog match, not from any
-    // metadata carried over by the chip click — it can still be reassigned
-    // independently, same as a typed item.
+    // the item can still be reassigned independently, same as a typed item.
     await page
       .locator("text=Maslo")
       .locator("xpath=../..")
