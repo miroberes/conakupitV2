@@ -5,7 +5,7 @@ const StyledListItem = styled.span`
   flex: 1;
   min-width: 0;
   font-size: 0.9rem;
-  cursor: pointer;
+  cursor: ${(props) => (props.$clickable ? "pointer" : "default")};
   text-decoration: ${(props) => (props.$done ? "line-through" : "none")};
   color: ${(props) =>
     props.$done ? props.theme.colors.textMuted : props.theme.colors.text};
@@ -13,7 +13,7 @@ const StyledListItem = styled.span`
 
 function ListItem({ done, clicked, content }) {
   return (
-    <StyledListItem $done={done} onClick={clicked}>
+    <StyledListItem $done={done} $clickable={!!clicked} onClick={clicked}>
       {content}
     </StyledListItem>
   );
