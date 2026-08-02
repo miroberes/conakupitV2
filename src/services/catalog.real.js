@@ -4,30 +4,83 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
+  query,
   serverTimestamp,
   updateDoc,
+  where,
   writeBatch,
 } from "firebase/firestore";
 import { getFirebaseDb } from "../firebase";
 
-export function subscribeToCatalog(onNext, onError) {
-  return onSnapshot(
-    collection(getFirebaseDb(), "catalogItems"),
-    (snapshot) => {
-      onNext(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
-    },
-    onError,
+export function subscribeToCatalog(categoryIds, onNext, onError) {
+  if (categoryIds.length === 0) {
+    onNext([]);
+    return () => {};
+  }
+
+  const db = getFirebaseDb();
+  const col = collection(db, "catalogItems");
+  const chunks = [];
+  for (let i = 0; i < categoryIds.length; i += 30) {
+    chunks.push(categoryIds.slice(i, i + 30));
+  }
+
+  const perChunkDocs = chunks.map(() => null);
+  const emit = () => {
+    if (perChunkDocs.some((docs) => docs === null)) return;
+    onNext(perChunkDocs.flat());
+  };
+
+  const unsubs = chunks.map((chunk, i) =>
+    onSnapshot(
+      query(col, where("categoryId", "in", chunk)),
+      (snapshot) => {
+        perChunkDocs[i] = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        emit();
+      },
+      onError,
+    ),
   );
+
+  return () => unsubs.forEach((unsub) => unsub());
 }
 
-export function subscribeToCategories(onNext, onError) {
-  return onSnapshot(
-    collection(getFirebaseDb(), "catalogCategories"),
+export function subscribeToCategories(uid, onNext, onError) {
+  const db = getFirebaseDb();
+  const col = collection(db, "catalogCategories");
+  const ownQuery = query(col, where("createdBy", "==", uid));
+  const systemQuery = query(col, where("isSystem", "==", true));
+
+  let ownDocs = null;
+  let systemDocs = null;
+  const emit = () => {
+    if (ownDocs === null || systemDocs === null) return;
+    const byId = new Map();
+    [...ownDocs, ...systemDocs].forEach((doc) => byId.set(doc.id, doc));
+    onNext([...byId.values()]);
+  };
+
+  const unsubOwn = onSnapshot(
+    ownQuery,
     (snapshot) => {
-      onNext(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+      ownDocs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      emit();
     },
     onError,
   );
+  const unsubSystem = onSnapshot(
+    systemQuery,
+    (snapshot) => {
+      systemDocs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      emit();
+    },
+    onError,
+  );
+
+  return () => {
+    unsubOwn();
+    unsubSystem();
+  };
 }
 
 export async function createCategory(name, createdBy, isSystem) {
