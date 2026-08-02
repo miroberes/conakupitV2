@@ -413,12 +413,13 @@ export function subscribeToItems(listId, onNext) {
   });
 }
 
-export function createItem(listId, text) {
+export function createItem(listId, text, createdBy) {
   ensureStore();
   itemsByListId.get(listId).set(nextId(), {
     listItemText: text,
     listItemDone: false,
     createdAt: nextCreatedAt(),
+    createdBy,
   });
   getItemsTopic(listId).publish();
 }
@@ -427,6 +428,30 @@ export function updateItem(listId, itemId, fields) {
   ensureStore();
   const items = itemsByListId.get(listId);
   items.set(itemId, { ...items.get(itemId), ...fields });
+  getItemsTopic(listId).publish();
+}
+
+export function markItemDone(listId, itemId, uid, email) {
+  ensureStore();
+  const items = itemsByListId.get(listId);
+  const item = items.get(itemId);
+  items.set(itemId, {
+    ...item,
+    listItemDone: true,
+    doneBy: [...(item.doneBy || []), { uid, email, at: Date.now() }],
+  });
+  getItemsTopic(listId).publish();
+}
+
+export function markItemUndone(listId, itemId, uid, email) {
+  ensureStore();
+  const items = itemsByListId.get(listId);
+  const item = items.get(itemId);
+  items.set(itemId, {
+    ...item,
+    listItemDone: false,
+    undoneBy: [...(item.undoneBy || []), { uid, email, at: Date.now() }],
+  });
   getItemsTopic(listId).publish();
 }
 
