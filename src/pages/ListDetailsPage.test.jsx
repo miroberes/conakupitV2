@@ -522,3 +522,102 @@ describe("ListDetailsPage item creation flows", () => {
     expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
   });
 });
+
+describe("ListDetailsPage item reassignment", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  function setup(catalogOverrides = {}, listsOverrides = {}) {
+    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {
+        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+      },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      ...listsOverrides,
+    });
+    useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
+    renderAt("/list-editor/user-1/nakup");
+  }
+
+  async function triggerReassign(categoryName) {
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), categoryName);
+    await userEvent.click(screen.getByText("Uložiť"));
+  }
+
+  it("does not call updateItem (or touch the catalog) when the category name cannot be resolved", async () => {
+    const updateItem = vi.fn();
+    const moveCatalogItemToCategory = vi.fn();
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue(null);
+    setup({ resolveOwnCategoryId, moveCatalogItemToCategory }, { updateItem });
+
+    await triggerReassign("Mliečne");
+
+    expect(resolveOwnCategoryId).toHaveBeenCalledWith("Mliečne");
+    expect(updateItem).not.toHaveBeenCalled();
+    expect(moveCatalogItemToCategory).not.toHaveBeenCalled();
+    // the reassign form stays open on failure - the save/cancel buttons for
+    // it are still present instead of the plain reassign trigger button.
+    expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
+  });
+
+  it("calls updateItem with the resolved categoryId on success", async () => {
+    const updateItem = vi.fn();
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
+    setup(
+      { resolveOwnCategoryId, findOwnCatalogItemByText: () => null },
+      { updateItem },
+    );
+
+    await triggerReassign("Mliečne");
+
+    expect(updateItem).toHaveBeenCalledWith("item1", { categoryId: "cat-1" });
+  });
+
+  it("also moves the matching own catalog item to the resolved category, when one exists", async () => {
+    const updateItem = vi.fn();
+    const moveCatalogItemToCategory = vi.fn();
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
+    const findOwnCatalogItemByText = vi.fn(() => ({ id: "ci-1", text: "Mlieko" }));
+    setup(
+      { resolveOwnCategoryId, findOwnCatalogItemByText, moveCatalogItemToCategory },
+      { updateItem },
+    );
+
+    await triggerReassign("Mliečne");
+
+    expect(findOwnCatalogItemByText).toHaveBeenCalledWith("Mlieko");
+    expect(moveCatalogItemToCategory).toHaveBeenCalledWith("ci-1", "cat-1");
+  });
+
+  it("skips the catalog sync (but still succeeds and closes the form) when there's no matching own catalog item", async () => {
+    const updateItem = vi.fn();
+    const moveCatalogItemToCategory = vi.fn();
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
+    const findOwnCatalogItemByText = vi.fn(() => null);
+    setup(
+      { resolveOwnCategoryId, findOwnCatalogItemByText, moveCatalogItemToCategory },
+      { updateItem },
+    );
+
+    await triggerReassign("Mliečne");
+
+    expect(updateItem).toHaveBeenCalledWith("item1", { categoryId: "cat-1" });
+    expect(moveCatalogItemToCategory).not.toHaveBeenCalled();
+    // form closed on success: the reassign trigger button is back, and the
+    // category input is gone.
+    expect(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+  });
+});
