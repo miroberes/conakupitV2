@@ -27,6 +27,8 @@ function renderModal(props = {}) {
   const onMoveItemToCategory = vi.fn().mockResolvedValue(true);
   const onClose = vi.fn();
   const canDeleteCategory = props.canDeleteCategory ?? vi.fn().mockReturnValue(true);
+  const resolveOwnCategoryId =
+    props.resolveOwnCategoryId ?? vi.fn().mockResolvedValue("cat-1");
   render(
     <ThemeProvider theme={theme}>
       <CatalogManageModal
@@ -37,7 +39,6 @@ function renderModal(props = {}) {
         canManageCatalogItem={(item) => item.createdBy === "alice"}
         canManageCategory={(category) => category.createdBy === "alice"}
         canDeleteCategory={canDeleteCategory}
-        canEditCatalog
         isAdmin={false}
         catalogError={null}
         onUpdate={onUpdate}
@@ -47,6 +48,7 @@ function renderModal(props = {}) {
         onDeleteCategory={onDeleteCategory}
         onAddItemToCategory={onAddItemToCategory}
         onMoveItemToCategory={onMoveItemToCategory}
+        resolveOwnCategoryId={resolveOwnCategoryId}
         onClose={onClose}
         {...props}
       />
@@ -60,6 +62,7 @@ function renderModal(props = {}) {
     onDeleteCategory,
     onAddItemToCategory,
     onMoveItemToCategory,
+    resolveOwnCategoryId,
     onClose,
     canDeleteCategory,
   };
@@ -286,7 +289,7 @@ describe("CatalogManageModal", () => {
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(onMoveItemToCategory).toHaveBeenCalledWith("1", "Ovocie");
+    expect(onMoveItemToCategory).toHaveBeenCalledWith("1", "cat-1");
   });
 
   it("shows an error and does not call onMoveItemToCategory for a too-short category name", async () => {
@@ -481,13 +484,6 @@ describe("CatalogManageModal", () => {
       currentUserId: "admin",
     });
     expect(screen.getByText("Systémový katalóg (0)")).toBeInTheDocument();
-  });
-
-  it("shows the disabled notice when canEditCatalog is false", () => {
-    renderModal({ canEditCatalog: false });
-    expect(
-      screen.getByText("Vaše úpravy katalógu boli dočasne pozastavené."),
-    ).toBeInTheDocument();
   });
 
   it("shows catalogError inline when present", () => {

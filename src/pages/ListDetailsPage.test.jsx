@@ -95,7 +95,6 @@ describe("ListDetailsPage not-found handling", () => {
     const navigate = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue(baseLists);
     useCatalog.mockReturnValue(baseCatalog);
@@ -124,7 +123,6 @@ describe("ListDetailsPage valid list", () => {
     const selectList = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -148,7 +146,6 @@ describe("ListDetailsPage valid list", () => {
     const selectList = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -172,7 +169,6 @@ describe("ListDetailsPage valid list", () => {
   it("shows share, delete and edit icons for the owner, hides them for a non-owner member", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-2", email: "bob@example.com" },
-      canEditCatalog: true,
     });
     const lists = { list1: { ...LIST, members: ["user-1", "user-2"] } };
     useLists.mockReturnValue({
@@ -196,7 +192,6 @@ describe("ListDetailsPage valid list", () => {
   it("shows share, delete and edit icons for the owner", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     const lists = { list1: { ...LIST, members: ["user-1", "user-2"] } };
     useLists.mockReturnValue({
@@ -220,7 +215,6 @@ describe("ListDetailsPage valid list", () => {
     const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -249,7 +243,6 @@ describe("ListDetailsPage valid list", () => {
     const navigate = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -280,7 +273,6 @@ describe("ListDetailsPage valid list", () => {
     const selectList = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     const lists = { list1: LIST };
     useLists.mockReturnValue({
@@ -346,7 +338,6 @@ describe("ListDetailsPage valid list", () => {
     };
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,
@@ -375,7 +366,6 @@ describe("ListDetailsPage valid list", () => {
   it("shows the owner's email tag for a non-owner member, and hides it for the owner", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-2", email: "bob@example.com" },
-      canEditCatalog: true,
     });
     const lists = {
       list1: {
@@ -403,7 +393,6 @@ describe("ListDetailsPage valid list", () => {
     const markItemUndone = vi.fn();
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
-      canEditCatalog: true,
     });
     useLists.mockReturnValue({
       ...baseLists,

@@ -69,7 +69,7 @@ const NotFoundMessage = styled.div`
 function ListDetailsPage() {
   const { userId, listSlug } = useParams();
   const navigate = useNavigate();
-  const { user, canEditCatalog, isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { t } = useTranslation();
   const {
     lists,
@@ -574,7 +574,6 @@ function ListDetailsPage() {
           canManageCatalogItem={canManageCatalogItem}
           canManageCategory={canManageCategory}
           canDeleteCategory={canDeleteCategory}
-          canEditCatalog={canEditCatalog}
           isAdmin={isAdmin}
           catalogError={catalogError}
           onUpdate={updateCatalogItemInContext}
@@ -584,6 +583,7 @@ function ListDetailsPage() {
           onDeleteCategory={deleteCategory}
           onAddItemToCategory={addItemToCategory}
           onMoveItemToCategory={moveCatalogItemToCategory}
+          resolveOwnCategoryId={resolveOwnCategoryId}
           onClose={handleCloseCatalogManage}
         />
       )}

@@ -26,12 +26,6 @@ const ErrorText = styled.p`
   margin: 0 0 8px;
 `;
 
-const Notice = styled.p`
-  font-size: 0.82rem;
-  color: ${(props) => props.theme.colors.textMuted};
-  margin: 0 0 8px;
-`;
-
 const ItemRow = styled.div`
   display: flex;
   align-items: center;
@@ -103,7 +97,6 @@ function CatalogManageModal({
   canManageCatalogItem,
   canManageCategory,
   canDeleteCategory,
-  canEditCatalog,
   isAdmin,
   catalogError,
   onUpdate,
@@ -113,6 +106,7 @@ function CatalogManageModal({
   onDeleteCategory,
   onAddItemToCategory,
   onMoveItemToCategory,
+  resolveOwnCategoryId,
   onClose,
 }) {
   const { t } = useTranslation();
@@ -192,7 +186,9 @@ function CatalogManageModal({
       setLocalError(t("catalog.categoryTooShort"));
       return;
     }
-    const success = await onMoveItemToCategory(movingId, trimmed);
+    const categoryId = await resolveOwnCategoryId(trimmed);
+    if (!categoryId) return;
+    const success = await onMoveItemToCategory(movingId, categoryId);
     if (success) cancelMove();
   };
 
@@ -323,7 +319,6 @@ function CatalogManageModal({
   return (
     <Modal onClose={onClose} wide>
       <Title>{t("catalog.manageTitle")}</Title>
-      {!canEditCatalog && <Notice>{t("catalog.manageDisabled")}</Notice>}
       {(catalogError || localError) && (
         <ErrorText>
           {t("common.errorPrefix", { message: catalogError || localError })}
