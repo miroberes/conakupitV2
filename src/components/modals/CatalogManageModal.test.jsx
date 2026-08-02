@@ -318,6 +318,57 @@ describe("CatalogManageModal", () => {
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
+  it("closes an open category rename form when an item's edit form is opened", async () => {
+    renderModal();
+    await expandMyCatalog();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "premenovať kategóriu" }),
+    );
+    expect(screen.getByDisplayValue("Mliečne")).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "upraviť položku katalógu" }),
+    );
+
+    expect(screen.queryByDisplayValue("Mliečne")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Mlieko")).toBeInTheDocument();
+  });
+
+  it("closes an open item edit form when a category rename form is opened", async () => {
+    renderModal();
+    await expandMyCatalog();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "upraviť položku katalógu" }),
+    );
+    expect(screen.getByDisplayValue("Mlieko")).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "premenovať kategóriu" }),
+    );
+
+    expect(screen.queryByDisplayValue("Mlieko")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Mliečne")).toBeInTheDocument();
+  });
+
+  it("closes an open item move form when a category add-item form is opened", async () => {
+    renderModal();
+    await expandMyCatalog();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+    expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "pridať položku do kategórie" }),
+    );
+
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+  });
+
   it("only shows the move-to-category icon for items the user can manage", async () => {
     renderModal({ isAdmin: true });
     await expandMyCatalog();
