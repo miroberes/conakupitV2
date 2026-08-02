@@ -13,6 +13,8 @@ export const {
   createItem,
   updateItem,
   deleteItem,
+  markItemDone,
+  markItemUndone,
   findUserByEmail,
   shareList,
   removeShare,

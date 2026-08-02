@@ -108,11 +108,12 @@ export async function deleteList(listId) {
   await deleteDoc(doc(getFirebaseDb(), "lists", listId));
 }
 
-export async function createItem(listId, text) {
+export async function createItem(listId, text, createdBy) {
   await addDoc(collection(getFirebaseDb(), "lists", listId, "items"), {
     listItemText: text,
     listItemDone: false,
     createdAt: serverTimestamp(),
+    createdBy,
   });
 }
 
@@ -121,6 +122,20 @@ export async function updateItem(listId, itemId, fields) {
     doc(getFirebaseDb(), "lists", listId, "items", itemId),
     fields,
   );
+}
+
+export async function markItemDone(listId, itemId, uid, email) {
+  await updateDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId), {
+    listItemDone: true,
+    doneBy: arrayUnion({ uid, email, at: Date.now() }),
+  });
+}
+
+export async function markItemUndone(listId, itemId, uid, email) {
+  await updateDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId), {
+    listItemDone: false,
+    undoneBy: arrayUnion({ uid, email, at: Date.now() }),
+  });
 }
 
 export async function deleteItem(listId, itemId) {
