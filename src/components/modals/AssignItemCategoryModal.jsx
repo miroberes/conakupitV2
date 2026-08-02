@@ -31,12 +31,12 @@ const ButtonRow = styled.div`
   margin-top: 16px;
 `;
 
-function SaveToCatalogModal({
+function AssignItemCategoryModal({
   visible,
   itemText,
   categories,
   catalogError,
-  onSave,
+  onConfirm,
   onSkip,
 }) {
   const { t } = useTranslation();
@@ -48,7 +48,7 @@ function SaveToCatalogModal({
 
   const trimmedCategory = category.trim();
 
-  const handleSave = async () => {
+  const handleConfirm = async () => {
     if (!trimmedCategory) return;
     setLocalError(null);
     if (trimmedCategory.length < 3) {
@@ -56,7 +56,7 @@ function SaveToCatalogModal({
       return;
     }
     setSubmitting(true);
-    const success = await onSave(itemText, category);
+    const success = await onConfirm(itemText, category);
     setSubmitting(false);
     if (success) {
       setCategory("");
@@ -94,7 +94,7 @@ function SaveToCatalogModal({
         </Button>
         <Button
           visible
-          clicked={handleSave}
+          clicked={handleConfirm}
           disabled={submitting || !trimmedCategory}
         >
           {t("catalog.save")}
@@ -104,4 +104,4 @@ function SaveToCatalogModal({
   );
 }
 
-export default SaveToCatalogModal;
+export default AssignItemCategoryModal;

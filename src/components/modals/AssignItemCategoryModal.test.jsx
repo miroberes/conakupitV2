@@ -4,28 +4,28 @@ import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import theme from "../../theme";
 import "../../i18n";
-import SaveToCatalogModal from "./SaveToCatalogModal";
+import AssignItemCategoryModal from "./AssignItemCategoryModal";
 
 function renderModal(props = {}) {
-  const onSave = vi.fn().mockResolvedValue(true);
+  const onConfirm = vi.fn().mockResolvedValue(true);
   const onSkip = vi.fn();
   render(
     <ThemeProvider theme={theme}>
-      <SaveToCatalogModal
+      <AssignItemCategoryModal
         visible
         itemText="Mlieko"
         categories={["Mliečne", "Pekáreň"]}
         catalogError={null}
-        onSave={onSave}
+        onConfirm={onConfirm}
         onSkip={onSkip}
         {...props}
       />
     </ThemeProvider>,
   );
-  return { onSave, onSkip };
+  return { onConfirm, onSkip };
 }
 
-describe("SaveToCatalogModal", () => {
+describe("AssignItemCategoryModal", () => {
   it("renders nothing when not visible", () => {
     renderModal({ visible: false });
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
@@ -36,30 +36,30 @@ describe("SaveToCatalogModal", () => {
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
-  it("calls onSave with the picked existing category", async () => {
-    const { onSave } = renderModal();
+  it("calls onConfirm with the picked existing category", async () => {
+    const { onConfirm } = renderModal();
 
     await userEvent.click(screen.getByText("Mliečne"));
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(onSave).toHaveBeenCalledWith("Mlieko", "Mliečne");
+    expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Mliečne");
   });
 
-  it("calls onSave with a newly typed category", async () => {
-    const { onSave } = renderModal();
+  it("calls onConfirm with a newly typed category", async () => {
+    const { onConfirm } = renderModal();
 
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(onSave).toHaveBeenCalledWith("Mlieko", "Ovocie");
+    expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Ovocie");
   });
 
-  it("closes without calling onSave when Skip is clicked", async () => {
-    const { onSave, onSkip } = renderModal();
+  it("closes without calling onConfirm when Skip is clicked", async () => {
+    const { onConfirm, onSkip } = renderModal();
 
     await userEvent.click(screen.getByText("Preskočiť"));
 
-    expect(onSave).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
     expect(onSkip).toHaveBeenCalledTimes(1);
   });
 
@@ -68,8 +68,8 @@ describe("SaveToCatalogModal", () => {
     expect(screen.getByText(/network down/)).toBeInTheDocument();
   });
 
-  it("shows an error and does not call onSave for a too-short category", async () => {
-    const { onSave } = renderModal();
+  it("shows an error and does not call onConfirm for a too-short category", async () => {
+    const { onConfirm } = renderModal();
 
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
     await userEvent.click(screen.getByText("Uložiť"));
@@ -77,7 +77,7 @@ describe("SaveToCatalogModal", () => {
     expect(
       screen.getByText(/Kategória musí mať aspoň 3 znaky/),
     ).toBeInTheDocument();
-    expect(onSave).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("renders the item text in bold within the translated save prompt", () => {
