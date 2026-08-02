@@ -9,7 +9,9 @@ test.describe("list view category grouping and reassignment", () => {
     await page.click("text=Nákup");
     await page.waitForSelector("text=Chlieb");
 
-    await page.getByRole("button", { name: "Pridať novú položku do zoznamu" }).click();
+    await page
+      .getByRole("button", { name: "Pridať novú položku do zoznamu" })
+      .click();
     await page.fill("textarea", "Jablká");
     await page.click('button:has-text("Pridať")');
 
@@ -29,7 +31,9 @@ test.describe("list view category grouping and reassignment", () => {
     await page.click("text=Nákup");
     await page.waitForSelector("text=Chlieb");
 
-    await page.getByRole("button", { name: "Pridať novú položku do zoznamu" }).click();
+    await page
+      .getByRole("button", { name: "Pridať novú položku do zoznamu" })
+      .click();
     await page.fill("textarea", "Neznáma vec");
     await page.click('button:has-text("Pridať")');
 
@@ -89,5 +93,43 @@ test.describe("list view category grouping and reassignment", () => {
     await expect(
       page.getByRole("button", { name: "presunúť položku do inej kategórie" }),
     ).toHaveCount(0);
+  });
+
+  test("picking a chip suggestion only prefills the name — no catalog prompt, and the item's category stays independently reassignable", async ({
+    page,
+  }) => {
+    await login(page, ALICE);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    // "Maslo" is already in alice's catalog under "Mliečne", but not yet
+    // on this list; typing a partial match surfaces it as a chip.
+    await page
+      .getByRole("button", { name: "Pridať novú položku do zoznamu" })
+      .click();
+    await page.fill("textarea", "Masl");
+    await page.getByRole("button", { name: "Maslo", exact: true }).click();
+
+    // picking the chip only prefilled the name and added the item directly —
+    // no "save to catalog" prompt, since the text is already catalogued.
+    await expect(page.getByText(/do katalógu\?/)).not.toBeVisible();
+    await expect(
+      page.locator("text=Mliečne").locator("xpath=..").getByText("Maslo"),
+    ).toBeVisible();
+
+    // the category came from the existing catalog match, not from any
+    // metadata carried over by the chip click — it can still be reassigned
+    // independently, same as a typed item.
+    await page
+      .locator("text=Maslo")
+      .locator("xpath=../..")
+      .getByRole("button", { name: "presunúť položku do inej kategórie" })
+      .click();
+    await page.getByPlaceholder("Kategória").fill("Iné");
+    await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+
+    await expect(
+      page.locator("text=Iné").locator("xpath=..").getByText("Maslo"),
+    ).toBeVisible();
   });
 });
