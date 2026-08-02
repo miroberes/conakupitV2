@@ -6,9 +6,7 @@ describe("formatRelativeTime", () => {
 
   it("formats a couple of minutes ago in English", () => {
     const twoMinutesAgo = now - 2 * 60 * 1000;
-    expect(formatRelativeTime(twoMinutesAgo, "en", now)).toBe(
-      "2 minutes ago",
-    );
+    expect(formatRelativeTime(twoMinutesAgo, "en", now)).toBe("2 minutes ago");
   });
 
   it("formats a couple of minutes ago in Slovak", () => {
@@ -20,9 +18,7 @@ describe("formatRelativeTime", () => {
 
   it("formats a time under a minute as 'now'-ish (0 seconds, rounds to seconds unit)", () => {
     const fiveSecondsAgo = now - 5 * 1000;
-    expect(formatRelativeTime(fiveSecondsAgo, "en", now)).toBe(
-      "5 seconds ago",
-    );
+    expect(formatRelativeTime(fiveSecondsAgo, "en", now)).toBe("5 seconds ago");
   });
 
   it("formats a couple of hours ago", () => {

@@ -485,7 +485,9 @@ export function subscribeToCategories(uid, onNext) {
   return catalogCategoriesTopic.subscribe(() => {
     onNext(
       [...catalogCategories.entries()]
-        .filter(([, category]) => category.createdBy === uid || category.isSystem)
+        .filter(
+          ([, category]) => category.createdBy === uid || category.isSystem,
+        )
         .map(([id, category]) => ({ id, ...category })),
     );
   });

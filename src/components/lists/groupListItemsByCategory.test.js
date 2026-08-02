@@ -10,7 +10,11 @@ const CATEGORIES = [
 describe("groupListItemsByCategory", () => {
   it("groups an item under its categoryId's category", () => {
     const items = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
     };
 
     const groups = groupListItemsByCategory(items, CATEGORIES, "Nezaradené");
@@ -40,7 +44,11 @@ describe("groupListItemsByCategory", () => {
 
   it("buckets an item whose categoryId no longer resolves to any category under the uncategorized label", () => {
     const items = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "deleted-cat" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "deleted-cat",
+      },
     };
 
     const groups = groupListItemsByCategory(items, CATEGORIES, "Nezaradené");
@@ -55,7 +63,11 @@ describe("groupListItemsByCategory", () => {
 
   it("groups an item under a system category", () => {
     const items = {
-      item1: { listItemText: "Zľava týždňa", listItemDone: false, categoryId: "cat-3" },
+      item1: {
+        listItemText: "Zľava týždňa",
+        listItemDone: false,
+        categoryId: "cat-3",
+      },
     };
 
     const groups = groupListItemsByCategory(items, CATEGORIES, "Nezaradené");
@@ -70,9 +82,21 @@ describe("groupListItemsByCategory", () => {
 
   it("sorts categories alphabetically and items within a category alphabetically", () => {
     const items = {
-      item1: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
-      item2: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
-      item3: { listItemText: "Maslo", listItemDone: false, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Chlieb",
+        listItemDone: false,
+        categoryId: "cat-2",
+      },
+      item2: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
+      item3: {
+        listItemText: "Maslo",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
     };
 
     const groups = groupListItemsByCategory(items, CATEGORIES, "Nezaradené");
@@ -86,7 +110,11 @@ describe("groupListItemsByCategory", () => {
 
   it("groups done items alongside active ones, in the same category", () => {
     const items = {
-      item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
     };
 
     const groups = groupListItemsByCategory(items, CATEGORIES, "Nezaradené");
