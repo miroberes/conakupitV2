@@ -43,12 +43,12 @@ beforeEach(() => {
     canEditCatalog: true,
   });
   subscribeToCatalog.mockReset();
-  subscribeToCatalog.mockImplementation((onNext) => {
+  subscribeToCatalog.mockImplementation((categoryIds, onNext) => {
     latestItemsOnNext = onNext;
     return () => {};
   });
   subscribeToCategories.mockReset();
-  subscribeToCategories.mockImplementation((onNext) => {
+  subscribeToCategories.mockImplementation((uid, onNext) => {
     latestCategoriesOnNext = onNext;
     return () => {};
   });
@@ -84,11 +84,11 @@ function renderIsInCatalog(text) {
       <IsInCatalogProbe text={text} />
     </CatalogProvider>,
   );
+  emitCategories([]);
   emitCatalog([
     { id: "1", text: "Mlieko", categoryId: "cat-1" },
     { id: "2", text: "Chlieb", categoryId: "cat-2" },
   ]);
-  emitCategories([]);
 }
 
 describe("CatalogContext isInCatalog", () => {
@@ -139,8 +139,8 @@ function renderSaveProbe(categories) {
       <SaveProbe />
     </CatalogProvider>,
   );
-  emitCatalog([]);
   emitCategories(categories);
+  emitCatalog([]);
 }
 
 describe("CatalogContext saveToCatalog", () => {
@@ -229,8 +229,8 @@ function renderMoveProbe(categories) {
       <MoveCatalogItemProbe />
     </CatalogProvider>,
   );
-  emitCatalog([]);
   emitCategories(categories);
+  emitCatalog([]);
 }
 
 describe("CatalogContext moveCatalogItemToCategory", () => {
@@ -300,8 +300,8 @@ describe("CatalogContext updateCatalogItem", () => {
         <UpdateProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("update"));
 
@@ -316,8 +316,8 @@ describe("CatalogContext updateCatalogItem", () => {
         <UpdateProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("update"));
 
@@ -354,8 +354,8 @@ describe("CatalogContext deleteCatalogItem", () => {
         <DeleteProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("delete"));
 
@@ -370,8 +370,8 @@ describe("CatalogContext deleteCatalogItem", () => {
         <DeleteProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("delete"));
 
@@ -520,8 +520,8 @@ describe("CatalogContext createCategory", () => {
         <CreateCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("create"));
 
@@ -541,8 +541,8 @@ describe("CatalogContext createCategory", () => {
         <CreateCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("create"));
 
@@ -556,8 +556,8 @@ describe("CatalogContext createCategory", () => {
         <CreateCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("create"));
 
@@ -595,8 +595,8 @@ describe("CatalogContext renameCategory", () => {
         <RenameCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("rename"));
 
@@ -611,8 +611,8 @@ describe("CatalogContext renameCategory", () => {
         <RenameCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("rename"));
 
@@ -650,12 +650,12 @@ describe("CatalogContext deleteCategory", () => {
         <DeleteCategoryProbe />
       </CatalogProvider>,
     );
+    emitCategories([]);
     emitCatalog([
       { id: "1", text: "Mlieko", categoryId: "cat-1" },
       { id: "2", text: "Jogurt", categoryId: "cat-1" },
       { id: "3", text: "Chlieb", categoryId: "cat-2" },
     ]);
-    emitCategories([]);
 
     await userEvent.click(screen.getByText("delete-category"));
 
@@ -670,8 +670,8 @@ describe("CatalogContext deleteCategory", () => {
         <DeleteCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("delete-category"));
 
@@ -704,8 +704,8 @@ describe("CatalogContext canDeleteCategory", () => {
         <CanDeleteCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([{ id: "1", text: "Chlieb", categoryId: "cat-2" }]);
     emitCategories([{ id: "cat-1", name: "Mliečne" }]);
+    emitCatalog([{ id: "1", text: "Chlieb", categoryId: "cat-2" }]);
 
     await userEvent.click(screen.getByText("can-delete-category"));
 
@@ -719,8 +719,8 @@ describe("CatalogContext canDeleteCategory", () => {
         <CanDeleteCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([{ id: "1", text: "Mlieko", categoryId: "cat-1" }]);
     emitCategories([{ id: "cat-1", name: "Mliečne" }]);
+    emitCatalog([{ id: "1", text: "Mlieko", categoryId: "cat-1" }]);
 
     await userEvent.click(screen.getByText("can-delete-category"));
 
@@ -757,8 +757,8 @@ describe("CatalogContext addItemToCategory", () => {
         <AddItemToCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("add-item"));
 
@@ -773,8 +773,8 @@ describe("CatalogContext addItemToCategory", () => {
         <AddItemToCategoryProbe />
       </CatalogProvider>,
     );
-    emitCatalog([]);
     emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("add-item"));
 

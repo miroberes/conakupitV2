@@ -38,24 +38,34 @@ export function CatalogProvider({ children }) {
     }
 
     setLoadingCatalog(true);
-    const unsubscribeItems = subscribeToCatalog(
-      (data) => {
-        setCatalogItems(data);
-        setLoadingCatalog(false);
+    let unsubscribeItems = () => {};
+
+    const unsubscribeCategories = subscribeToCategories(
+      user.uid,
+      (categoryData) => {
+        setCategories(categoryData);
+        unsubscribeItems();
+        unsubscribeItems = subscribeToCatalog(
+          categoryData.map((c) => c.id),
+          (itemData) => {
+            setCatalogItems(itemData);
+            setLoadingCatalog(false);
+          },
+          (err) => {
+            setCatalogError(err.message);
+            setLoadingCatalog(false);
+          },
+        );
       },
       (err) => {
         setCatalogError(err.message);
         setLoadingCatalog(false);
       },
     );
-    const unsubscribeCategories = subscribeToCategories(
-      (data) => setCategories(data),
-      (err) => setCatalogError(err.message),
-    );
 
     return () => {
-      unsubscribeItems();
       unsubscribeCategories();
+      unsubscribeItems();
     };
   }, [user]);
 
