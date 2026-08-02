@@ -53,6 +53,13 @@ const ListNameHeading = styled.h1`
   margin: 0;
 `;
 
+const OwnerTag = styled.span`
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: ${(props) => props.theme.colors.textMuted};
+  margin-left: 4px;
+`;
+
 const NotFoundMessage = styled.div`
   padding: 40px 20px;
   text-align: center;
@@ -78,6 +85,8 @@ function ListDetailsPage() {
     createItem,
     updateItem,
     deleteItem,
+    markItemDone,
+    markItemUndone,
     shareList,
     removeShare,
     clearListsError,
@@ -225,8 +234,11 @@ function ListDetailsPage() {
 
   const listItemMarkDoneClickHandler = async (id) => {
     const item = items[id];
-    const markingDone = !item.listItemDone;
-    await updateItem(id, { listItemDone: markingDone });
+    if (item.listItemDone) {
+      await markItemUndone(id);
+    } else {
+      await markItemDone(id);
+    }
     setDeletingItemId(null);
     setIsCreatingListItem(false);
     setLocalError(null);
@@ -239,7 +251,11 @@ function ListDetailsPage() {
   };
 
   const listItemDeleteConfirmedHandler = async () => {
-    await deleteItem(deletingItemId);
+    try {
+      await deleteItem(deletingItemId);
+    } catch (err) {
+      setLocalError(err.message);
+    }
     setDeletingItemId(null);
   };
 
@@ -399,7 +415,12 @@ function ListDetailsPage() {
           altName={t("list.backToAll")}
           clicked={() => navigate("/list-editor")}
         />
-        <ListNameHeading>{list.listName}</ListNameHeading>
+        <ListNameHeading>
+          {list.listName}
+          {!isCurrentListOwner && list.ownerEmail && (
+            <OwnerTag>({list.ownerEmail.split("@")[0]})</OwnerTag>
+          )}
+        </ListNameHeading>
         {isCurrentListOwner && (
           <IconButton
             icon={EditIcon}
@@ -485,6 +506,7 @@ function ListDetailsPage() {
         currentUserId={user.uid}
         canManageCatalogItem={canManageCatalogItem}
         isListOwner={isCurrentListOwner}
+        isSharedList={list.members.length > 1}
         manageableCategoryNames={manageableCategoryNames}
         onReassignCategory={moveCatalogItemToCategory}
         loadingListItems={loadingItems}
