@@ -1,0 +1,83 @@
+// e2e/item-ownership.spec.js
+import { test, expect } from "@playwright/test";
+import { ALICE, BOB, login, openNav } from "./helpers.js";
+
+test.describe("shared-list item ownership", () => {
+  test("a non-owner member can add items and mark any item done/undone, but cannot edit or delete an item they didn't create", async ({
+    page,
+  }) => {
+    await login(page, BOB);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    // Bob can add a fresh item
+    await page.getByRole("button", { name: "Pridať novú položku do zoznamu" }).click();
+    await page.fill("textarea", "Bobova položka");
+    await page.click('button:has-text("Pridať")');
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await expect(page.getByText("Bobova položka")).toBeVisible();
+
+    // Bob can mark Alice's pre-existing "Chlieb" item done
+    const chliebRow = page.locator("text=Chlieb").locator("xpath=../..");
+    await chliebRow
+      .getByRole("checkbox", { name: "mark list item as done" })
+      .click();
+
+    // Bob has no delete button on Alice's item
+    await expect(
+      chliebRow.getByRole("button", { name: "delete list item" }),
+    ).toHaveCount(0);
+
+    // Bob cannot open an edit form by clicking Alice's item text
+    await page.locator("text=Chlieb").first().click();
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+
+    // Bob does have full control over his own new item
+    const bobRow = page.locator("text=Bobova položka").locator("xpath=../..");
+    await expect(
+      bobRow.getByRole("button", { name: "delete list item" }),
+    ).toBeVisible();
+  });
+
+  test("the list owner retains delete on an item a shared member created", async ({
+    page,
+  }) => {
+    // Bob (member) adds an item first
+    await login(page, BOB);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+    await page.getByRole("button", { name: "Pridať novú položku do zoznamu" }).click();
+    await page.fill("textarea", "Položka od Boba");
+    await page.click('button:has-text("Pridať")');
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await expect(page.getByText("Položka od Boba")).toBeVisible();
+
+    // Alice (owner) logs in and can delete it. Switch users via in-app
+    // navigation rather than calling login() again: login() does a full
+    // page.goto("/login"), which in mock mode both re-seeds the in-memory
+    // store (wiping "Položka od Boba") and races the just-restored bob
+    // session against the fresh login form. A same-page logout + client-side
+    // navigation avoids both.
+    await openNav(page);
+    await page.getByRole("button", { name: /^bob/ }).click();
+    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    await page.waitForURL("**/");
+    await page.getByRole("link", { name: "Prihlásenie" }).click();
+    await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
+    await page.getByPlaceholder("heslo").fill(ALICE.password);
+    await page.getByRole("button", { name: "Prihlásenie" }).click();
+    await page.waitForURL("**/list-editor");
+    await page.getByText("Moje zoznamy").waitFor();
+
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Položka od Boba");
+
+    const row = page.locator("text=Položka od Boba").locator("xpath=../..");
+    await row.getByRole("button", { name: "delete list item" }).click();
+    await page.getByRole("button", { name: "Zmazať", exact: true }).click();
+
+    await expect(page.getByText("Položka od Boba")).toHaveCount(0);
+  });
+});
