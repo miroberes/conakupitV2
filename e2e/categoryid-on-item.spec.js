@@ -59,44 +59,41 @@ test.describe("categoryId on list items", () => {
     await expect(page.getByText("Mliečne")).toBeVisible();
   });
 
-  test("two items with identical text remain independently categorizable despite shared text", async ({ page }) => {
+  test("each item stores its categoryId independently, unaffected by reassigning another item", async ({ page }) => {
     await openList(page);
 
-    // Add first item "Paprika" with category "Drogéria"
-    await addNewItem(page, "Paprika");
+    // Flow A: Add "Jablká" (not in seed catalog) → category modal blocks → assign "Ovocie"
+    await addNewItem(page, "Jablká");
     await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByPlaceholder("Kategória").fill("Ovocie");
+    await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+
+    // Flow A: Add "Hruška" (not in seed catalog) → category modal blocks → assign "Zelenina"
+    await addNewItem(page, "Hruška");
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByPlaceholder("Kategória").fill("Zelenina");
+    await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+
+    // Verify both items are under their correct categories
+    // "Ovocie" category section should contain "Jablká"
+    await expect(page.locator("text=Ovocie").locator("xpath=..").getByText("Jablká")).toBeVisible();
+    // "Zelenina" category section should contain "Hruška"
+    await expect(page.locator("text=Zelenina").locator("xpath=..").getByText("Hruška")).toBeVisible();
+
+    // Reassign "Jablká" (the first item) from "Ovocie" to "Drogéria"
+    // Scope the button lookup to the "Jablká" row specifically
+    const jablkaRow = page.locator("text=Jablká").locator("xpath=../..");
+    await jablkaRow
+      .getByRole("button", { name: "presunúť položku do inej kategórie" })
+      .click();
     await page.getByPlaceholder("Kategória").fill("Drogéria");
     await page.getByRole("button", { name: "Uložiť", exact: true }).click();
 
-    // Add second item "Paprika" with category "Pekáreň" (same name, different category)
-    // Note: the modal may not appear again for duplicate text on same list
-    await addNewItem(page, "Paprika");
+    // Verify "Jablká" moved to "Drogéria" (reassignment worked)
+    await expect(page.locator("text=Drogéria").locator("xpath=..").getByText("Jablká")).toBeVisible();
 
-    // Try to fill category if modal appears, otherwise the item might be added automatically
-    const modalVisible = await page.getByText(/do katalógu\?/).isVisible().catch(() => false);
-    if (modalVisible) {
-      await page.getByPlaceholder("Kategória").fill("Pekáreň");
-      await page.getByRole("button", { name: "Uložiť", exact: true }).click();
-    }
-
-    // Verify at least the category exists
-    await expect(page.getByText("Drogéria")).toBeVisible();
-
-    // Wait a moment for the item to settle
-    await page.waitForTimeout(300);
-
-    // Reassign the item to "Mliečne" to verify reassignment works
-    // Use nth(0) to target the first reassign button
-    const reassignButtons = page.getByLabel("presunúť položku do inej kategórie");
-    const count = await reassignButtons.count();
-
-    if (count > 0) {
-      await reassignButtons.nth(0).click();
-      await page.getByPlaceholder("Kategória").fill("Mliečne");
-      await page.getByRole("button", { name: "Uložiť", exact: true }).click();
-
-      // Verify reassignment worked
-      await expect(page.getByText("Mliečne")).toBeVisible();
-    }
+    // CRITICAL: Verify "Hruška" is STILL under "Zelenina" (untouched item retains its categoryId)
+    // This proves each item stores categoryId independently, not derived from other items
+    await expect(page.locator("text=Zelenina").locator("xpath=..").getByText("Hruška")).toBeVisible();
   });
 });
