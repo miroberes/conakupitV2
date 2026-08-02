@@ -42,14 +42,12 @@ function ListOfItems({
   loadingListItems,
   currentListName,
   listItems,
-  catalogItems = [],
   categories = [],
+  categorySuggestionNames = [],
   currentUserId,
-  canManageCatalogItem,
   isListOwner,
   isSharedList = false,
-  manageableCategoryNames,
-  onReassignCategory,
+  onReassignItemCategory,
   clicked,
   markdone,
   onDelete,
@@ -87,9 +85,7 @@ function ListOfItems({
     if (listItems && Object.keys(listItems).length !== 0) {
       const groups = groupListItemsByCategory(
         listItems,
-        catalogItems,
         categories,
-        currentUserId,
         t("catalog.uncategorized"),
       );
 
@@ -105,7 +101,7 @@ function ListOfItems({
           {groups.map(({ categoryName, entries }) => (
             <div key={categoryName}>
               <CategoryHeading>{categoryName}</CategoryHeading>
-              {entries.map(({ id, item, matchedCatalogItem }) => {
+              {entries.map(({ id, item }) => {
                 const canEditOrDelete =
                   isListOwner || item.createdBy === currentUserId;
                 return (
@@ -121,14 +117,10 @@ function ListOfItems({
                     doneBy={item.doneBy}
                     undoneBy={item.undoneBy}
                     isSharedList={isSharedList}
-                    canReassignCategory={
-                      Boolean(matchedCatalogItem) &&
-                      isListOwner &&
-                      canManageCatalogItem(matchedCatalogItem)
-                    }
-                    categoryNames={manageableCategoryNames}
+                    canReassignCategory={canEditOrDelete}
+                    categoryNames={categorySuggestionNames}
                     onReassignCategory={(newCategoryName) =>
-                      onReassignCategory(matchedCatalogItem.id, newCategoryName)
+                      onReassignItemCategory(id, item.listItemText, newCategoryName)
                     }
                   />
                 );

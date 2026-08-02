@@ -54,8 +54,12 @@ const baseLists = {
 const baseCatalog = {
   catalogItems: [],
   categories: [],
+  categorySuggestionNames: [],
   isInCatalog: () => false,
   saveToCatalog: vi.fn(),
+  resolveCategoryId: vi.fn(),
+  resolveOwnCategoryId: vi.fn(),
+  findOwnCatalogItemByText: () => null,
   updateCatalogItem: vi.fn(),
   deleteCatalogItem: vi.fn(),
   createCategory: vi.fn(),
@@ -211,8 +215,9 @@ describe("ListDetailsPage valid list", () => {
     expect(screen.getByLabelText("Upraviť názov zoznamu")).toBeInTheDocument();
   });
 
-  it("creates a new item through the add-item form", async () => {
+  it("creates a new item through the add-item form, after confirming its category", async () => {
     const createItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
       canEditCatalog: true,
@@ -224,7 +229,7 @@ describe("ListDetailsPage valid list", () => {
       createItem,
       findListBySlug: findListBySlugFor({ list1: LIST }),
     });
-    useCatalog.mockReturnValue(baseCatalog);
+    useCatalog.mockReturnValue({ ...baseCatalog, saveToCatalog });
     useNavigate.mockReturnValue(vi.fn());
 
     renderAt("/list-editor/user-1/nakup");
@@ -232,8 +237,11 @@ describe("ListDetailsPage valid list", () => {
     await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
     await userEvent.click(screen.getByText("Pridať"));
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(createItem).toHaveBeenCalledWith("Maslo");
+    expect(saveToCatalog).toHaveBeenCalledWith("Maslo", "Mliečne");
+    expect(createItem).toHaveBeenCalledWith("Maslo", "cat-new");
   });
 
   it("submits a rename with an unchanged name without a duplicate-name error, and navigates to the new URL", async () => {
@@ -418,5 +426,99 @@ describe("ListDetailsPage valid list", () => {
 
     expect(markItemDone).toHaveBeenCalledWith("item1");
     expect(markItemUndone).not.toHaveBeenCalled();
+  });
+});
+
+describe("ListDetailsPage item creation flows", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  function setup(catalogOverrides = {}, listsOverrides = {}) {
+    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {},
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      ...listsOverrides,
+    });
+    useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
+    renderAt("/list-editor/user-1/nakup");
+  }
+
+  it("Flow A: blocks item creation behind the category modal for genuinely new text, and dual-writes on confirm", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    setup({ isInCatalog: () => false, saveToCatalog }, { createItem });
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.type(screen.getByRole("textbox"), "Jogurt");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
+    expect(createItem).toHaveBeenCalledWith("Jogurt", "cat-new");
+  });
+
+  it("Flow A skip: creates the item with no categoryId and does not touch the catalog", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn();
+    setup({ isInCatalog: () => false, saveToCatalog }, { createItem });
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.type(screen.getByRole("textbox"), "Jogurt");
+    await userEvent.click(screen.getByText("Pridať"));
+    await userEvent.click(screen.getByText("Preskočiť"));
+
+    expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(createItem).toHaveBeenCalledWith("Jogurt", undefined);
+  });
+
+  it("Flow B: blocks behind the category modal for text already in the catalog, and only sets categoryId (no catalog write)", async () => {
+    const createItem = vi.fn();
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-1");
+    const saveToCatalog = vi.fn();
+    setup(
+      { isInCatalog: () => true, resolveCategoryId, saveToCatalog },
+      { createItem },
+    );
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(resolveCategoryId).toHaveBeenCalledWith("Mliečne");
+    expect(createItem).toHaveBeenCalledWith("Mlieko", "cat-1");
+  });
+
+  it("Flow C: picking from the catalog picker creates the item with the picked item's categoryId, no modal", async () => {
+    const createItem = vi.fn();
+    setup(
+      {
+        catalogItems: [{ id: "ci-1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" }],
+        categories: [{ id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false }],
+      },
+      { createItem },
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Vybrať z katalógu" }));
+    await userEvent.click(screen.getByText(/^Môj katalóg/));
+    await userEvent.click(screen.getByText(/^Mliečne/));
+    await userEvent.click(screen.getByText("Mlieko"));
+
+    expect(createItem).toHaveBeenCalledWith("Mlieko", "cat-1");
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
   });
 });

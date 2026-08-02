@@ -83,14 +83,14 @@ describe("CatalogPickerModal", () => {
     expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
   });
 
-  it("calls onPick with the tapped item's text", async () => {
+  it("calls onPick with the tapped item", async () => {
     const onPick = renderModal();
     await expandMyCatalog();
 
     await userEvent.click(screen.getByText(/^Mliečne/));
     await userEvent.click(screen.getByText("Jogurt"));
 
-    expect(onPick).toHaveBeenCalledWith("Jogurt");
+    expect(onPick).toHaveBeenCalledWith(CATALOG_ITEMS[2]);
   });
 
   it("keeps only one category open at a time within a section", async () => {

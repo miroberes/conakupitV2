@@ -9,7 +9,7 @@ import ListOfItems from "../components/lists/ListOfItems";
 import ListEditorForm from "../components/ListEditorForm/ListEditorForm";
 import ListModal from "../components/modals/ListModal";
 import ShareListModal from "../components/modals/ShareListModal";
-import SaveToCatalogModal from "../components/modals/SaveToCatalogModal";
+import AssignItemCategoryModal from "../components/modals/AssignItemCategoryModal";
 import CatalogPickerModal from "../components/modals/CatalogPickerModal";
 import CatalogManageModal from "../components/modals/CatalogManageModal";
 import DeleteModal from "../components/modals/DeleteModal";
@@ -94,8 +94,12 @@ function ListDetailsPage() {
   const {
     catalogItems,
     categories,
+    categorySuggestionNames,
     isInCatalog,
     saveToCatalog,
+    resolveCategoryId,
+    resolveOwnCategoryId,
+    findOwnCatalogItemByText,
     updateCatalogItem: updateCatalogItemInContext,
     deleteCatalogItem: deleteCatalogItemInContext,
     createCategory,
@@ -163,7 +167,7 @@ function ListDetailsPage() {
   const [isDeletingList, setIsDeletingList] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [localError, setLocalError] = useState(null);
-  const [savingCatalogItemText, setSavingCatalogItemText] = useState(null);
+  const [pendingCategoryAssignment, setPendingCategoryAssignment] = useState(null);
   const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
   const [isCatalogManageVisible, setIsCatalogManageVisible] = useState(false);
 
@@ -208,10 +212,10 @@ function ListDetailsPage() {
         setLocalError(t("item.duplicate"));
         return;
       }
-      await createItem(listItemText);
-      if (canEditCatalog !== false && !isInCatalog(listItemText)) {
-        setSavingCatalogItemText(listItemText);
-      }
+      setPendingCategoryAssignment({
+        text: listItemText,
+        alsoSaveToCatalog: !isInCatalog(listItemText),
+      });
       setListItemText("");
       setIsCreatingListItem(false);
     }
@@ -261,18 +265,32 @@ function ListDetailsPage() {
 
   const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
 
-  const handleSaveToCatalog = async (text, category) => {
-    const success = await saveToCatalog(text, category);
-    if (success) {
-      setSavingCatalogItemText(null);
-    }
-    return success;
+  const handleConfirmCategoryAssignment = async (text, categoryName) => {
+    const { alsoSaveToCatalog } = pendingCategoryAssignment;
+    const categoryId = alsoSaveToCatalog
+      ? await saveToCatalog(text, categoryName)
+      : await resolveCategoryId(categoryName);
+    if (!categoryId) return false;
+    await createItem(text, categoryId);
+    setPendingCategoryAssignment(null);
+    return true;
   };
 
-  const handleSkipCatalogSave = async () => {
-    await saveToCatalog(savingCatalogItemText, t("catalog.uncategorized"));
-    setSavingCatalogItemText(null);
+  const handleSkipCategoryAssignment = async () => {
+    await createItem(pendingCategoryAssignment.text, undefined);
+    setPendingCategoryAssignment(null);
     clearCatalogError();
+  };
+
+  const handleReassignItemCategory = async (itemId, itemText, categoryName) => {
+    const categoryId = await resolveOwnCategoryId(categoryName);
+    if (!categoryId) return false;
+    await updateItem(itemId, { categoryId });
+    const matchingCatalogItem = findOwnCatalogItemByText(itemText);
+    if (matchingCatalogItem) {
+      await moveCatalogItemToCategory(matchingCatalogItem.id, categoryId);
+    }
+    return true;
   };
 
   const handleOpenCatalogPicker = () => {
@@ -296,21 +314,21 @@ function ListDetailsPage() {
     clearCatalogError();
   };
 
-  const handlePickCatalogItemFromPicker = async (text) => {
-    if (isDuplicateListItem(items, text)) {
+  const handlePickCatalogItemFromPicker = async (catalogItem) => {
+    if (isDuplicateListItem(items, catalogItem.text)) {
       setLocalError(t("item.duplicate"));
       return;
     }
-    await createItem(text);
+    await createItem(catalogItem.text, catalogItem.categoryId);
     setIsCatalogPickerVisible(false);
   };
 
-  const handlePickCatalogItemFromAutocomplete = async (text) => {
+  const handlePickCatalogItemFromAutocomplete = (text) => {
     if (isDuplicateListItem(items, text)) {
       setLocalError(t("item.duplicate"));
       return;
     }
-    await createItem(text);
+    setPendingCategoryAssignment({ text, alsoSaveToCatalog: false });
     setListItemText("");
   };
 
@@ -403,10 +421,6 @@ function ListDetailsPage() {
   const submitButtonCaption = isUpdating
     ? t("item.editSubmit")
     : t("item.addSubmit");
-  const manageableCategoryNames = categories
-    .filter((category) => canManageCategory(category))
-    .map((category) => category.name);
-
   return (
     <div>
       <HeaderRow>
@@ -464,13 +478,13 @@ function ListDetailsPage() {
         onListSubmit={listUpdateSubmitHandler}
       />
 
-      <SaveToCatalogModal
-        visible={!!savingCatalogItemText}
-        itemText={savingCatalogItemText}
-        categories={manageableCategoryNames}
+      <AssignItemCategoryModal
+        visible={!!pendingCategoryAssignment}
+        itemText={pendingCategoryAssignment?.text}
+        categories={categorySuggestionNames}
         catalogError={catalogError}
-        onSave={handleSaveToCatalog}
-        onSkip={handleSkipCatalogSave}
+        onConfirm={handleConfirmCategoryAssignment}
+        onSkip={handleSkipCategoryAssignment}
       />
 
       {(isCreatingListItem || isUpdating) && (
@@ -501,14 +515,12 @@ function ListDetailsPage() {
       <ListOfItems
         currentListName={list.listName}
         listItems={items}
-        catalogItems={catalogItems}
         categories={categories}
+        categorySuggestionNames={categorySuggestionNames}
         currentUserId={user.uid}
-        canManageCatalogItem={canManageCatalogItem}
         isListOwner={isCurrentListOwner}
         isSharedList={list.members.length > 1}
-        manageableCategoryNames={manageableCategoryNames}
-        onReassignCategory={moveCatalogItemToCategory}
+        onReassignItemCategory={handleReassignItemCategory}
         loadingListItems={loadingItems}
         clicked={listItemClickHandler}
         markdone={listItemMarkDoneClickHandler}

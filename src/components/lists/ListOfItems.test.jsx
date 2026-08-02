@@ -18,7 +18,6 @@ function renderListOfItems(props = {}) {
         loadingListItems={false}
         currentListName="Nákup"
         listItems={LIST_ITEMS}
-        catalogItems={[]}
         categories={[]}
         currentUserId="test-uid"
         clicked={() => {}}
@@ -121,37 +120,73 @@ describe("ListOfItems category grouping", () => {
     { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
     { id: "cat-2", name: "Pekáreň", createdBy: "test-uid", isSystem: false },
   ];
-  const CATALOG_ITEMS = [
-    { id: "ci-1", text: "Mlieko", categoryId: "cat-1", createdBy: "test-uid" },
-    { id: "ci-2", text: "Chlieb", categoryId: "cat-2", createdBy: "test-uid" },
-  ];
 
-  it("renders a heading per matched category, in alphabetical order", () => {
+  it("renders a heading per category, in alphabetical order", () => {
     const listItems = {
-      item1: { listItemText: "Chlieb", listItemDone: false },
-      item2: { listItemText: "Mlieko", listItemDone: false },
+      item1: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
+      item2: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
     };
 
-    renderListOfItems({
-      listItems,
-      catalogItems: CATALOG_ITEMS,
-      categories: CATEGORIES,
-    });
+    renderListOfItems({ listItems, categories: CATEGORIES });
 
     expect(screen.getByText("Mliečne")).toBeInTheDocument();
     expect(screen.getByText("Pekáreň")).toBeInTheDocument();
   });
 
-  it("buckets an item with no catalog match under the translated uncategorized heading", () => {
+  it("buckets an item with no categoryId under the translated uncategorized heading", () => {
     const listItems = { item1: { listItemText: "Banán", listItemDone: false } };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(screen.getByText("Nezaradené")).toBeInTheDocument();
+  });
+});
+
+describe("ListOfItems reassignment", () => {
+  it("shows the reassign control for an item the current user can edit", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "test-uid" },
+    };
+
+    renderListOfItems({ listItems, currentUserId: "test-uid", isListOwner: false });
+
+    expect(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the reassign control for an item the current user cannot edit", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "owner-uid" },
+    };
+
+    renderListOfItems({ listItems, currentUserId: "member-uid", isListOwner: false });
+
+    expect(
+      screen.queryByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("calls onReassignItemCategory with the item id, text, and typed category on confirm", async () => {
+    const onReassignItemCategory = vi.fn().mockResolvedValue(true);
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "test-uid" },
+    };
 
     renderListOfItems({
       listItems,
-      catalogItems: CATALOG_ITEMS,
-      categories: CATEGORIES,
+      currentUserId: "test-uid",
+      isListOwner: false,
+      onReassignItemCategory,
     });
 
-    expect(screen.getByText("Nezaradené")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(onReassignItemCategory).toHaveBeenCalledWith("item1", "Mlieko", "Ovocie");
   });
 });
 
