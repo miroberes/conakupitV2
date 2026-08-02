@@ -36,6 +36,14 @@ service cloud.firestore {
         function isCreator() {
           return resource.data.get('createdBy', null) == request.auth.uid;
         }
+        function isAppendOnlyToggle() {
+          let oldDone = resource.data.get('doneBy', []);
+          let newDone = request.resource.data.get('doneBy', []);
+          let oldUndone = resource.data.get('undoneBy', []);
+          let newUndone = request.resource.data.get('undoneBy', []);
+          return (newDone.size() == oldDone.size() + 1 && newUndone.size() == oldUndone.size())
+              || (newUndone.size() == oldUndone.size() + 1 && newDone.size() == oldDone.size());
+        }
 
         allow read: if request.auth != null && isMember();
 
@@ -44,8 +52,11 @@ service cloud.firestore {
 
         allow update: if request.auth != null && isMember()
                       && (
-                        request.resource.data.diff(resource.data)
-                          .affectedKeys().hasOnly(['listItemDone', 'doneBy', 'undoneBy'])
+                        (
+                          request.resource.data.diff(resource.data)
+                            .affectedKeys().hasOnly(['listItemDone', 'doneBy', 'undoneBy'])
+                          && isAppendOnlyToggle()
+                        )
                         || isListOwner()
                         || isCreator()
                       );
