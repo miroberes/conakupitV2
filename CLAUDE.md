@@ -63,6 +63,9 @@ lists/{listId}/items/{itemId}
   listItemText: string
   listItemDone: boolean
   createdAt: Timestamp
+  createdBy: string (uid)        ← who added the item; only they or the list owner may edit/delete it
+  doneBy: { uid, email, at }[]   ← appended each time the item is marked done
+  undoneBy: { uid, email, at }[] ← appended each time the item is marked undone
 
 users/{uid}
   email: string
