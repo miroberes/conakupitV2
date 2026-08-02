@@ -121,13 +121,13 @@ function SaveProbe() {
       <button
         type="button"
         onClick={async () => {
-          const success = await contextSaveToCatalog("Maslo", "Mliečne");
-          setResult(success);
+          const categoryId = await contextSaveToCatalog("Maslo", "Mliečne");
+          setResult(categoryId);
         }}
       >
         save
       </button>
-      <span data-testid="result">{String(result)}</span>
+      <span data-testid="result">{result ?? "null"}</span>
       <span data-testid="error">{catalogError ?? ""}</span>
     </div>
   );
@@ -154,7 +154,7 @@ describe("CatalogContext saveToCatalog", () => {
 
     expect(createCategory).not.toHaveBeenCalled();
     expect(saveToCatalog).toHaveBeenCalledWith("Maslo", "cat-1", "test-uid");
-    expect(screen.getByTestId("result")).toHaveTextContent("true");
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-1");
     expect(screen.getByTestId("error")).toHaveTextContent("");
   });
 
@@ -190,7 +190,7 @@ describe("CatalogContext saveToCatalog", () => {
     );
   });
 
-  it("returns false and surfaces the error message on failure", async () => {
+  it("returns null and surfaces the error message on failure", async () => {
     saveToCatalog.mockRejectedValueOnce(new Error("network down"));
     renderSaveProbe([
       { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
@@ -198,7 +198,7 @@ describe("CatalogContext saveToCatalog", () => {
 
     await userEvent.click(screen.getByText("save"));
 
-    expect(screen.getByTestId("result")).toHaveTextContent("false");
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
     expect(screen.getByTestId("error")).toHaveTextContent("network down");
   });
 });
@@ -211,7 +211,7 @@ function MoveCatalogItemProbe() {
       <button
         type="button"
         onClick={async () => {
-          const success = await contextMove("item-1", "Mliečne");
+          const success = await contextMove("item-1", "cat-1");
           setResult(success);
         }}
       >
@@ -223,47 +223,32 @@ function MoveCatalogItemProbe() {
   );
 }
 
-function renderMoveProbe(categories) {
-  render(
-    <CatalogProvider>
-      <MoveCatalogItemProbe />
-    </CatalogProvider>,
-  );
-  emitCategories(categories);
-  emitCatalog([]);
-}
-
 describe("CatalogContext moveCatalogItemToCategory", () => {
-  it("reuses an existing manageable category matched by name and returns true", async () => {
+  it("calls the service with the given catalog item id and category id", async () => {
     moveCatalogItemToCategory.mockResolvedValueOnce();
-    renderMoveProbe([
-      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
-    ]);
+    render(
+      <CatalogProvider>
+        <MoveCatalogItemProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("move"));
 
-    expect(createCategory).not.toHaveBeenCalled();
     expect(moveCatalogItemToCategory).toHaveBeenCalledWith("item-1", "cat-1");
     expect(screen.getByTestId("result")).toHaveTextContent("true");
-    expect(screen.getByTestId("error")).toHaveTextContent("");
-  });
-
-  it("creates a new category when no name match exists, then moves the item into it", async () => {
-    createCategory.mockResolvedValueOnce("cat-new");
-    moveCatalogItemToCategory.mockResolvedValueOnce();
-    renderMoveProbe([]);
-
-    await userEvent.click(screen.getByText("move"));
-
-    expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
-    expect(moveCatalogItemToCategory).toHaveBeenCalledWith("item-1", "cat-new");
   });
 
   it("returns false and surfaces the error message on failure", async () => {
     moveCatalogItemToCategory.mockRejectedValueOnce(new Error("permission denied"));
-    renderMoveProbe([
-      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
-    ]);
+    render(
+      <CatalogProvider>
+        <MoveCatalogItemProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([]);
 
     await userEvent.click(screen.getByText("move"));
 
@@ -780,5 +765,209 @@ describe("CatalogContext addItemToCategory", () => {
 
     expect(screen.getByTestId("result")).toHaveTextContent("false");
     expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
+  });
+});
+
+function ResolveOwnCategoryIdProbe() {
+  const { resolveOwnCategoryId } = useCatalog();
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={async () => setResult(await resolveOwnCategoryId("Mliečne"))}
+      >
+        resolve-own
+      </button>
+      <span data-testid="result">{result ?? "null"}</span>
+    </div>
+  );
+}
+
+describe("CatalogContext resolveOwnCategoryId", () => {
+  it("reuses the user's own category matched by name", async () => {
+    render(
+      <CatalogProvider>
+        <ResolveOwnCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve-own"));
+
+    expect(createCategory).not.toHaveBeenCalled();
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-1");
+  });
+
+  it("forks a new own category when the name only matches a system category", async () => {
+    createCategory.mockResolvedValueOnce("cat-new");
+    render(
+      <CatalogProvider>
+        <ResolveOwnCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-sys", name: "Mliečne", createdBy: "admin-uid", isSystem: true },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve-own"));
+
+    expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-new");
+  });
+});
+
+function ResolveCategoryIdProbe() {
+  const { resolveCategoryId } = useCatalog();
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={async () => setResult(await resolveCategoryId("Mliečne"))}
+      >
+        resolve
+      </button>
+      <span data-testid="result">{result ?? "null"}</span>
+    </div>
+  );
+}
+
+describe("CatalogContext resolveCategoryId", () => {
+  it("reuses a system category matched by name without creating anything", async () => {
+    render(
+      <CatalogProvider>
+        <ResolveCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-sys", name: "Mliečne", createdBy: "admin-uid", isSystem: true },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve"));
+
+    expect(createCategory).not.toHaveBeenCalled();
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-sys");
+  });
+
+  it("reuses the user's own category matched by name", async () => {
+    render(
+      <CatalogProvider>
+        <ResolveCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve"));
+
+    expect(createCategory).not.toHaveBeenCalled();
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-1");
+  });
+
+  it("creates a new own category when the name matches nothing at all", async () => {
+    createCategory.mockResolvedValueOnce("cat-new");
+    render(
+      <CatalogProvider>
+        <ResolveCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve"));
+
+    expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-new");
+  });
+});
+
+function FindOwnCatalogItemProbe({ text }) {
+  const { findOwnCatalogItemByText } = useCatalog();
+  const found = findOwnCatalogItemByText(text);
+  return <span data-testid="result">{found ? found.id : "null"}</span>;
+}
+
+describe("CatalogContext findOwnCatalogItemByText", () => {
+  it("finds a manageable catalog item by exact normalized text", () => {
+    render(
+      <CatalogProvider>
+        <FindOwnCatalogItemProbe text="  mlieko  " />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([{ id: "ci-1", text: "Mlieko", createdBy: "test-uid" }]);
+
+    expect(screen.getByTestId("result")).toHaveTextContent("ci-1");
+  });
+
+  it("returns null when the matching item belongs to someone else", () => {
+    render(
+      <CatalogProvider>
+        <FindOwnCatalogItemProbe text="Mlieko" />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([{ id: "ci-1", text: "Mlieko", createdBy: "someone-else" }]);
+
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
+  });
+
+  it("returns null when there is no text match", () => {
+    render(
+      <CatalogProvider>
+        <FindOwnCatalogItemProbe text="Banán" />
+      </CatalogProvider>,
+    );
+    emitCategories([]);
+    emitCatalog([{ id: "ci-1", text: "Mlieko", createdBy: "test-uid" }]);
+
+    expect(screen.getByTestId("result")).toHaveTextContent("null");
+  });
+});
+
+function SuggestionNamesProbe() {
+  const { categorySuggestionNames } = useCatalog();
+  return <span data-testid="result">{categorySuggestionNames.join(",")}</span>;
+}
+
+describe("CatalogContext categorySuggestionNames", () => {
+  it("includes both own and system category names", () => {
+    render(
+      <CatalogProvider>
+        <SuggestionNamesProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+      { id: "cat-2", name: "Novinky", createdBy: "admin", isSystem: true },
+    ]);
+    emitCatalog([]);
+
+    expect(screen.getByTestId("result")).toHaveTextContent("Mliečne");
+    expect(screen.getByTestId("result")).toHaveTextContent("Novinky");
+  });
+
+  it("dedupes by name, own winning over a system category with the same name", () => {
+    render(
+      <CatalogProvider>
+        <SuggestionNamesProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-sys", name: "Mliečne", createdBy: "admin", isSystem: true },
+      { id: "cat-own", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    ]);
+    emitCatalog([]);
+
+    const names = screen.getByTestId("result").textContent.split(",");
+    expect(names.filter((n) => n === "Mliečne")).toHaveLength(1);
   });
 });

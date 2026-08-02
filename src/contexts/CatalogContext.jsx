@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -79,6 +80,37 @@ export function CatalogProvider({ children }) {
     [catalogItems],
   );
 
+  const canManageCatalogItem = useCallback(
+    (item) =>
+      isAdmin || (canEditCatalog !== false && item.createdBy === user?.uid),
+    [isAdmin, canEditCatalog, user],
+  );
+
+  const findOwnCatalogItemByText = useCallback(
+    (text) => {
+      const normalized = text.trim().toLowerCase();
+      return (
+        catalogItems.find(
+          (item) =>
+            item.text.trim().toLowerCase() === normalized &&
+            canManageCatalogItem(item),
+        ) ?? null
+      );
+    },
+    [catalogItems, canManageCatalogItem],
+  );
+
+  const categorySuggestionNames = useMemo(() => {
+    const own = categories.filter((c) => !c.isSystem && c.createdBy === user?.uid);
+    const rest = categories.filter((c) => c.isSystem || c.createdBy !== user?.uid);
+    const byName = new Map();
+    [...own, ...rest].forEach((c) => {
+      const key = c.name.trim().toLowerCase();
+      if (!byName.has(key)) byName.set(key, c);
+    });
+    return [...byName.values()].map((c) => c.name);
+  }, [categories, user]);
+
   const canManageCategory = useCallback(
     (category) =>
       isAdmin ||
@@ -88,7 +120,7 @@ export function CatalogProvider({ children }) {
     [isAdmin, canEditCatalog, user],
   );
 
-  const resolveOrCreateCategoryId = async (categoryName) => {
+  const resolveOwnCategoryId = async (categoryName) => {
     const trimmedName = categoryName.trim();
     const manageable = categories.filter((c) => canManageCategory(c));
     const existing = manageable.find(
@@ -97,21 +129,28 @@ export function CatalogProvider({ children }) {
     return existing?.id ?? serviceCreateCategory(trimmedName, user.uid, false);
   };
 
+  const resolveCategoryId = async (categoryName) => {
+    const trimmedName = categoryName.trim();
+    const existing = categories.find(
+      (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+    );
+    return existing?.id ?? resolveOwnCategoryId(categoryName);
+  };
+
   const saveToCatalog = async (text, categoryName) => {
     try {
-      const categoryId = await resolveOrCreateCategoryId(categoryName);
+      const categoryId = await resolveOwnCategoryId(categoryName);
       await serviceSaveToCatalog(text, categoryId, user.uid);
       setCatalogError(null);
-      return true;
+      return categoryId;
     } catch (err) {
       setCatalogError(err.message);
-      return false;
+      return null;
     }
   };
 
-  const moveCatalogItemToCategory = async (itemId, categoryName) => {
+  const moveCatalogItemToCategory = async (itemId, categoryId) => {
     try {
-      const categoryId = await resolveOrCreateCategoryId(categoryName);
       await serviceMoveCatalogItemToCategory(itemId, categoryId);
       setCatalogError(null);
       return true;
@@ -207,12 +246,6 @@ export function CatalogProvider({ children }) {
     }
   };
 
-  const canManageCatalogItem = useCallback(
-    (item) =>
-      isAdmin || (canEditCatalog !== false && item.createdBy === user?.uid),
-    [isAdmin, canEditCatalog, user],
-  );
-
   const clearCatalogError = () => setCatalogError(null);
 
   const value = {
@@ -233,6 +266,10 @@ export function CatalogProvider({ children }) {
     canManageCategory,
     catalogError,
     clearCatalogError,
+    resolveOwnCategoryId,
+    resolveCategoryId,
+    findOwnCatalogItemByText,
+    categorySuggestionNames,
   };
 
   return (
