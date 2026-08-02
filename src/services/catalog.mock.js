@@ -1,11 +1,11 @@
 import * as store from "./mockStore";
 
-export function subscribeToCatalog(onNext) {
-  return store.subscribeToCatalog(onNext);
+export function subscribeToCatalog(categoryIds, onNext) {
+  return store.subscribeToCatalog(categoryIds, onNext);
 }
 
-export function subscribeToCategories(onNext) {
-  return store.subscribeToCategories(onNext);
+export function subscribeToCategories(uid, onNext) {
+  return store.subscribeToCategories(uid, onNext);
 }
 
 export async function createCategory(name, createdBy, isSystem) {
