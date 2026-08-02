@@ -80,4 +80,51 @@ test.describe("shared-list item ownership", () => {
 
     await expect(page.getByText("Položka od Boba")).toHaveCount(0);
   });
+
+  test("toggling an item done as Bob (non-owner) makes his email appear in the history log", async ({
+    page,
+  }) => {
+    await login(page, BOB);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Vajcia");
+
+    const vajciaRow = page.locator("text=Vajcia").locator("xpath=../..");
+    await vajciaRow
+      .getByRole("checkbox", { name: "mark list item as done" })
+      .click();
+
+    const historyToggle = vajciaRow.getByRole("button", {
+      name: "zobraziť históriu položky",
+    });
+    await expect(historyToggle).toBeVisible();
+    await historyToggle.click();
+
+    await expect(vajciaRow.getByText(/^bob/)).toBeVisible();
+  });
+});
+
+test.describe("solo (non-shared) list item history", () => {
+  test("never shows the history affordance, even after toggling items done/undone", async ({
+    page,
+  }) => {
+    await login(page, BOB);
+    await page.click("text=Drogéria");
+    await page.waitForSelector("text=Zubná pasta");
+
+    const toothpasteRow = page
+      .locator("text=Zubná pasta")
+      .locator("xpath=../..");
+    await toothpasteRow
+      .getByRole("checkbox", { name: "mark list item as done" })
+      .click();
+
+    // Toggle it back off too, to exercise the undoneBy path as well.
+    await toothpasteRow
+      .getByRole("checkbox", { name: "mark list item as done" })
+      .click();
+
+    await expect(
+      page.getByRole("button", { name: "zobraziť históriu položky" }),
+    ).toHaveCount(0);
+  });
 });
