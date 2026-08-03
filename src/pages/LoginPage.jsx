@@ -53,6 +53,14 @@ const ErrorText = styled.div`
   color: ${(props) => props.theme.colors.danger};
 `;
 
+const MigrationHint = styled.p`
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.ink};
+  margin: 0;
+  text-align: center;
+`;
+
 function LoginPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -60,6 +68,7 @@ function LoginPage() {
     user,
     loading,
     authError,
+    showMigrationNotice,
     passwordResetSent,
     login,
     signup,
@@ -173,10 +182,16 @@ function LoginPage() {
         <Button
           visible
           btnType="ghost"
-          clicked={() => setIsSigningUp((prev) => !prev)}
+          clicked={() => {
+            clearAuthError();
+            setIsSigningUp((prev) => !prev);
+          }}
         >
           {switchModeCaption}
         </Button>
+        {showMigrationNotice && (
+          <MigrationHint>{t("auth.migrationLoginError")}</MigrationHint>
+        )}
         <Button visible btnType="ghost" clicked={showPasswordResetModalHandler}>
           {t("auth.forgotPassword")}
         </Button>

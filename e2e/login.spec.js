@@ -15,17 +15,46 @@ test.describe("login flow", () => {
     });
   });
 
-  test("shows an error for invalid credentials", async ({ page }, testInfo) => {
+  test("shows the migration hint for invalid credentials", async ({
+    page,
+  }, testInfo) => {
     await page.goto("/login");
     await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
     await page.getByPlaceholder("heslo").fill("wrong-password");
     await page.getByRole("button", { name: "Prihlásenie" }).click();
 
-    await expect(page.getByText(/^Chyba:/)).toBeVisible();
+    await expect(
+      page.getByText(
+        "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo.",
+      ),
+    ).toBeVisible();
 
     await page.screenshot({
       path: `e2e/screenshots/${testInfo.project.name}-login-error.png`,
     });
+  });
+
+  test("clears the migration hint when switching to signup mode", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
+    await page.getByPlaceholder("heslo").fill("wrong-password");
+    await page.getByRole("button", { name: "Prihlásenie" }).click();
+
+    await expect(
+      page.getByText(
+        "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo.",
+      ),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Zaregistrovať sa" }).click();
+
+    await expect(
+      page.getByText(
+        "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo.",
+      ),
+    ).not.toBeVisible();
   });
 
   test("logs out via the user menu back to the login prompt", async ({

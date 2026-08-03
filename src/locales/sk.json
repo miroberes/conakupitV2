@@ -101,5 +101,6 @@
   "auth.createNewPassword": "Vytvoriť nové heslo",
   "auth.backToLogin": "Späť na prihlásenie",
   "auth.resetLinkSent": "Na e-mail {{email}} bude zaslaný odkaz na vytvorenie nového hesla.",
-  "auth.forgotPassword": "Zabudnuté heslo?"
+  "auth.forgotPassword": "Zabudnuté heslo?",
+  "auth.migrationLoginError": "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo."
 }

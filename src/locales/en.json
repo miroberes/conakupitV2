@@ -101,5 +101,6 @@
   "auth.createNewPassword": "Create new password",
   "auth.backToLogin": "Back to login",
   "auth.resetLinkSent": "A link to create a new password will be sent to {{email}}.",
-  "auth.forgotPassword": "Forgot password?"
+  "auth.forgotPassword": "Forgot password?",
+  "auth.migrationLoginError": "A new version of Čo nakúpiť has been released — please reset your password before logging in."
 }
