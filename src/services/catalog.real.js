@@ -95,7 +95,14 @@ export function subscribeToCategories(uid, listMateUids, onNext, onError) {
         mateDocs[i] = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         emit();
       },
-      onError,
+      () => {
+        // A denied/failed mate chunk (e.g. a listmate whose own
+        // listMateUids hasn't synced yet) must not take down the whole
+        // subscription — degrade just this chunk to "no categories from
+        // this batch of listmates" instead of propagating to onError.
+        mateDocs[i] = [];
+        emit();
+      },
     ),
   );
 

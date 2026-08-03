@@ -103,16 +103,27 @@ export function CatalogProvider({ children }) {
     [catalogItems, canManageCatalogItem],
   );
 
+  // `categories` also includes listmates' categories (needed so
+  // groupListItemsByCategory can label an already-categorized shared-list
+  // item), but listmates' categories must not leak into suggestion/
+  // resolution scope — only own + system categories are eligible there.
+  const ownAndSystemCategories = useMemo(
+    () => categories.filter((c) => c.isSystem || c.createdBy === user?.uid),
+    [categories, user],
+  );
+
   const categorySuggestionNames = useMemo(() => {
-    const own = categories.filter((c) => !c.isSystem && c.createdBy === user?.uid);
-    const rest = categories.filter((c) => c.isSystem || c.createdBy !== user?.uid);
+    const own = ownAndSystemCategories.filter(
+      (c) => !c.isSystem && c.createdBy === user?.uid,
+    );
+    const rest = ownAndSystemCategories.filter((c) => c.isSystem);
     const byName = new Map();
     [...own, ...rest].forEach((c) => {
       const key = c.name.trim().toLowerCase();
       if (!byName.has(key)) byName.set(key, c);
     });
     return [...byName.values()].map((c) => c.name);
-  }, [categories, user]);
+  }, [ownAndSystemCategories]);
 
   const canManageCategory = useCallback(
     (category) =>
@@ -128,7 +139,8 @@ export function CatalogProvider({ children }) {
         (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
       );
       const categoryId =
-        existing?.id ?? (await serviceCreateCategory(trimmedName, user.uid, false));
+        existing?.id ??
+        (await serviceCreateCategory(trimmedName, user.uid, false));
       setCatalogError(null);
       return categoryId;
     } catch (err) {
@@ -140,7 +152,7 @@ export function CatalogProvider({ children }) {
   const resolveCategoryId = async (categoryName) => {
     try {
       const trimmedName = categoryName.trim();
-      const existing = categories.find(
+      const existing = ownAndSystemCategories.find(
         (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
       );
       if (existing) {

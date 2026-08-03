@@ -105,8 +105,17 @@ describe("mockStore seed data", () => {
     );
 
     expect(aliceItems.some((item) => item.text === "Mlieko")).toBe(true);
-    // "Sviečka" is now visible because it's in bob's "Iné" category,
-    // and alice and bob are listmates via the "Nákup" list
+    // subscribeToCatalog is a low-level primitive: it returns items for
+    // whatever category ids it's handed, with no authorization logic of
+    // its own. Here it's handed bob's "Iné" category id (via
+    // aliceCategories, since alice and bob are listmates on "Nákup"), so
+    // "Sviečka" comes back. This is NOT the same thing as asserting that
+    // Alice is authorized to see it as a chip suggestion — that decision
+    // is CatalogContext's job (it deliberately excludes listmates'
+    // category ids before calling subscribeToCatalog; see
+    // CatalogContext.test.jsx's "subscribeToCatalog category id
+    // filtering" suite and e2e/catalog-privacy.spec.js, which assert
+    // Alice does NOT see "Sviečka" as a suggestion).
     expect(aliceItems.some((item) => item.text === "Sviečka")).toBe(true);
   });
 

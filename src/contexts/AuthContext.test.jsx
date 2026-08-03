@@ -44,6 +44,7 @@ beforeEach(() => {
   });
 
   updateListMateUids.mockReset();
+  updateListMateUids.mockResolvedValue();
 
   subscribeToLists.mockReset();
   subscribeToLists.mockImplementation((uid, onNext) => {
@@ -135,6 +136,34 @@ describe("AuthContext listMateUids", () => {
       "user-2",
       "user-3",
     ]);
+  });
+
+  it("logs, rather than throws, when updateListMateUids rejects", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const failure = new Error("network down");
+    updateListMateUids.mockRejectedValueOnce(failure);
+
+    render(
+      <AuthProvider>
+        <ListMateProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "user-1", email: "alice@example.com" });
+    await act(async () => {
+      latestListsOnNext({
+        "list-1": { members: ["user-1", "user-2", "user-3"] },
+      });
+      await Promise.resolve();
+    });
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "Failed to persist list memberships:",
+      failure,
+    );
+
+    consoleErrorSpy.mockRestore();
   });
 
   it("does not call updateListMateUids again when the derived set is unchanged", () => {

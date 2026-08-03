@@ -64,7 +64,9 @@ export function AuthProvider({ children }) {
         if (changed) {
           listMateUidsRef.current = mateUids;
           setListMateUids(mateUids);
-          updateListMateUids(user.uid, mateUids);
+          updateListMateUids(user.uid, mateUids).catch((err) =>
+            console.error("Failed to persist list memberships:", err),
+          );
         }
       },
       (err) => console.error("Failed to sync list memberships:", err),
