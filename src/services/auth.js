@@ -11,4 +11,5 @@ export const {
   resetPassword,
   upsertUserProfile,
   subscribeToUserProfile,
+  updateListMateUids,
 } = impl;

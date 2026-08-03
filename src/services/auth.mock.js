@@ -31,6 +31,12 @@ export async function upsertUserProfile(uid, email) {
   upsertUser(uid, email);
 }
 
+export async function updateListMateUids() {
+  // No-op: the mock derives listmates on the fly from listsById in
+  // mockStore.subscribeToCategories (see Task 5), so there is nothing to
+  // persist here.
+}
+
 export function subscribeToUserProfile(uid, onNext) {
   return storeSubscribeToUserProfile(uid, onNext);
 }
