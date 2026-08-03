@@ -48,18 +48,27 @@ export function subscribeToCatalog(categoryIds, onNext, onError) {
   return () => unsubs.forEach((unsub) => unsub());
 }
 
-export function subscribeToCategories(uid, onNext, onError) {
+export function subscribeToCategories(uid, listMateUids, onNext, onError) {
   const db = getFirebaseDb();
   const col = collection(db, "catalogCategories");
   const ownQuery = query(col, where("createdBy", "==", uid));
   const systemQuery = query(col, where("isSystem", "==", true));
 
+  const mateChunks = [];
+  for (let i = 0; i < listMateUids.length; i += 10) {
+    mateChunks.push(listMateUids.slice(i, i + 10));
+  }
+
   let ownDocs = null;
   let systemDocs = null;
+  const mateDocs = mateChunks.map(() => null);
   const emit = () => {
     if (ownDocs === null || systemDocs === null) return;
+    if (mateDocs.some((docs) => docs === null)) return;
     const byId = new Map();
-    [...ownDocs, ...systemDocs].forEach((d) => byId.set(d.id, d));
+    [...ownDocs, ...systemDocs, ...mateDocs.flat()].forEach((d) =>
+      byId.set(d.id, d),
+    );
     onNext([...byId.values()]);
   };
 
@@ -79,10 +88,21 @@ export function subscribeToCategories(uid, onNext, onError) {
     },
     onError,
   );
+  const unsubMates = mateChunks.map((chunk, i) =>
+    onSnapshot(
+      query(col, where("createdBy", "in", chunk)),
+      (snapshot) => {
+        mateDocs[i] = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        emit();
+      },
+      onError,
+    ),
+  );
 
   return () => {
     unsubOwn();
     unsubSystem();
+    unsubMates.forEach((unsub) => unsub());
   };
 }
 
