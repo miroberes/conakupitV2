@@ -11,7 +11,9 @@ test.describe("delete confirmation and catalog prompt", () => {
 
     // pad the list out so there's real scroll distance to test against;
     // each fresh item triggers (and immediately dismisses) a save-to-catalog
-    // prompt, since none of them match anything in alice's catalog.
+    // prompt, since none of them match anything in alice's catalog. Skipping
+    // leaves each item uncategorized and out of the catalog, same as an
+    // item imported by the conakupit->v2 migration script would be.
     for (let i = 0; i < 10; i += 1) {
       await page
         .getByRole("button", { name: "Pridať novú položku do zoznamu" })
@@ -24,8 +26,15 @@ test.describe("delete confirmation and catalog prompt", () => {
     // scroll to the bottom before triggering the delete confirmation
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 
-    const deleteButtons = page.getByRole("button", { name: "delete list item" });
-    await deleteButtons.last().click();
+    // delete one of the padding items specifically (not just "the last
+    // delete button on the page") - items are grouped by category and
+    // sorted alphabetically, so the very last row on the page is Alice's
+    // pre-existing, already-catalogued "Chlieb", which wouldn't re-offer
+    // the save-to-catalog prompt this test needs to trigger below.
+    const paddingRow = page
+      .locator("text=Padding item 9")
+      .locator("xpath=../..");
+    await paddingRow.getByRole("button", { name: "delete list item" }).click();
 
     const confirmDialog = page.getByText(/Naozaj chcete zmazať/);
     await expect(confirmDialog).toBeVisible();
@@ -37,15 +46,10 @@ test.describe("delete confirmation and catalog prompt", () => {
 
     await page.getByRole("button", { name: "Zmazať", exact: true }).click();
 
-    // deleting an already-catalogued item no longer triggers a save prompt.
+    // the deleted item was uncategorized and never made it into the
+    // catalog, so deleting it re-offers the save-to-catalog prompt; the
+    // delete confirmation must already be gone by the time it appears.
     await expect(confirmDialog).toHaveCount(0);
-
-    // trigger the catalog prompt by adding one more fresh item instead.
-    await page
-      .getByRole("button", { name: "Pridať novú položku do zoznamu" })
-      .click();
-    await page.fill("textarea", "Nová položka");
-    await page.click('button:has-text("Pridať")');
 
     const catalogPrompt = page.getByText(/do katalógu\?/);
     await expect(catalogPrompt).toBeVisible();
