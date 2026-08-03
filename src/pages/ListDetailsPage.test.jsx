@@ -512,6 +512,161 @@ describe("ListDetailsPage item creation flows", () => {
   });
 });
 
+describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  function setup(item, catalogOverrides = {}, listsOverrides = {}) {
+    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { createdBy: "user-1", ...item } },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      ...listsOverrides,
+    });
+    useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
+    renderAt("/list-editor/user-1/nakup");
+  }
+
+  async function clickMarkDone() {
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "mark list item as done" }),
+    );
+  }
+
+  async function deleteItem() {
+    await userEvent.click(
+      screen.getByRole("button", { name: "delete list item" }),
+    );
+    await userEvent.click(screen.getByText("Zmazať", { exact: true }));
+  }
+
+  it("marking an uncategorized, not-catalogued item done opens the catalog prompt", async () => {
+    setup(
+      { listItemText: "Jogurt", listItemDone: false, categoryId: undefined },
+      { isInCatalog: () => false },
+    );
+
+    await clickMarkDone();
+
+    expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
+  });
+
+  it("confirming the mark-done prompt saves to the catalog and sets the item's categoryId (no createItem)", async () => {
+    const createItem = vi.fn();
+    const updateItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    setup(
+      { listItemText: "Jogurt", listItemDone: false, categoryId: undefined },
+      { isInCatalog: () => false, saveToCatalog },
+      { createItem, updateItem },
+    );
+
+    await clickMarkDone();
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
+    expect(updateItem).toHaveBeenCalledWith("item1", { categoryId: "cat-new" });
+    expect(createItem).not.toHaveBeenCalled();
+  });
+
+  it("skipping the mark-done prompt does not touch the catalog or the item's categoryId", async () => {
+    const updateItem = vi.fn();
+    const saveToCatalog = vi.fn();
+    setup(
+      { listItemText: "Jogurt", listItemDone: false, categoryId: undefined },
+      { isInCatalog: () => false, saveToCatalog },
+      { updateItem },
+    );
+
+    await clickMarkDone();
+    await userEvent.click(screen.getByText("Preskočiť"));
+
+    expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(updateItem).not.toHaveBeenCalled();
+  });
+
+  it("marking an already-categorized item done does not open the catalog prompt", async () => {
+    setup(
+      { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" },
+      { isInCatalog: () => false },
+    );
+
+    await clickMarkDone();
+
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+  });
+
+  it("marking an uncategorized but already-catalogued item done does not open the catalog prompt", async () => {
+    setup(
+      { listItemText: "Jogurt", listItemDone: false, categoryId: undefined },
+      { isInCatalog: () => true },
+    );
+
+    await clickMarkDone();
+
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+  });
+
+  it("marking a done item undone never opens the catalog prompt", async () => {
+    setup(
+      { listItemText: "Jogurt", listItemDone: true, categoryId: undefined },
+      { isInCatalog: () => false },
+    );
+
+    await clickMarkDone();
+
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+  });
+
+  it("deleting an uncategorized, not-catalogued item opens the catalog prompt", async () => {
+    setup(
+      { listItemText: "Jogurt", listItemDone: false, categoryId: undefined },
+      { isInCatalog: () => false },
+    );
+
+    await deleteItem();
+
+    expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
+  });
+
+  it("confirming the delete prompt only saves to the catalog (no createItem, no updateItem)", async () => {
+    const createItem = vi.fn();
+    const updateItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    setup(
+      { listItemText: "Jogurt", listItemDone: false, categoryId: undefined },
+      { isInCatalog: () => false, saveToCatalog },
+      { createItem, updateItem },
+    );
+
+    await deleteItem();
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
+    expect(createItem).not.toHaveBeenCalled();
+    expect(updateItem).not.toHaveBeenCalled();
+  });
+
+  it("deleting an already-categorized item does not open the catalog prompt", async () => {
+    setup(
+      { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" },
+      { isInCatalog: () => false },
+    );
+
+    await deleteItem();
+
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+  });
+});
+
 describe("ListDetailsPage item reassignment", () => {
   const LIST = {
     listName: "Nákup",

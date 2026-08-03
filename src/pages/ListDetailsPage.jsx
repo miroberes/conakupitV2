@@ -215,6 +215,7 @@ function ListDetailsPage() {
       setPendingCategoryAssignment({
         text: listItemText,
         alsoSaveToCatalog: !isInCatalog(listItemText),
+        mode: "create",
       });
       setListItemText("");
       setIsCreatingListItem(false);
@@ -242,6 +243,14 @@ function ListDetailsPage() {
       await markItemUndone(id);
     } else {
       await markItemDone(id);
+      if (!item.categoryId && !isInCatalog(item.listItemText)) {
+        setPendingCategoryAssignment({
+          text: item.listItemText,
+          alsoSaveToCatalog: true,
+          mode: "markDone",
+          itemId: id,
+        });
+      }
     }
     setDeletingItemId(null);
     setIsCreatingListItem(false);
@@ -255,8 +264,20 @@ function ListDetailsPage() {
   };
 
   const listItemDeleteConfirmedHandler = async () => {
+    const deletedItem = items[deletingItemId];
     try {
       await deleteItem(deletingItemId);
+      if (
+        deletedItem &&
+        !deletedItem.categoryId &&
+        !isInCatalog(deletedItem.listItemText)
+      ) {
+        setPendingCategoryAssignment({
+          text: deletedItem.listItemText,
+          alsoSaveToCatalog: true,
+          mode: "delete",
+        });
+      }
     } catch (err) {
       setLocalError(err.message);
     }
@@ -266,18 +287,24 @@ function ListDetailsPage() {
   const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
 
   const handleConfirmCategoryAssignment = async (text, categoryName) => {
-    const { alsoSaveToCatalog } = pendingCategoryAssignment;
+    const { alsoSaveToCatalog, mode, itemId } = pendingCategoryAssignment;
     const categoryId = alsoSaveToCatalog
       ? await saveToCatalog(text, categoryName)
       : await resolveCategoryId(categoryName);
     if (!categoryId) return false;
-    await createItem(text, categoryId);
+    if (mode === "markDone") {
+      await updateItem(itemId, { categoryId });
+    } else if (mode === "create") {
+      await createItem(text, categoryId);
+    }
     setPendingCategoryAssignment(null);
     return true;
   };
 
   const handleSkipCategoryAssignment = async () => {
-    await createItem(pendingCategoryAssignment.text, undefined);
+    if (pendingCategoryAssignment.mode === "create") {
+      await createItem(pendingCategoryAssignment.text, undefined);
+    }
     setPendingCategoryAssignment(null);
     clearCatalogError();
   };
@@ -328,7 +355,7 @@ function ListDetailsPage() {
       setLocalError(t("item.duplicate"));
       return;
     }
-    setPendingCategoryAssignment({ text, alsoSaveToCatalog: false });
+    setPendingCategoryAssignment({ text, alsoSaveToCatalog: false, mode: "create" });
     setListItemText("");
   };
 

@@ -78,6 +78,11 @@ test.describe("shared-list item ownership", () => {
     await row.getByRole("button", { name: "delete list item" }).click();
     await page.getByRole("button", { name: "Zmazať", exact: true }).click();
 
+    // the deleted item was uncategorized and never made it into the
+    // catalog, so deleting it re-offers the save-to-catalog prompt.
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByRole("button", { name: "Preskočiť" }).click();
+
     await expect(page.getByText("Položka od Boba")).toHaveCount(0);
   });
 
@@ -92,6 +97,11 @@ test.describe("shared-list item ownership", () => {
     await vajciaRow
       .getByRole("checkbox", { name: "mark list item as done" })
       .click();
+
+    // "Vajcia" is uncategorized and not in the catalog, so marking it done
+    // offers the save-to-catalog prompt; dismiss it to get back to the row.
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByRole("button", { name: "Preskočiť" }).click();
 
     const historyToggle = vajciaRow.getByRole("button", {
       name: "zobraziť históriu položky",
@@ -117,6 +127,12 @@ test.describe("solo (non-shared) list item history", () => {
     await toothpasteRow
       .getByRole("checkbox", { name: "mark list item as done" })
       .click();
+
+    // Bob's solo list has no listmates, so he can't see Alice's catalog
+    // entry for "Zubná pasta" here; marking it done offers the
+    // save-to-catalog prompt, which must be dismissed before continuing.
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByRole("button", { name: "Preskočiť" }).click();
 
     // Toggle it back off too, to exercise the undoneBy path as well.
     await toothpasteRow
