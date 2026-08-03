@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   login as authLogin,
   logout as authLogout,
@@ -6,8 +12,10 @@ import {
   signup as authSignup,
   subscribeToAuthState,
   subscribeToUserProfile,
+  updateListMateUids,
   upsertUserProfile,
 } from "../services/auth";
+import { subscribeToLists } from "../services/lists";
 
 const AuthContext = createContext(null);
 
@@ -17,6 +25,8 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState(null);
   const [passwordResetSent, setPasswordResetSent] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [listMateUids, setListMateUids] = useState([]);
+  const listMateUidsRef = useRef([]);
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((currentUser) => {
@@ -32,6 +42,35 @@ export function AuthProvider({ children }) {
       return undefined;
     }
     const unsubscribe = subscribeToUserProfile(user.uid, setProfile);
+    return unsubscribe;
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setListMateUids([]);
+      listMateUidsRef.current = [];
+      return undefined;
+    }
+    const unsubscribe = subscribeToLists(
+      user.uid,
+      (lists) => {
+        const mateUids = [
+          ...new Set(Object.values(lists).flatMap((l) => l.members)),
+        ].filter((uid) => uid !== user.uid);
+        const prev = listMateUidsRef.current;
+        const changed =
+          prev.length !== mateUids.length ||
+          !prev.every((uid) => mateUids.includes(uid));
+        if (changed) {
+          listMateUidsRef.current = mateUids;
+          setListMateUids(mateUids);
+          updateListMateUids(user.uid, mateUids).catch((err) =>
+            console.error("Failed to persist list memberships:", err),
+          );
+        }
+      },
+      (err) => console.error("Failed to sync list memberships:", err),
+    );
     return unsubscribe;
   }, [user]);
 
@@ -80,6 +119,7 @@ export function AuthProvider({ children }) {
     authError,
     passwordResetSent,
     isAdmin,
+    listMateUids,
     login,
     signup,
     logout,

@@ -48,6 +48,14 @@ export async function upsertUserProfile(uid, email) {
   await setDoc(doc(getFirebaseDb(), "users", uid), { email }, { merge: true });
 }
 
+export async function updateListMateUids(uid, listMateUids) {
+  await setDoc(
+    doc(getFirebaseDb(), "users", uid),
+    { listMateUids },
+    { merge: true },
+  );
+}
+
 export function subscribeToUserProfile(uid, onNext) {
   return onSnapshot(doc(getFirebaseDb(), "users", uid), (snapshot) => {
     onNext(snapshot.exists() ? snapshot.data() : null);

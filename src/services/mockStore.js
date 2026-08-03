@@ -130,7 +130,8 @@ function seed() {
     listItemDone: true,
     createdAt: nextCreatedAt(),
   });
-  nakupItems.set(nextId(), {
+  const chliebId = nextId();
+  nakupItems.set(chliebId, {
     listItemText: "Chlieb",
     listItemDone: false,
     createdAt: nextCreatedAt(),
@@ -178,6 +179,10 @@ function seed() {
     createdBy: aliceUid,
     isSystem: false,
     createdAt: nextCreatedAt(),
+  });
+  nakupItems.set(chliebId, {
+    ...nakupItems.get(chliebId),
+    categoryId: pekarenId,
   });
   const drogeriaCategoryId = nextId();
   catalogCategories.set(drogeriaCategoryId, {
@@ -465,6 +470,18 @@ export function deleteItem(listId, itemId) {
 
 // ---- Catalog ----
 
+function getListMateUids(uid) {
+  const mates = new Set();
+  listsById.forEach((listData) => {
+    if (listData.members.includes(uid)) {
+      listData.members.forEach((memberUid) => {
+        if (memberUid !== uid) mates.add(memberUid);
+      });
+    }
+  });
+  return mates;
+}
+
 export function subscribeToCatalog(categoryIds, onNext) {
   ensureStore();
   if (categoryIds.length === 0) {
@@ -482,15 +499,25 @@ export function subscribeToCatalog(categoryIds, onNext) {
 
 export function subscribeToCategories(uid, onNext) {
   ensureStore();
-  return catalogCategoriesTopic.subscribe(() => {
+  const emit = () => {
+    const mateUids = getListMateUids(uid);
     onNext(
       [...catalogCategories.entries()]
         .filter(
-          ([, category]) => category.createdBy === uid || category.isSystem,
+          ([, category]) =>
+            category.createdBy === uid ||
+            category.isSystem ||
+            mateUids.has(category.createdBy),
         )
         .map(([id, category]) => ({ id, ...category })),
     );
-  });
+  };
+  const unsubCategories = catalogCategoriesTopic.subscribe(emit);
+  const unsubLists = listsTopic.subscribe(emit);
+  return () => {
+    unsubCategories();
+    unsubLists();
+  };
 }
 
 export function createCategory(name, createdBy, isSystem) {

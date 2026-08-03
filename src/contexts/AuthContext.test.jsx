@@ -1,6 +1,11 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { subscribeToAuthState, subscribeToUserProfile } from "../services/auth";
+import {
+  subscribeToAuthState,
+  subscribeToUserProfile,
+  updateListMateUids,
+} from "../services/auth";
+import { subscribeToLists } from "../services/lists";
 import { AuthProvider, useAuth } from "./AuthContext";
 
 vi.mock("../services/auth", () => ({
@@ -11,14 +16,20 @@ vi.mock("../services/auth", () => ({
   logout: vi.fn(),
   resetPassword: vi.fn(),
   upsertUserProfile: vi.fn(),
+  updateListMateUids: vi.fn(),
+}));
+vi.mock("../services/lists", () => ({
+  subscribeToLists: vi.fn(),
 }));
 
 let latestAuthOnNext;
 let latestProfileOnNext;
+let latestListsOnNext;
 
 beforeEach(() => {
   latestAuthOnNext = null;
   latestProfileOnNext = null;
+  latestListsOnNext = null;
 
   subscribeToAuthState.mockReset();
   subscribeToAuthState.mockImplementation((onNext) => {
@@ -29,6 +40,15 @@ beforeEach(() => {
   subscribeToUserProfile.mockReset();
   subscribeToUserProfile.mockImplementation((uid, onNext) => {
     latestProfileOnNext = onNext;
+    return () => {};
+  });
+
+  updateListMateUids.mockReset();
+  updateListMateUids.mockResolvedValue();
+
+  subscribeToLists.mockReset();
+  subscribeToLists.mockImplementation((uid, onNext) => {
+    latestListsOnNext = onNext;
     return () => {};
   });
 });
@@ -87,5 +107,98 @@ describe("AuthContext role/catalog permission flags", () => {
       "user-42",
       expect.any(Function),
     );
+  });
+});
+
+function ListMateProbe() {
+  const { listMateUids } = useAuth();
+  return <span data-testid="listMateUids">{listMateUids.join(",")}</span>;
+}
+
+describe("AuthContext listMateUids", () => {
+  it("derives listMateUids from the user's list memberships and persists them", () => {
+    render(
+      <AuthProvider>
+        <ListMateProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "user-1", email: "alice@example.com" });
+    act(() => {
+      latestListsOnNext({
+        "list-1": { members: ["user-1", "user-2", "user-3"] },
+      });
+    });
+
+    expect(screen.getByTestId("listMateUids")).toHaveTextContent(
+      "user-2,user-3",
+    );
+    expect(updateListMateUids).toHaveBeenCalledWith("user-1", [
+      "user-2",
+      "user-3",
+    ]);
+  });
+
+  it("logs, rather than throws, when updateListMateUids rejects", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const failure = new Error("network down");
+    updateListMateUids.mockRejectedValueOnce(failure);
+
+    render(
+      <AuthProvider>
+        <ListMateProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "user-1", email: "alice@example.com" });
+    await act(async () => {
+      latestListsOnNext({
+        "list-1": { members: ["user-1", "user-2", "user-3"] },
+      });
+      await Promise.resolve();
+    });
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "Failed to persist list memberships:",
+      failure,
+    );
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  it("does not call updateListMateUids again when the derived set is unchanged", () => {
+    render(
+      <AuthProvider>
+        <ListMateProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "user-1", email: "alice@example.com" });
+    act(() => {
+      latestListsOnNext({ "list-1": { members: ["user-1", "user-2"] } });
+    });
+    updateListMateUids.mockClear();
+
+    act(() => {
+      latestListsOnNext({ "list-1": { members: ["user-1", "user-2"] } });
+    });
+
+    expect(updateListMateUids).not.toHaveBeenCalled();
+  });
+
+  it("clears listMateUids on logout", () => {
+    render(
+      <AuthProvider>
+        <ListMateProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "user-1", email: "alice@example.com" });
+    act(() => {
+      latestListsOnNext({ "list-1": { members: ["user-1", "user-2"] } });
+    });
+    expect(screen.getByTestId("listMateUids")).toHaveTextContent("user-2");
+
+    emitUser(null);
+
+    expect(screen.getByTestId("listMateUids")).toHaveTextContent("");
   });
 });

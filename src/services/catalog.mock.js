@@ -4,7 +4,7 @@ export function subscribeToCatalog(categoryIds, onNext) {
   return store.subscribeToCatalog(categoryIds, onNext);
 }
 
-export function subscribeToCategories(uid, onNext) {
+export function subscribeToCategories(uid, listMateUids, onNext) {
   return store.subscribeToCategories(uid, onNext);
 }
 

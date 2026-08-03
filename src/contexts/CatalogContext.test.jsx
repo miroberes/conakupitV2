@@ -47,10 +47,12 @@ beforeEach(() => {
     return () => {};
   });
   subscribeToCategories.mockReset();
-  subscribeToCategories.mockImplementation((uid, onNext) => {
-    latestCategoriesOnNext = onNext;
-    return () => {};
-  });
+  subscribeToCategories.mockImplementation(
+    (uid, listMateUids, onNext, onError) => {
+      latestCategoriesOnNext = onNext;
+      return () => {};
+    },
+  );
   saveToCatalog.mockReset();
   updateCatalogItem.mockReset();
   createCategory.mockReset();
@@ -161,17 +163,18 @@ describe("CatalogContext saveToCatalog", () => {
     createCategory.mockResolvedValueOnce("cat-new");
     saveToCatalog.mockResolvedValueOnce();
     renderSaveProbe([
-      { id: "cat-1", name: "Mliečne", createdBy: "someone-else", isSystem: false },
+      {
+        id: "cat-1",
+        name: "Mliečne",
+        createdBy: "someone-else",
+        isSystem: false,
+      },
     ]);
 
     await userEvent.click(screen.getByText("save"));
 
     expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
-    expect(saveToCatalog).toHaveBeenCalledWith(
-      "Maslo",
-      "cat-new",
-      "test-uid",
-    );
+    expect(saveToCatalog).toHaveBeenCalledWith("Maslo", "cat-new", "test-uid");
   });
 
   it("creates a new category when no name match exists, then saves the item", async () => {
@@ -182,11 +185,7 @@ describe("CatalogContext saveToCatalog", () => {
     await userEvent.click(screen.getByText("save"));
 
     expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
-    expect(saveToCatalog).toHaveBeenCalledWith(
-      "Maslo",
-      "cat-new",
-      "test-uid",
-    );
+    expect(saveToCatalog).toHaveBeenCalledWith("Maslo", "cat-new", "test-uid");
   });
 
   it("returns null and surfaces the error message on failure", async () => {
@@ -240,7 +239,9 @@ describe("CatalogContext moveCatalogItemToCategory", () => {
   });
 
   it("returns false and surfaces the error message on failure", async () => {
-    moveCatalogItemToCategory.mockRejectedValueOnce(new Error("permission denied"));
+    moveCatalogItemToCategory.mockRejectedValueOnce(
+      new Error("permission denied"),
+    );
     render(
       <CatalogProvider>
         <MoveCatalogItemProbe />
@@ -400,7 +401,6 @@ describe("CatalogContext canManageCatalogItem", () => {
     );
     expect(screen.getByTestId("result")).toHaveTextContent("true");
   });
-
 });
 
 function ManageCategoryProbe({ category }) {
@@ -461,8 +461,7 @@ describe("CatalogContext canManageCategory", () => {
 });
 
 function CreateCategoryProbe() {
-  const { createCategory: contextCreateCategory, catalogError } =
-    useCatalog();
+  const { createCategory: contextCreateCategory, catalogError } = useCatalog();
   const [result, setResult] = useState(null);
   return (
     <div>
@@ -535,8 +534,7 @@ describe("CatalogContext createCategory", () => {
 });
 
 function RenameCategoryProbe() {
-  const { renameCategory: contextRenameCategory, catalogError } =
-    useCatalog();
+  const { renameCategory: contextRenameCategory, catalogError } = useCatalog();
   const [result, setResult] = useState(null);
   return (
     <div>
@@ -590,8 +588,7 @@ describe("CatalogContext renameCategory", () => {
 });
 
 function DeleteCategoryProbe() {
-  const { deleteCategory: contextDeleteCategory, catalogError } =
-    useCatalog();
+  const { deleteCategory: contextDeleteCategory, catalogError } = useCatalog();
   const [result, setResult] = useState(null);
   return (
     <div>
@@ -794,7 +791,12 @@ describe("CatalogContext resolveOwnCategoryId", () => {
       </CatalogProvider>,
     );
     emitCategories([
-      { id: "cat-sys", name: "Mliečne", createdBy: "admin-uid", isSystem: true },
+      {
+        id: "cat-sys",
+        name: "Mliečne",
+        createdBy: "admin-uid",
+        isSystem: true,
+      },
     ]);
     emitCatalog([]);
 
@@ -846,7 +848,12 @@ describe("CatalogContext resolveCategoryId", () => {
       </CatalogProvider>,
     );
     emitCategories([
-      { id: "cat-sys", name: "Mliečne", createdBy: "admin-uid", isSystem: true },
+      {
+        id: "cat-sys",
+        name: "Mliečne",
+        createdBy: "admin-uid",
+        isSystem: true,
+      },
     ]);
     emitCatalog([]);
 
@@ -887,6 +894,30 @@ describe("CatalogContext resolveCategoryId", () => {
 
     expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
     expect(screen.getByTestId("result")).toHaveTextContent("cat-new");
+  });
+
+  it("does not resolve to a listmate's category id even when the name matches, creating a new own category instead", async () => {
+    createCategory.mockResolvedValueOnce("cat-new");
+    render(
+      <CatalogProvider>
+        <ResolveCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      {
+        id: "cat-mate",
+        name: "Mliečne",
+        createdBy: "mate-uid",
+        isSystem: false,
+      },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve"));
+
+    expect(createCategory).toHaveBeenCalledWith("Mliečne", "test-uid", false);
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-new");
+    expect(screen.getByTestId("result")).not.toHaveTextContent("cat-mate");
   });
 
   it("returns null and surfaces the error message when creating the category fails", async () => {
@@ -980,11 +1011,126 @@ describe("CatalogContext categorySuggestionNames", () => {
     );
     emitCategories([
       { id: "cat-sys", name: "Mliečne", createdBy: "admin", isSystem: true },
-      { id: "cat-own", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+      {
+        id: "cat-own",
+        name: "Mliečne",
+        createdBy: "test-uid",
+        isSystem: false,
+      },
     ]);
     emitCatalog([]);
 
     const names = screen.getByTestId("result").textContent.split(",");
     expect(names.filter((n) => n === "Mliečne")).toHaveLength(1);
+  });
+
+  it("does not include a listmate's private category name, only own + system", () => {
+    render(
+      <CatalogProvider>
+        <SuggestionNamesProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      {
+        id: "cat-own",
+        name: "Mliečne",
+        createdBy: "test-uid",
+        isSystem: false,
+      },
+      { id: "cat-sys", name: "Novinky", createdBy: "admin", isSystem: true },
+      {
+        id: "cat-mate",
+        name: "Pekáreň",
+        createdBy: "mate-uid",
+        isSystem: false,
+      },
+    ]);
+    emitCatalog([]);
+
+    const names = screen.getByTestId("result").textContent.split(",");
+    expect(names).toContain("Mliečne");
+    expect(names).toContain("Novinky");
+    expect(names).not.toContain("Pekáreň");
+  });
+});
+
+describe("CatalogContext listMateUids wiring", () => {
+  it("passes listMateUids from useAuth through to subscribeToCategories", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "test-uid" },
+      isAdmin: false,
+      listMateUids: ["mate-1", "mate-2"],
+    });
+    render(
+      <CatalogProvider>
+        <div />
+      </CatalogProvider>,
+    );
+
+    expect(subscribeToCategories).toHaveBeenCalledWith(
+      "test-uid",
+      ["mate-1", "mate-2"],
+      expect.any(Function),
+      expect.any(Function),
+    );
+  });
+});
+
+function CategoriesProbe() {
+  const { categories } = useCatalog();
+  return (
+    <span data-testid="categories">
+      {categories.map((c) => c.id).join(",")}
+    </span>
+  );
+}
+
+describe("CatalogContext subscribeToCatalog category id filtering", () => {
+  it("excludes a listmate's non-system category id from subscribeToCatalog, even though it stays in the emitted categories state", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "test-uid" },
+      isAdmin: false,
+      listMateUids: ["mate-uid"],
+    });
+    render(
+      <CatalogProvider>
+        <CategoriesProbe />
+      </CatalogProvider>,
+    );
+
+    emitCategories([
+      {
+        id: "cat-own",
+        name: "Mliečne",
+        createdBy: "test-uid",
+        isSystem: false,
+      },
+      {
+        id: "cat-sys",
+        name: "Novinky",
+        createdBy: "admin-uid",
+        isSystem: true,
+      },
+      {
+        id: "cat-mate",
+        name: "Pekáreň",
+        createdBy: "mate-uid",
+        isSystem: false,
+      },
+    ]);
+
+    // the full categoryData (including the listmate's category) is still
+    // exposed via `categories`, so display/grouping keeps working
+    expect(screen.getByTestId("categories")).toHaveTextContent(
+      "cat-own,cat-sys,cat-mate",
+    );
+
+    // but only own + system category ids are used to fetch catalog items,
+    // so a listmate's private catalog items never leak in
+    expect(subscribeToCatalog).toHaveBeenCalledWith(
+      ["cat-own", "cat-sys"],
+      expect.any(Function),
+      expect.any(Function),
+    );
   });
 });
