@@ -4,6 +4,7 @@ import {
   subscribeToAuthState,
   subscribeToUserProfile,
   updateListMateUids,
+  login,
 } from "../services/auth";
 import { subscribeToLists } from "../services/lists";
 import { AuthProvider, useAuth } from "./AuthContext";
@@ -107,6 +108,112 @@ describe("AuthContext role/catalog permission flags", () => {
       "user-42",
       expect.any(Function),
     );
+  });
+});
+
+function LoginErrorProbe() {
+  const { authError, showMigrationNotice, login, clearAuthError } = useAuth();
+  return (
+    <div>
+      <span data-testid="authError">{String(authError)}</span>
+      <span data-testid="showMigrationNotice">
+        {String(showMigrationNotice)}
+      </span>
+      <button type="button" onClick={() => login("alice@example.com", "wrong")}>
+        login
+      </button>
+      <button type="button" onClick={clearAuthError}>
+        clear
+      </button>
+    </div>
+  );
+}
+
+describe("AuthContext login error handling", () => {
+  it("sets showMigrationNotice (not authError) when login rejects with auth/invalid-credential", async () => {
+    login.mockRejectedValueOnce({ code: "auth/invalid-credential", message: "bad creds" });
+    render(
+      <AuthProvider>
+        <LoginErrorProbe />
+      </AuthProvider>,
+    );
+
+    await act(async () => {
+      screen.getByText("login").click();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent("true");
+    expect(screen.getByTestId("authError")).toHaveTextContent("null");
+  });
+
+  it.each(["auth/wrong-password", "auth/user-not-found"])(
+    "also sets showMigrationNotice for %s",
+    async (code) => {
+      login.mockRejectedValueOnce({ code, message: "bad creds" });
+      render(
+        <AuthProvider>
+          <LoginErrorProbe />
+        </AuthProvider>,
+      );
+
+      await act(async () => {
+        screen.getByText("login").click();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent(
+        "true",
+      );
+    },
+  );
+
+  it("sets authError (not showMigrationNotice) for any other error code", async () => {
+    login.mockRejectedValueOnce({
+      code: "auth/network-request-failed",
+      message: "offline",
+    });
+    render(
+      <AuthProvider>
+        <LoginErrorProbe />
+      </AuthProvider>,
+    );
+
+    await act(async () => {
+      screen.getByText("login").click();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId("authError")).toHaveTextContent("offline");
+    expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent(
+      "false",
+    );
+  });
+
+  it("clearAuthError resets both authError and showMigrationNotice", async () => {
+    login.mockRejectedValueOnce({ code: "auth/invalid-credential", message: "bad creds" });
+    render(
+      <AuthProvider>
+        <LoginErrorProbe />
+      </AuthProvider>,
+    );
+
+    await act(async () => {
+      screen.getByText("login").click();
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent(
+      "true",
+    );
+
+    act(() => {
+      screen.getByText("clear").click();
+    });
+
+    expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent(
+      "false",
+    );
+    expect(screen.getByTestId("authError")).toHaveTextContent("null");
   });
 });
 

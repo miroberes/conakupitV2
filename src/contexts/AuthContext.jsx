@@ -17,12 +17,19 @@ import {
 } from "../services/auth";
 import { subscribeToLists } from "../services/lists";
 
+const MIGRATION_HINT_ERROR_CODES = [
+  "auth/invalid-credential",
+  "auth/wrong-password",
+  "auth/user-not-found",
+];
+
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
+  const [showMigrationNotice, setShowMigrationNotice] = useState(false);
   const [passwordResetSent, setPasswordResetSent] = useState(false);
   const [profile, setProfile] = useState(null);
   const [listMateUids, setListMateUids] = useState([]);
@@ -76,11 +83,16 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     setAuthError(null);
+    setShowMigrationNotice(false);
     try {
       const loggedInUser = await authLogin(email, password);
       await upsertUserProfile(loggedInUser.uid, loggedInUser.email);
     } catch (err) {
-      setAuthError(err.message);
+      if (MIGRATION_HINT_ERROR_CODES.includes(err.code)) {
+        setShowMigrationNotice(true);
+      } else {
+        setAuthError(err.message);
+      }
     }
   };
 
@@ -109,7 +121,10 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const clearAuthError = () => setAuthError(null);
+  const clearAuthError = () => {
+    setAuthError(null);
+    setShowMigrationNotice(false);
+  };
 
   const isAdmin = profile?.role === "admin";
 
@@ -117,6 +132,7 @@ export function AuthProvider({ children }) {
     user,
     loading,
     authError,
+    showMigrationNotice,
     passwordResetSent,
     isAdmin,
     listMateUids,
