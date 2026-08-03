@@ -24,7 +24,7 @@ const CatalogContext = createContext(null);
 
 export function CatalogProvider({ children }) {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, listMateUids } = useAuth();
   const [catalogItems, setCatalogItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
@@ -43,6 +43,7 @@ export function CatalogProvider({ children }) {
 
     const unsubscribeCategories = subscribeToCategories(
       user.uid,
+      listMateUids,
       (categoryData) => {
         setCategories(categoryData);
         unsubscribeItems();
@@ -68,7 +69,7 @@ export function CatalogProvider({ children }) {
       unsubscribeCategories();
       unsubscribeItems();
     };
-  }, [user]);
+  }, [user, listMateUids]);
 
   const isInCatalog = useCallback(
     (text) => {

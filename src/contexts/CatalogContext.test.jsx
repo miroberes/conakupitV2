@@ -47,7 +47,7 @@ beforeEach(() => {
     return () => {};
   });
   subscribeToCategories.mockReset();
-  subscribeToCategories.mockImplementation((uid, onNext) => {
+  subscribeToCategories.mockImplementation((uid, listMateUids, onNext, onError) => {
     latestCategoriesOnNext = onNext;
     return () => {};
   });
@@ -986,5 +986,27 @@ describe("CatalogContext categorySuggestionNames", () => {
 
     const names = screen.getByTestId("result").textContent.split(",");
     expect(names.filter((n) => n === "Mliečne")).toHaveLength(1);
+  });
+});
+
+describe("CatalogContext listMateUids wiring", () => {
+  it("passes listMateUids from useAuth through to subscribeToCategories", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "test-uid" },
+      isAdmin: false,
+      listMateUids: ["mate-1", "mate-2"],
+    });
+    render(
+      <CatalogProvider>
+        <div />
+      </CatalogProvider>,
+    );
+
+    expect(subscribeToCategories).toHaveBeenCalledWith(
+      "test-uid",
+      ["mate-1", "mate-2"],
+      expect.any(Function),
+      expect.any(Function),
+    );
   });
 });
