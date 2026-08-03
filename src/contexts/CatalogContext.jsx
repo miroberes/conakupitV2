@@ -47,8 +47,11 @@ export function CatalogProvider({ children }) {
       (categoryData) => {
         setCategories(categoryData);
         unsubscribeItems();
+        const ownAndSystemCategoryIds = categoryData
+          .filter((c) => c.isSystem || c.createdBy === user.uid)
+          .map((c) => c.id);
         unsubscribeItems = subscribeToCatalog(
-          categoryData.map((c) => c.id),
+          ownAndSystemCategoryIds,
           (itemData) => {
             setCatalogItems(itemData);
             setLoadingCatalog(false);

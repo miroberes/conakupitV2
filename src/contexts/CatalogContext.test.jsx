@@ -1010,3 +1010,47 @@ describe("CatalogContext listMateUids wiring", () => {
     );
   });
 });
+
+function CategoriesProbe() {
+  const { categories } = useCatalog();
+  return (
+    <span data-testid="categories">
+      {categories.map((c) => c.id).join(",")}
+    </span>
+  );
+}
+
+describe("CatalogContext subscribeToCatalog category id filtering", () => {
+  it("excludes a listmate's non-system category id from subscribeToCatalog, even though it stays in the emitted categories state", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "test-uid" },
+      isAdmin: false,
+      listMateUids: ["mate-uid"],
+    });
+    render(
+      <CatalogProvider>
+        <CategoriesProbe />
+      </CatalogProvider>,
+    );
+
+    emitCategories([
+      { id: "cat-own", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+      { id: "cat-sys", name: "Novinky", createdBy: "admin-uid", isSystem: true },
+      { id: "cat-mate", name: "Pekáreň", createdBy: "mate-uid", isSystem: false },
+    ]);
+
+    // the full categoryData (including the listmate's category) is still
+    // exposed via `categories`, so display/grouping keeps working
+    expect(screen.getByTestId("categories")).toHaveTextContent(
+      "cat-own,cat-sys,cat-mate",
+    );
+
+    // but only own + system category ids are used to fetch catalog items,
+    // so a listmate's private catalog items never leak in
+    expect(subscribeToCatalog).toHaveBeenCalledWith(
+      ["cat-own", "cat-sys"],
+      expect.any(Function),
+      expect.any(Function),
+    );
+  });
+});
