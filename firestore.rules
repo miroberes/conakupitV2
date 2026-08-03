@@ -72,8 +72,15 @@ service cloud.firestore {
     }
 
     match /catalogCategories/{categoryId} {
+      function isListmateOf(otherUid) {
+        return request.auth.uid in
+          get(/databases/$(database)/documents/users/$(otherUid)).data.get('listMateUids', []);
+      }
+
       allow read: if request.auth != null &&
-        (resource.data.createdBy == request.auth.uid || resource.data.isSystem == true);
+        (resource.data.createdBy == request.auth.uid
+         || resource.data.isSystem == true
+         || isListmateOf(resource.data.createdBy));
       allow create: if request.auth != null
                     && request.resource.data.createdBy == request.auth.uid
                     && (request.resource.data.isSystem == false || isAdmin());
