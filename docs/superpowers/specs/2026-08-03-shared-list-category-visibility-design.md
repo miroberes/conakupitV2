@@ -124,19 +124,27 @@ to Bob on the next snapshot, no cascade write required anywhere.
 
 ### Where the recompute happens
 
-A small effect (in `AuthContext`, or a hook it exposes — it only depends on
-`user` and the lists that user belongs to, not on list-selection state)
-reuses the `lists` array `ListsContext` already subscribes to:
+A small effect in `AuthContext` (it only depends on `user`, not on
+list-selection state). `AuthProvider` sits *above* `ListsProvider` in
+`main.jsx`'s provider tree (`AuthProvider > CatalogProvider > ListsProvider`),
+so it cannot consume `ListsContext`'s state directly — a React context can
+only be read by its own descendants. `AuthContext` therefore opens its own
+`subscribeToLists(user.uid, ...)` listener, independent of the one
+`ListsContext` already holds for the list-of-lists UI:
 
-1. On every change to that array, compute
-   `Array.from(new Set(lists.flatMap(l => l.members))).filter(uid => uid !== user.uid)`.
-2. Compare against the last value written (tracked in a ref); only call
-   `updateDoc(users/{uid}, { listMateUids })` when it actually changed, to
-   avoid a write on every unrelated list update (e.g. an item being ticked
-   off).
+1. On every change to that subscription's data, compute
+   `Array.from(new Set(Object.values(lists).flatMap(l => l.members))).filter(uid => uid !== user.uid)`.
+2. Compare against the last value written (tracked in a ref); only update
+   local state and call `updateListMateUids(uid, listMateUids)` when it
+   actually changed, to avoid a write (and a `CatalogContext` re-subscription)
+   on every unrelated list update (e.g. an item being ticked off).
 
-This adds no new Firestore listener — it consumes data already being
-fetched.
+This does mean two independent `onSnapshot` listeners on the same
+`lists where members array-contains uid` query for the lifetime of a
+session — negligible overhead for a personal shopping-list app's data
+volumes, and avoided reordering the provider tree (which would have coupled
+`CatalogContext` to `ListsContext` for an unrelated reason) or duplicating
+the derivation logic across two contexts.
 
 ## User-experience walkthrough
 
@@ -196,8 +204,13 @@ artifact, not worth simulating.
   shared.
 - Playwright e2e: extend `list-category-grouping.spec.js` — a non-owner
   shared-list member sees an owner-categorized item under its real category
-  name (not Nezaradené); a category rename by the owner is reflected to the
-  non-owner without requiring a page reload.
+  name (not Nezaradené). Note: `dev:mock` gives each browser
+  context/tab its own independent in-memory store, so a genuine
+  cross-session "owner renames it live, non-owner's already-open tab
+  updates" scenario can't be exercised through Playwright against this mock
+  architecture — that reactivity is covered at the mockStore unit level
+  instead (the same topic-based code path, exercised directly within one JS
+  context).
 
 ## Migration
 
