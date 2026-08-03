@@ -65,7 +65,7 @@ describe("mockStore seed data", () => {
     expect(aliceLists[drogeriaId]).toBeUndefined();
   });
 
-  it("scopes categories to the requesting user's own plus system categories", () => {
+  it("scopes categories to the requesting user's own, system, and listmates' categories", () => {
     const alice = store.findUserByEmail("alice@example.com");
     let aliceCategories;
     store.subscribeToCategories(alice.uid, (data) => {
@@ -74,7 +74,20 @@ describe("mockStore seed data", () => {
 
     expect(aliceCategories.some((c) => c.name === "Mliečne")).toBe(true); // alice's own
     expect(aliceCategories.some((c) => c.name === "Novinky")).toBe(true); // isSystem
-    expect(aliceCategories.some((c) => c.name === "Iné")).toBe(false); // bob's own
+    // bob's own, non-system — but alice and bob are listmates via the
+    // seeded "Nákup" list, so this is now visible to her
+    expect(aliceCategories.some((c) => c.name === "Iné")).toBe(true);
+  });
+
+  it("excludes another user's private categories when they share no list", () => {
+    let categories;
+    store.subscribeToCategories("some-uid", (data) => {
+      categories = data;
+    });
+
+    expect(categories.some((c) => c.name === "Mliečne")).toBe(false); // alice's own
+    expect(categories.some((c) => c.name === "Iné")).toBe(false); // bob's own
+    expect(categories.some((c) => c.name === "Novinky")).toBe(true); // isSystem
   });
 
   it("scopes catalog items to the given category ids", () => {
@@ -92,7 +105,9 @@ describe("mockStore seed data", () => {
     );
 
     expect(aliceItems.some((item) => item.text === "Mlieko")).toBe(true);
-    expect(aliceItems.some((item) => item.text === "Sviečka")).toBe(false); // bob's, non-system
+    // "Sviečka" is now visible because it's in bob's "Iné" category,
+    // and alice and bob are listmates via the "Nákup" list
+    expect(aliceItems.some((item) => item.text === "Sviečka")).toBe(true);
   });
 
   it("emits an empty array from subscribeToCatalog when given no category ids", () => {
@@ -406,6 +421,33 @@ describe("mockStore lists and items", () => {
 
     store.removeShare(listId, bob.uid);
     expect(bobLists[listId]).toBeUndefined();
+  });
+
+  it("makes a shared user's private categories visible once they share a list, and hides them again once removed", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const categoryId = store.createCategory("Súkromné", alice.uid, false);
+
+    let carolCategories;
+    store.subscribeToCategories("carol-uid", (data) => {
+      carolCategories = data;
+    });
+    expect(carolCategories.some((c) => c.id === categoryId)).toBe(false);
+
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    store.createList(alice.uid, alice.email, "Nový súkromný zoznam");
+    const listId = Object.keys(aliceLists).find(
+      (id) => aliceLists[id].listName === "Nový súkromný zoznam",
+    );
+    store.shareList(listId, "carol-uid", "carol@example.com");
+
+    expect(carolCategories.some((c) => c.id === categoryId)).toBe(true);
+
+    store.removeShare(listId, "carol-uid");
+
+    expect(carolCategories.some((c) => c.id === categoryId)).toBe(false);
   });
 });
 
