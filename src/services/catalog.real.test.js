@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// This file exists specifically to cover the Finding 1 regression fix in
-// subscribeToCategories: a single denied/failed listmate ("mate") chunk
-// must not take down the entire categories subscription. That fix lives
-// entirely inside catalog.real.js's aggregation logic, which is NOT
-// reachable from CatalogContext.test.jsx — that file mocks
-// `subscribeToCategories` wholesale, bypassing the real chunking/emit
-// code path completely. To exercise the actual fixed code, we mock
-// firebase/firestore's primitives directly, the same way src/firebase.test.js
-// already does for firebase.js.
+// This file exists specifically to cover subscribeToCategories's
+// per-listmate query isolation: one listmate's denied/failed query must
+// not take down the entire categories subscription, and must not affect
+// any OTHER listmate's data either. That logic lives entirely inside
+// catalog.real.js's aggregation code, which is NOT reachable from
+// CatalogContext.test.jsx — that file mocks `subscribeToCategories`
+// wholesale, bypassing the real query/emit code path completely. To
+// exercise the actual code, we mock firebase/firestore's primitives
+// directly, the same way src/firebase.test.js already does for firebase.js.
 vi.mock("firebase/firestore", () => ({
   collection: vi.fn((db, path) => ({ __type: "collection", path })),
   where: vi.fn((field, op, value) => ({ field, op, value })),
@@ -44,18 +44,38 @@ beforeEach(() => {
   onSnapshot.mockImplementation(() => () => {});
 });
 
-describe("catalog.real subscribeToCategories mate-chunk resilience", () => {
-  it("still emits own+system categories when a mate chunk's onSnapshot fails, without calling the shared onError", () => {
+describe("catalog.real subscribeToCategories per-listmate query isolation", () => {
+  it("queries each listmate individually, not batched into one `in` query", () => {
+    subscribeToCategories("uid1", ["mate1", "mate2"], vi.fn(), vi.fn());
+
+    const inQueries = onSnapshot.mock.calls.filter(
+      ([q]) => q.whereClause.op === "in",
+    );
+    expect(inQueries).toHaveLength(0);
+
+    const mate1 = findSnapshotCall(
+      (w) => w.field === "createdBy" && w.op === "==" && w.value === "mate1",
+    );
+    const mate2 = findSnapshotCall(
+      (w) => w.field === "createdBy" && w.op === "==" && w.value === "mate2",
+    );
+    expect(mate1).toBeTruthy();
+    expect(mate2).toBeTruthy();
+  });
+
+  it("still emits own+system categories when one listmate's query fails, without calling the shared onError", () => {
     const onNext = vi.fn();
     const onError = vi.fn();
 
     subscribeToCategories("uid1", ["mate1"], onNext, onError);
 
     const own = findSnapshotCall(
-      (w) => w.field === "createdBy" && w.op === "==",
+      (w) => w.field === "createdBy" && w.op === "==" && w.value === "uid1",
     );
     const system = findSnapshotCall((w) => w.field === "isSystem");
-    const mate = findSnapshotCall((w) => w.op === "in");
+    const mate = findSnapshotCall(
+      (w) => w.field === "createdBy" && w.op === "==" && w.value === "mate1",
+    );
 
     own.onNext(
       docSnapshot([
@@ -63,8 +83,8 @@ describe("catalog.real subscribeToCategories mate-chunk resilience", () => {
       ]),
     );
     system.onNext(docSnapshot([{ id: "sys1", name: "Sys", isSystem: true }]));
-    // Simulate the mate chunk's query being denied (e.g. permission-denied
-    // because that listmate's listMateUids field hasn't synced yet).
+    // Simulate this listmate's query being denied (e.g. permission-denied
+    // because their own listMateUids field hasn't synced yet).
     mate.onError(new Error("permission-denied"));
 
     expect(onNext).toHaveBeenCalledWith([
@@ -74,17 +94,53 @@ describe("catalog.real subscribeToCategories mate-chunk resilience", () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it("still emits once the mate chunk later recovers after having failed", () => {
+  it("one listmate's denied query does not block another listmate's otherwise-authorized categories", () => {
+    const onNext = vi.fn();
+    const onError = vi.fn();
+
+    subscribeToCategories("uid1", ["mate1", "mate2"], onNext, onError);
+
+    const own = findSnapshotCall(
+      (w) => w.field === "createdBy" && w.op === "==" && w.value === "uid1",
+    );
+    const system = findSnapshotCall((w) => w.field === "isSystem");
+    const mate1 = findSnapshotCall(
+      (w) => w.field === "createdBy" && w.op === "==" && w.value === "mate1",
+    );
+    const mate2 = findSnapshotCall(
+      (w) => w.field === "createdBy" && w.op === "==" && w.value === "mate2",
+    );
+
+    own.onNext(docSnapshot([]));
+    system.onNext(docSnapshot([]));
+    // mate1 hasn't synced their listMateUids yet — their query is denied.
+    mate1.onError(new Error("permission-denied"));
+    // mate2 IS synced, and has a category readable to uid1.
+    mate2.onNext(
+      docSnapshot([
+        { id: "mate2cat", name: "Mate2", createdBy: "mate2", isSystem: false },
+      ]),
+    );
+
+    expect(onNext).toHaveBeenCalledWith([
+      { id: "mate2cat", name: "Mate2", createdBy: "mate2", isSystem: false },
+    ]);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("still emits once a failed listmate query later recovers", () => {
     const onNext = vi.fn();
     const onError = vi.fn();
 
     subscribeToCategories("uid1", ["mate1"], onNext, onError);
 
     const own = findSnapshotCall(
-      (w) => w.field === "createdBy" && w.op === "==",
+      (w) => w.field === "createdBy" && w.op === "==" && w.value === "uid1",
     );
     const system = findSnapshotCall((w) => w.field === "isSystem");
-    const mate = findSnapshotCall((w) => w.op === "in");
+    const mate = findSnapshotCall(
+      (w) => w.field === "createdBy" && w.op === "==" && w.value === "mate1",
+    );
 
     own.onNext(docSnapshot([]));
     system.onNext(docSnapshot([]));
@@ -102,14 +158,14 @@ describe("catalog.real subscribeToCategories mate-chunk resilience", () => {
     ]);
   });
 
-  it("still propagates a failure of the reader's own chunk to the shared onError (unlike a mate chunk failure)", () => {
+  it("still propagates a failure of the reader's own query to the shared onError (unlike a listmate query failure)", () => {
     const onNext = vi.fn();
     const onError = vi.fn();
 
     subscribeToCategories("uid1", ["mate1"], onNext, onError);
 
     const own = findSnapshotCall(
-      (w) => w.field === "createdBy" && w.op === "==",
+      (w) => w.field === "createdBy" && w.op === "==" && w.value === "uid1",
     );
     const ownFailure = new Error("permission-denied");
 
@@ -118,7 +174,7 @@ describe("catalog.real subscribeToCategories mate-chunk resilience", () => {
     expect(onError).toHaveBeenCalledWith(ownFailure);
   });
 
-  it("still propagates a failure of the system chunk to the shared onError", () => {
+  it("still propagates a failure of the system query to the shared onError", () => {
     const onNext = vi.fn();
     const onError = vi.fn();
 

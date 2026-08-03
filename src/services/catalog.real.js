@@ -54,14 +54,16 @@ export function subscribeToCategories(uid, listMateUids, onNext, onError) {
   const ownQuery = query(col, where("createdBy", "==", uid));
   const systemQuery = query(col, where("isSystem", "==", true));
 
-  const mateChunks = [];
-  for (let i = 0; i < listMateUids.length; i += 10) {
-    mateChunks.push(listMateUids.slice(i, i + 10));
-  }
-
   let ownDocs = null;
   let systemDocs = null;
-  const mateDocs = mateChunks.map(() => null);
+  // One query per listmate, not a batched `in` chunk: Firestore denies an
+  // entire query's snapshot if ANY matched document fails the security
+  // rule, so batching several listmates together means one listmate who
+  // hasn't self-reported their own listMateUids yet (e.g. hasn't opened
+  // the app since this feature deployed) silently blocks every OTHER,
+  // fully-authorized listmate bundled into that same query too. Querying
+  // each listmate individually isolates a denial to just that one uid.
+  const mateDocs = listMateUids.map(() => null);
   const emit = () => {
     if (ownDocs === null || systemDocs === null) return;
     if (mateDocs.some((docs) => docs === null)) return;
@@ -88,18 +90,18 @@ export function subscribeToCategories(uid, listMateUids, onNext, onError) {
     },
     onError,
   );
-  const unsubMates = mateChunks.map((chunk, i) =>
+  const unsubMates = listMateUids.map((mateUid, i) =>
     onSnapshot(
-      query(col, where("createdBy", "in", chunk)),
+      query(col, where("createdBy", "==", mateUid)),
       (snapshot) => {
         mateDocs[i] = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         emit();
       },
       () => {
-        // A denied/failed mate chunk (e.g. a listmate whose own
+        // A denied/failed mate query (e.g. this listmate's own
         // listMateUids hasn't synced yet) must not take down the whole
-        // subscription — degrade just this chunk to "no categories from
-        // this batch of listmates" instead of propagating to onError.
+        // subscription, or any OTHER listmate's data — degrade just this
+        // one uid's contribution to "no categories from them yet".
         mateDocs[i] = [];
         emit();
       },
