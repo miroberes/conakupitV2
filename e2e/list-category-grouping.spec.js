@@ -95,6 +95,18 @@ test.describe("list view category grouping and reassignment", () => {
     ).toHaveCount(0);
   });
 
+  test("a non-owner shared-list member sees the owner's assigned category, not Nezaradené", async ({
+    page,
+  }) => {
+    await login(page, BOB);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    await expect(
+      page.locator("text=Pekáreň").locator("xpath=..").getByText("Chlieb"),
+    ).toBeVisible();
+  });
+
   test("picking a chip suggestion requires manual category assignment, and the item's category stays independently reassignable", async ({
     page,
   }) => {

@@ -130,7 +130,8 @@ function seed() {
     listItemDone: true,
     createdAt: nextCreatedAt(),
   });
-  nakupItems.set(nextId(), {
+  const chliebId = nextId();
+  nakupItems.set(chliebId, {
     listItemText: "Chlieb",
     listItemDone: false,
     createdAt: nextCreatedAt(),
@@ -178,6 +179,10 @@ function seed() {
     createdBy: aliceUid,
     isSystem: false,
     createdAt: nextCreatedAt(),
+  });
+  nakupItems.set(chliebId, {
+    ...nakupItems.get(chliebId),
+    categoryId: pekarenId,
   });
   const drogeriaCategoryId = nextId();
   catalogCategories.set(drogeriaCategoryId, {
