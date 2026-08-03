@@ -5,6 +5,8 @@ import {
   subscribeToUserProfile,
   updateListMateUids,
   login,
+  signup,
+  upsertUserProfile,
 } from "../services/auth";
 import { subscribeToLists } from "../services/lists";
 import { AuthProvider, useAuth } from "./AuthContext";
@@ -214,6 +216,65 @@ describe("AuthContext login error handling", () => {
       "false",
     );
     expect(screen.getByTestId("authError")).toHaveTextContent("null");
+  });
+
+  it("signup clears a previously-shown migration notice", async () => {
+    login.mockRejectedValueOnce({
+      code: "auth/invalid-credential",
+      message: "bad creds",
+    });
+    signup.mockResolvedValueOnce({ uid: "user-1", email: "alice@example.com" });
+    upsertUserProfile.mockResolvedValueOnce();
+
+    function Probe() {
+      const {
+        showMigrationNotice,
+        login: doLogin,
+        signup: doSignup,
+      } = useAuth();
+      return (
+        <div>
+          <span data-testid="showMigrationNotice">
+            {String(showMigrationNotice)}
+          </span>
+          <button
+            type="button"
+            onClick={() => doLogin("alice@example.com", "wrong")}
+          >
+            login
+          </button>
+          <button
+            type="button"
+            onClick={() => doSignup("alice@example.com", "newpass")}
+          >
+            signup
+          </button>
+        </div>
+      );
+    }
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await act(async () => {
+      screen.getByText("login").click();
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent(
+      "true",
+    );
+
+    await act(async () => {
+      screen.getByText("signup").click();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent(
+      "false",
+    );
   });
 });
 

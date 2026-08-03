@@ -269,7 +269,9 @@ export function loginWithCredentials(email, password) {
   ensureStore();
   const entry = credentialsByEmail.get(email);
   if (!entry || entry.password !== password) {
-    throw new Error("Nesprávny e-mail alebo heslo.");
+    const error = new Error("Nesprávny e-mail alebo heslo.");
+    error.code = "auth/invalid-credential";
+    throw error;
   }
   currentUser = { uid: entry.uid, email };
   persistSession(currentUser);

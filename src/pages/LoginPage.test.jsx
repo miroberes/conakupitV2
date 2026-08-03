@@ -123,4 +123,13 @@ describe("LoginPage", () => {
       ),
     ).not.toBeInTheDocument();
   });
+
+  it("clears auth error state when switching between login and signup mode", async () => {
+    useAuth.mockReturnValue({ ...baseAuth, authError: "some error" });
+
+    renderLoginPage();
+    await userEvent.click(screen.getByText("Zaregistrovať sa"));
+
+    expect(baseAuth.clearAuthError).toHaveBeenCalled();
+  });
 });

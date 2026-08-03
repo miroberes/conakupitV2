@@ -182,7 +182,10 @@ function LoginPage() {
         <Button
           visible
           btnType="ghost"
-          clicked={() => setIsSigningUp((prev) => !prev)}
+          clicked={() => {
+            clearAuthError();
+            setIsSigningUp((prev) => !prev);
+          }}
         >
           {switchModeCaption}
         </Button>

@@ -98,6 +98,7 @@ export function AuthProvider({ children }) {
 
   const signup = async (email, password) => {
     setAuthError(null);
+    setShowMigrationNotice(false);
     try {
       const signedUpUser = await authSignup(email, password);
       await upsertUserProfile(signedUpUser.uid, signedUpUser.email);
