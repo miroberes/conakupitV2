@@ -12,6 +12,7 @@ const baseAuth = {
   user: null,
   loading: false,
   authError: null,
+  showMigrationNotice: false,
   passwordResetSent: false,
   login: vi.fn(),
   signup: vi.fn(),
@@ -96,5 +97,30 @@ describe("LoginPage", () => {
     renderLoginPage();
 
     expect(screen.getByText(/Chyba: invalid credentials/)).toBeInTheDocument();
+  });
+
+  it("shows the migration hint above the forgot-password button when showMigrationNotice is set", () => {
+    useAuth.mockReturnValue({ ...baseAuth, showMigrationNotice: true });
+
+    renderLoginPage();
+
+    expect(
+      screen.getByText(
+        "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Chyba:/)).not.toBeInTheDocument();
+  });
+
+  it("does not show the migration hint when showMigrationNotice is false", () => {
+    useAuth.mockReturnValue({ ...baseAuth, showMigrationNotice: false });
+
+    renderLoginPage();
+
+    expect(
+      screen.queryByText(
+        "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo.",
+      ),
+    ).not.toBeInTheDocument();
   });
 });
