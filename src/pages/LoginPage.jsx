@@ -56,7 +56,7 @@ const ErrorText = styled.div`
 const MigrationHint = styled.p`
   font-size: 0.85rem;
   font-weight: 600;
-  color: ${(props) => props.theme.colors.ink};
+  color: ${(props) => props.theme.colors.danger};
   margin: 0;
   text-align: center;
 `;
