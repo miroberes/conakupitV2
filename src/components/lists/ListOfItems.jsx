@@ -38,6 +38,18 @@ const CategoryHeading = styled.div`
   color: ${(props) => props.theme.colors.textMuted};
 `;
 
+const DoneHeading = styled.div`
+  margin-top: 4px;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: ${(props) => props.theme.colors.fresh};
+  background: ${(props) => props.theme.colors.freshTint};
+  border-top: 1px solid ${(props) => props.theme.colors.fresh};
+`;
+
 function ListOfItems({
   loadingListItems,
   currentListName,
@@ -83,11 +95,55 @@ function ListOfItems({
 
   const getContentComponents = () => {
     if (listItems && Object.keys(listItems).length !== 0) {
-      const groups = groupListItemsByCategory(
-        listItems,
-        categories,
-        t("catalog.uncategorized"),
+      const [activeItems, doneItems] = Object.entries(listItems).reduce(
+        ([active, done], [id, item]) => {
+          (item.listItemDone ? done : active)[id] = item;
+          return [active, done];
+        },
+        [{}, {}],
       );
+      const uncategorizedLabel = t("catalog.uncategorized");
+      const activeGroups = groupListItemsByCategory(
+        activeItems,
+        categories,
+        uncategorizedLabel,
+      );
+      const doneGroups = groupListItemsByCategory(
+        doneItems,
+        categories,
+        uncategorizedLabel,
+      );
+
+      const renderGroups = (groups) =>
+        groups.map(({ categoryName, entries }) => (
+          <div key={categoryName}>
+            <CategoryHeading>{categoryName}</CategoryHeading>
+            {entries.map(({ id, item }) => {
+              const canEditOrDelete =
+                isListOwner || item.createdBy === currentUserId;
+              return (
+                <ListRow
+                  key={id}
+                  itemKey={id}
+                  clicked={() => clicked(id)}
+                  content={item.listItemText}
+                  done={item.listItemDone}
+                  onDelete={onDelete}
+                  markdone={markdone}
+                  canEditOrDelete={canEditOrDelete}
+                  doneBy={item.doneBy}
+                  undoneBy={item.undoneBy}
+                  isSharedList={isSharedList}
+                  canReassignCategory={canEditOrDelete}
+                  categoryNames={categorySuggestionNames}
+                  onReassignCategory={(newCategoryName) =>
+                    onReassignItemCategory(id, item.listItemText, newCategoryName)
+                  }
+                />
+              );
+            })}
+          </div>
+        ));
 
       return (
         <div>
@@ -98,35 +154,13 @@ function ListOfItems({
             listItemDeleting={listItems[listItemDeletingKey]}
           />
           {triggerRow}
-          {groups.map(({ categoryName, entries }) => (
-            <div key={categoryName}>
-              <CategoryHeading>{categoryName}</CategoryHeading>
-              {entries.map(({ id, item }) => {
-                const canEditOrDelete =
-                  isListOwner || item.createdBy === currentUserId;
-                return (
-                  <ListRow
-                    key={id}
-                    itemKey={id}
-                    clicked={() => clicked(id)}
-                    content={item.listItemText}
-                    done={item.listItemDone}
-                    onDelete={onDelete}
-                    markdone={markdone}
-                    canEditOrDelete={canEditOrDelete}
-                    doneBy={item.doneBy}
-                    undoneBy={item.undoneBy}
-                    isSharedList={isSharedList}
-                    canReassignCategory={canEditOrDelete}
-                    categoryNames={categorySuggestionNames}
-                    onReassignCategory={(newCategoryName) =>
-                      onReassignItemCategory(id, item.listItemText, newCategoryName)
-                    }
-                  />
-                );
-              })}
-            </div>
-          ))}
+          {renderGroups(activeGroups)}
+          {doneGroups.length > 0 && (
+            <>
+              <DoneHeading>{t("item.doneHeading")}</DoneHeading>
+              {renderGroups(doneGroups)}
+            </>
+          )}
         </div>
       );
     }
