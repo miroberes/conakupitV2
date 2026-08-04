@@ -259,6 +259,36 @@ describe("ListOfItems done section", () => {
     expect(positions[0]).toBeGreaterThanOrEqual(0);
     expect(positions[1]).toBeGreaterThan(positions[0]);
   });
+
+  it("shows the total done-item count in the DONE banner", () => {
+    const listItems = {
+      item1: { listItemText: "Chlieb", listItemDone: true, categoryId: "cat-2" },
+      item2: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(screen.getByText("Hotové (2)")).toBeInTheDocument();
+  });
+
+  it("hides every done category and its items when the DONE banner is clicked, and restores them on a second click", async () => {
+    const listItems = {
+      item1: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
+      item2: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Hotové (1)"));
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mliečne (1)")).not.toBeInTheDocument();
+    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Hotové (1)"));
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+  });
 });
 
 describe("ListOfItems reassignment", () => {

@@ -55,17 +55,34 @@ const CategoryToggleButton = styled.button`
   }
 `;
 
-const DoneHeading = styled.div`
+const DoneHeading = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
   margin-top: 4px;
   padding: 10px 12px;
   font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: ${(props) => props.theme.colors.fresh};
   background: ${(props) => props.theme.colors.freshTint};
+  border: none;
   border-top: 1px solid ${(props) => props.theme.colors.fresh};
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  color: ${(props) => props.theme.colors.fresh};
+
+  svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    transform: rotate(${(props) => (props.$open ? "90deg" : "0deg")});
+    transition: transform 0.15s ease;
+  }
 `;
+
 
 function ListOfItems({
   loadingListItems,
@@ -91,6 +108,7 @@ function ListOfItems({
 }) {
   const { t } = useTranslation();
   const [closedCategories, setClosedCategories] = useState(() => new Set());
+  const [doneSectionOpen, setDoneSectionOpen] = useState(true);
 
   const toggleCategory = (key) =>
     setClosedCategories((prev) => {
@@ -196,8 +214,16 @@ function ListOfItems({
           {renderGroups(activeGroups, "active")}
           {doneGroups.length > 0 && (
             <>
-              <DoneHeading>{t("item.doneHeading")}</DoneHeading>
-              {renderGroups(doneGroups, "done")}
+              <DoneHeading
+                type="button"
+                $open={doneSectionOpen}
+                onClick={() => setDoneSectionOpen((prev) => !prev)}
+                aria-expanded={doneSectionOpen}
+              >
+                <ChevronIcon />
+                {`${t("item.doneHeading")} (${Object.keys(doneItems).length})`}
+              </DoneHeading>
+              {doneSectionOpen && renderGroups(doneGroups, "done")}
             </>
           )}
         </div>
