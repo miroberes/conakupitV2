@@ -129,8 +129,8 @@ describe("ListOfItems category grouping", () => {
 
     renderListOfItems({ listItems, categories: CATEGORIES });
 
-    expect(screen.getByText("Mliečne")).toBeInTheDocument();
-    expect(screen.getByText("Pekáreň")).toBeInTheDocument();
+    expect(screen.getByText("Mliečne (1)")).toBeInTheDocument();
+    expect(screen.getByText("Pekáreň (1)")).toBeInTheDocument();
   });
 
   it("buckets an item with no categoryId under the translated uncategorized heading", () => {
@@ -138,7 +138,60 @@ describe("ListOfItems category grouping", () => {
 
     renderListOfItems({ listItems, categories: CATEGORIES });
 
-    expect(screen.getByText("Nezaradené")).toBeInTheDocument();
+    expect(screen.getByText("Nezaradené (1)")).toBeInTheDocument();
+  });
+});
+
+describe("ListOfItems category collapse", () => {
+  const CATEGORIES = [
+    { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    { id: "cat-2", name: "Pekáreň", createdBy: "test-uid", isSystem: false },
+  ];
+
+  it("hides a category's items when its heading is clicked, and shows them again on a second click", async () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Mliečne (1)"));
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Mliečne (1)"));
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+  });
+
+  it("collapses categories independently, not as an accordion", async () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item2: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    await userEvent.click(screen.getByText("Mliečne (1)"));
+
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+  });
+
+  it("keeps the active and DONE sections' collapse state independent for the same category name", async () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item2: { listItemText: "Jogurt", listItemDone: true, categoryId: "cat-1" },
+      item3: { listItemText: "Smotana", listItemDone: true, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    await userEvent.click(screen.getByText("Mliečne (1)"));
+
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.getByText("Jogurt")).toBeInTheDocument();
+    expect(screen.getByText("Smotana")).toBeInTheDocument();
   });
 });
 
@@ -205,6 +258,36 @@ describe("ListOfItems done section", () => {
     );
     expect(positions[0]).toBeGreaterThanOrEqual(0);
     expect(positions[1]).toBeGreaterThan(positions[0]);
+  });
+
+  it("shows the total done-item count in the DONE banner", () => {
+    const listItems = {
+      item1: { listItemText: "Chlieb", listItemDone: true, categoryId: "cat-2" },
+      item2: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(screen.getByText("Hotové (2)")).toBeInTheDocument();
+  });
+
+  it("hides every done category and its items when the DONE banner is clicked, and restores them on a second click", async () => {
+    const listItems = {
+      item1: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
+      item2: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Hotové (1)"));
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mliečne (1)")).not.toBeInTheDocument();
+    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Hotové (1)"));
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 });
 
