@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Spinner from "../ui/Spinner";
@@ -7,7 +7,7 @@ import InitialEmptyList from "./InitialEmptyList";
 import DeleteModal from "../modals/DeleteModal";
 import IconButton from "../ui/IconButton";
 import AddRowTrigger from "../ui/AddRowTrigger";
-import { CatalogIcon } from "../ui/icons";
+import { CatalogIcon, ChevronIcon } from "../ui/icons";
 import groupListItemsByCategory from "./groupListItemsByCategory";
 
 const StyledListOfItems = styled.div`
@@ -29,13 +29,30 @@ const EmptyMessage = styled.div`
   font-size: 0.9rem;
 `;
 
-const CategoryHeading = styled.div`
+const CategoryToggleButton = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  background: none;
+  border: none;
   padding: 10px 12px 4px;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
   font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: ${(props) => props.theme.colors.textMuted};
+
+  svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    transform: rotate(${(props) => (props.$open ? "90deg" : "0deg")});
+    transition: transform 0.15s ease;
+  }
 `;
 
 const DoneHeading = styled.div`
@@ -73,6 +90,15 @@ function ListOfItems({
   onOpenCatalogPicker,
 }) {
   const { t } = useTranslation();
+  const [closedCategories, setClosedCategories] = useState(() => new Set());
+
+  const toggleCategory = (key) =>
+    setClosedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   const triggerRow = !isCreateListItemButtonHidden && (
     <TriggerRow>
@@ -114,36 +140,49 @@ function ListOfItems({
         uncategorizedLabel,
       );
 
-      const renderGroups = (groups) =>
-        groups.map(({ categoryName, entries }) => (
-          <div key={categoryName}>
-            <CategoryHeading>{categoryName}</CategoryHeading>
-            {entries.map(({ id, item }) => {
-              const canEditOrDelete =
-                isListOwner || item.createdBy === currentUserId;
-              return (
-                <ListRow
-                  key={id}
-                  itemKey={id}
-                  clicked={() => clicked(id)}
-                  content={item.listItemText}
-                  done={item.listItemDone}
-                  onDelete={onDelete}
-                  markdone={markdone}
-                  canEditOrDelete={canEditOrDelete}
-                  doneBy={item.doneBy}
-                  undoneBy={item.undoneBy}
-                  isSharedList={isSharedList}
-                  canReassignCategory={canEditOrDelete}
-                  categoryNames={categorySuggestionNames}
-                  onReassignCategory={(newCategoryName) =>
-                    onReassignItemCategory(id, item.listItemText, newCategoryName)
-                  }
-                />
-              );
-            })}
-          </div>
-        ));
+      const renderGroups = (groups, sectionKey) =>
+        groups.map(({ categoryName, entries }) => {
+          const key = `${sectionKey}:${categoryName}`;
+          const isOpen = !closedCategories.has(key);
+          return (
+            <div key={categoryName}>
+              <CategoryToggleButton
+                type="button"
+                $open={isOpen}
+                onClick={() => toggleCategory(key)}
+                aria-expanded={isOpen}
+              >
+                <ChevronIcon />
+                {`${categoryName} (${entries.length})`}
+              </CategoryToggleButton>
+              {isOpen &&
+                entries.map(({ id, item }) => {
+                  const canEditOrDelete =
+                    isListOwner || item.createdBy === currentUserId;
+                  return (
+                    <ListRow
+                      key={id}
+                      itemKey={id}
+                      clicked={() => clicked(id)}
+                      content={item.listItemText}
+                      done={item.listItemDone}
+                      onDelete={onDelete}
+                      markdone={markdone}
+                      canEditOrDelete={canEditOrDelete}
+                      doneBy={item.doneBy}
+                      undoneBy={item.undoneBy}
+                      isSharedList={isSharedList}
+                      canReassignCategory={canEditOrDelete}
+                      categoryNames={categorySuggestionNames}
+                      onReassignCategory={(newCategoryName) =>
+                        onReassignItemCategory(id, item.listItemText, newCategoryName)
+                      }
+                    />
+                  );
+                })}
+            </div>
+          );
+        });
 
       return (
         <div>
@@ -154,11 +193,11 @@ function ListOfItems({
             listItemDeleting={listItems[listItemDeletingKey]}
           />
           {triggerRow}
-          {renderGroups(activeGroups)}
+          {renderGroups(activeGroups, "active")}
           {doneGroups.length > 0 && (
             <>
               <DoneHeading>{t("item.doneHeading")}</DoneHeading>
-              {renderGroups(doneGroups)}
+              {renderGroups(doneGroups, "done")}
             </>
           )}
         </div>
