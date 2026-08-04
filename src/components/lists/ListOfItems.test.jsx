@@ -272,6 +272,44 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     expect(screen.getByText("Chlieb")).toBeInTheDocument();
   });
 
+  it("hides the bulk-collapse icon when its section is hidden, and restores it when the section is shown again", async () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    expect(
+      screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Aktívne (2)"));
+    expect(
+      screen.queryByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Aktívne (2)"));
+    expect(
+      screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    ).toBeInTheDocument();
+  });
+
+  it("rotates the bulk-collapse icon to reflect whether the next click will collapse or expand", async () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    const collapseAllButton = screen.getByRole("button", {
+      name: "Aktívne – zbaliť všetky kategórie",
+    });
+    expect(collapseAllButton.querySelector("svg")).toHaveStyle({
+      transform: "rotate(90deg)",
+    });
+
+    await userEvent.click(collapseAllButton);
+
+    const expandAllButton = screen.getByRole("button", {
+      name: "Aktívne – rozbaliť všetky kategórie",
+    });
+    expect(expandAllButton.querySelector("svg")).toHaveStyle({
+      transform: "rotate(0deg)",
+    });
+  });
+
   it("bulk-collapses every done category's items while keeping their headings visible, and expands them again on a second click", async () => {
     const listItems = {
       item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },

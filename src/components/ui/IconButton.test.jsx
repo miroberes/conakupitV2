@@ -8,7 +8,7 @@ import { DeleteIcon } from "./icons";
 
 function renderButton(props = {}) {
   const clicked = vi.fn();
-  render(
+  const { container } = render(
     <ThemeProvider theme={theme}>
       <IconButton
         icon={DeleteIcon}
@@ -18,7 +18,7 @@ function renderButton(props = {}) {
       />
     </ThemeProvider>,
   );
-  return clicked;
+  return { clicked, container };
 }
 
 describe("IconButton", () => {
@@ -31,10 +31,29 @@ describe("IconButton", () => {
   });
 
   it("calls clicked when pressed", async () => {
-    const clicked = renderButton();
+    const { clicked } = renderButton();
     await userEvent.click(
       screen.getByRole("button", { name: "zmazať položku katalógu" }),
     );
     expect(clicked).toHaveBeenCalledTimes(1);
+  });
+
+  it("rotates the icon 90deg when open is true, matching this codebase's chevron-rotation convention", () => {
+    const { container } = renderButton({ open: true });
+    expect(container.querySelector("svg")).toHaveStyle({
+      transform: "rotate(90deg)",
+    });
+  });
+
+  it("leaves the icon unrotated when open is false or omitted", () => {
+    const { container: withFalse } = renderButton({ open: false });
+    expect(withFalse.querySelector("svg")).toHaveStyle({
+      transform: "rotate(0deg)",
+    });
+
+    const { container: withOmitted } = renderButton();
+    expect(withOmitted.querySelector("svg")).toHaveStyle({
+      transform: "rotate(0deg)",
+    });
   });
 });
