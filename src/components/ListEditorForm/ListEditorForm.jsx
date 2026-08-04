@@ -14,9 +14,9 @@ const StyledForm = styled.form`
 const ListEditorFormTextarea = styled.textarea`
   width: 100%;
   box-sizing: border-box;
-  min-height: 72px;
+  min-height: 110px;
   outline: none;
-  resize: none;
+  resize: vertical;
   font: inherit;
   font-size: 1rem;
   color: ${(props) => props.theme.colors.text};

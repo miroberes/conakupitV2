@@ -89,7 +89,7 @@ function CatalogPickerModal({
   const groups = groupCatalogItemsByCategory(
     relevantCategories,
     catalogItems,
-  ).filter((group) => group.items.length > 0);
+  ).filter((group) => group.items.length > 0 || !group.category.isSystem);
   const myGroups = groups.filter(({ category }) => !category.isSystem);
   const systemGroups = groups.filter(({ category }) => category.isSystem);
 
@@ -98,6 +98,7 @@ function CatalogPickerModal({
       key={category.id}
       category={category}
       itemCount={items.length}
+      locked={category.isSystem}
       open={openCategoryId === category.id}
       onToggle={() => toggleCategory(category.id)}
     >

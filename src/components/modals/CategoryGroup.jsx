@@ -101,6 +101,7 @@ function CategoryGroup({
   children,
   itemCount,
   canManage,
+  locked = true,
   open,
   onToggle,
   onRename,
@@ -218,13 +219,15 @@ function CategoryGroup({
               />
             </Actions>
           ) : (
-            <LockedNotice
-              role="img"
-              aria-label={t("catalog.locked")}
-              title={t("catalog.locked")}
-            >
-              <LockIcon />
-            </LockedNotice>
+            locked && (
+              <LockedNotice
+                role="img"
+                aria-label={t("catalog.locked")}
+                title={t("catalog.locked")}
+              >
+                <LockIcon />
+              </LockedNotice>
+            )
           )}
         </Row>
       )}

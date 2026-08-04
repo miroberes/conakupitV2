@@ -72,6 +72,35 @@ describe("CatalogPickerModal", () => {
     expect(screen.queryByText("Systémový katalóg")).not.toBeInTheDocument();
   });
 
+  it("still shows an empty category the user created, with a zero count", async () => {
+    renderModal(vi.fn(), {
+      categories: [
+        ...CATEGORIES,
+        { id: "cat-5", name: "Zelenina", createdBy: "alice", isSystem: false },
+      ],
+    });
+    await expandMyCatalog();
+    expect(screen.getByText("Zelenina (0)")).toBeInTheDocument();
+  });
+
+  it("shows a padlock only in the system-catalog section, not in my-catalog", async () => {
+    renderModal(vi.fn(), {
+      catalogItems: [
+        ...CATALOG_ITEMS,
+        { id: "5", text: "Zľava týždňa", categoryId: "cat-3" },
+      ],
+    });
+    const lockedLabel = "Túto kategóriu môže upravovať iba jej správca";
+
+    await expandMyCatalog();
+    expect(
+      screen.queryByRole("img", { name: lockedLabel }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText(/^Systémový katalóg/));
+    expect(screen.getByRole("img", { name: lockedLabel })).toBeInTheDocument();
+  });
+
   it("expands a category on click to reveal its items", async () => {
     renderModal();
     await expandMyCatalog();
