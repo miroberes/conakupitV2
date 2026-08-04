@@ -6,7 +6,9 @@ import "../i18n";
 import {
   createItem,
   createList,
+  createNote,
   deleteList,
+  deleteNote,
   findUserByEmail,
   hasItems,
   markItemDone,
@@ -14,6 +16,7 @@ import {
   shareList,
   subscribeToItems,
   subscribeToLists,
+  subscribeToNotes,
 } from "../services/lists";
 import { ListsProvider, useLists } from "./ListsContext";
 
@@ -35,10 +38,14 @@ vi.mock("../services/lists", () => ({
   findUserByEmail: vi.fn(),
   shareList: vi.fn(),
   removeShare: vi.fn(),
+  subscribeToNotes: vi.fn(),
+  createNote: vi.fn(),
+  deleteNote: vi.fn(),
 }));
 
 let latestListsOnNext;
 let latestItemsOnNext;
+let latestNotesOnNext;
 
 beforeEach(() => {
   latestListsOnNext = null;
@@ -61,6 +68,14 @@ beforeEach(() => {
   findUserByEmail.mockReset();
   shareList.mockReset();
   createList.mockClear();
+
+  subscribeToNotes.mockReset();
+  subscribeToNotes.mockImplementation((listId, itemId, onNext) => {
+    latestNotesOnNext = onNext;
+    return () => {};
+  });
+  createNote.mockReset();
+  deleteNote.mockReset();
 });
 
 function emitLists(lists) {
@@ -72,6 +87,12 @@ function emitLists(lists) {
 function emitItems(items) {
   act(() => {
     latestItemsOnNext(items);
+  });
+}
+
+function emitNotes(notes) {
+  act(() => {
+    latestNotesOnNext(notes);
   });
 }
 
@@ -157,6 +178,37 @@ function MarkUndoneProbe({ itemId }) {
     <button type="button" onClick={() => contextMarkItemUndone(itemId)}>
       mark undone
     </button>
+  );
+}
+
+function NotesProbe({ itemId }) {
+  const {
+    openNotes,
+    closeNotes,
+    addNote,
+    removeNote,
+    openNotesItemId,
+    notes,
+    loadingNotes,
+  } = useLists();
+  return (
+    <div>
+      <button type="button" onClick={() => openNotes(itemId)}>
+        open notes
+      </button>
+      <button type="button" onClick={closeNotes}>
+        close notes
+      </button>
+      <button type="button" onClick={() => addNote("Skús eshop X")}>
+        add note
+      </button>
+      <button type="button" onClick={() => removeNote("note-1")}>
+        remove note
+      </button>
+      <span data-testid="openNotesItemId">{openNotesItemId ?? "null"}</span>
+      <span data-testid="loadingNotes">{String(loadingNotes)}</span>
+      <span data-testid="noteCount">{notes ? Object.keys(notes).length : "null"}</span>
+    </div>
   );
 }
 
@@ -424,5 +476,88 @@ describe("ListsContext markItemDone / markItemUndone", () => {
       "test-uid",
       "alice@example.com",
     );
+  });
+});
+
+describe("ListsContext notes", () => {
+  it("opens notes for an item, subscribes, and reflects incoming notes", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <NotesProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+
+    await userEvent.click(screen.getByText("open notes"));
+
+    expect(screen.getByTestId("openNotesItemId")).toHaveTextContent("item-1");
+    expect(subscribeToNotes).toHaveBeenCalledWith(
+      "list-1",
+      "item-1",
+      expect.any(Function),
+      expect.any(Function),
+    );
+
+    emitNotes({ "note-1": { noteText: "Skús eshop X" } });
+
+    expect(screen.getByTestId("noteCount")).toHaveTextContent("1");
+  });
+
+  it("closeNotes clears the open item and notes", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <NotesProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+    await userEvent.click(screen.getByText("open notes"));
+    emitNotes({ "note-1": { noteText: "Skús eshop X" } });
+
+    await userEvent.click(screen.getByText("close notes"));
+
+    expect(screen.getByTestId("openNotesItemId")).toHaveTextContent("null");
+    expect(screen.getByTestId("noteCount")).toHaveTextContent("null");
+  });
+
+  it("addNote calls the service layer with the current list, open item, uid, and email", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <NotesProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+    await userEvent.click(screen.getByText("open notes"));
+
+    await userEvent.click(screen.getByText("add note"));
+
+    expect(createNote).toHaveBeenCalledWith(
+      "list-1",
+      "item-1",
+      "Skús eshop X",
+      "test-uid",
+      "alice@example.com",
+    );
+  });
+
+  it("removeNote calls the service layer with the current list, open item, and note id", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <NotesProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+    await userEvent.click(screen.getByText("open notes"));
+
+    await userEvent.click(screen.getByText("remove note"));
+
+    expect(deleteNote).toHaveBeenCalledWith("list-1", "item-1", "note-1");
   });
 });
