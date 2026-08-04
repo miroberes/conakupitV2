@@ -12,7 +12,9 @@ const StyledIconButton = styled.button`
   border-radius: ${(props) => props.theme.radius.sm};
   background: transparent;
   color: ${(props) =>
-    props.$accent ? props.theme.colors[props.$accent] : props.theme.colors.textMuted};
+    props.$accent
+      ? props.theme.colors[props.$accent]
+      : props.theme.colors.textMuted};
   cursor: pointer;
 
   svg {
@@ -26,7 +28,8 @@ const StyledIconButton = styled.button`
     background: ${(props) => props.theme.colors.surfaceSunken};
     color: ${(props) =>
       props.$accent
-        ? (props.theme.colors[`${props.$accent}Hover`] ?? props.theme.colors[props.$accent])
+        ? (props.theme.colors[`${props.$accent}Hover`] ??
+          props.theme.colors[props.$accent])
         : props.theme.colors.text};
   }
 
