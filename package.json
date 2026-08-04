@@ -1,6 +1,6 @@
 {
   "name": "conakupit",
-  "version": "0.19.4",
+  "version": "0.19.5",
   "private": true,
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

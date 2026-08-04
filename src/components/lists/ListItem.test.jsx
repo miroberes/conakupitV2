@@ -30,4 +30,19 @@ describe("ListItem", () => {
     expect(el).not.toHaveAttribute("onclick");
     expect(el).toHaveStyle({ cursor: "default" });
   });
+
+  it("wraps long unbreakable text instead of overflowing its row", () => {
+    const longWord = "a".repeat(80);
+    render(
+      <ThemeProvider theme={theme}>
+        <ListItem content={longWord} done={false} clicked={undefined} />
+      </ThemeProvider>,
+    );
+
+    const el = screen.getByText(longWord);
+    expect(el).toHaveStyle({
+      overflowWrap: "break-word",
+      wordBreak: "break-word",
+    });
+  });
 });
