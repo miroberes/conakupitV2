@@ -439,7 +439,6 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
   });
 });
 
-
 describe("ListOfItems done section", () => {
   const CATEGORIES = [
     { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
