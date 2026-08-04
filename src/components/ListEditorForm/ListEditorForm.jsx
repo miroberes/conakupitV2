@@ -9,11 +9,6 @@ const StyledForm = styled.form`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 8px 12px 14px;
-  padding: 12px;
-  background: ${(props) => props.theme.colors.surface};
-  border: 1px solid ${(props) => props.theme.colors.border};
-  border-radius: ${(props) => props.theme.radius.md};
 `;
 
 const ListEditorFormTextarea = styled.textarea`

@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useCatalog } from "../contexts/CatalogContext";
 import ListOfItems from "../components/lists/ListOfItems";
 import ListEditorForm from "../components/ListEditorForm/ListEditorForm";
+import Modal from "../components/ui/Modal";
 import ListModal from "../components/modals/ListModal";
 import ShareListModal from "../components/modals/ShareListModal";
 import AssignItemCategoryModal from "../components/modals/AssignItemCategoryModal";
@@ -323,6 +324,7 @@ function ListDetailsPage() {
   const handleOpenCatalogPicker = () => {
     setLocalError(null);
     setIsCatalogPickerVisible(true);
+    setIsCreatingListItem(false);
   };
 
   const handleCloseCatalogPicker = () => {
@@ -357,6 +359,7 @@ function ListDetailsPage() {
     }
     setPendingCategoryAssignment({ text, alsoSaveToCatalog: false, mode: "create" });
     setListItemText("");
+    setIsCreatingListItem(false);
   };
 
   // ---- List-level handlers (rename / share / delete) ----
@@ -516,28 +519,30 @@ function ListDetailsPage() {
       />
 
       {(isCreatingListItem || isUpdating) && (
-        <ListEditorForm
-          onSubmit={listItemFormSubmitHandler}
-          updating={isUpdating}
-          listItemUpdating={editingItem}
-          listItemText={listItemText}
-          onChange={(e) => {
-            if (isUpdating) {
-              setEditingItem((prev) => ({
-                ...prev,
-                listItemText: e.target.value,
-              }));
-            } else {
-              setListItemText(e.target.value);
-            }
-          }}
-          submitButtonCaption={submitButtonCaption}
-          onCancel={cancelListItemEditingHandler}
-          catalogItems={catalogItems}
-          onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
-          onOpenCatalogPicker={isUpdating ? undefined : handleOpenCatalogPicker}
-          errorMessage={isCatalogPickerVisible ? null : error}
-        />
+        <Modal onClose={cancelListItemEditingHandler}>
+          <ListEditorForm
+            onSubmit={listItemFormSubmitHandler}
+            updating={isUpdating}
+            listItemUpdating={editingItem}
+            listItemText={listItemText}
+            onChange={(e) => {
+              if (isUpdating) {
+                setEditingItem((prev) => ({
+                  ...prev,
+                  listItemText: e.target.value,
+                }));
+              } else {
+                setListItemText(e.target.value);
+              }
+            }}
+            submitButtonCaption={submitButtonCaption}
+            onCancel={cancelListItemEditingHandler}
+            catalogItems={catalogItems}
+            onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
+            onOpenCatalogPicker={isUpdating ? undefined : handleOpenCatalogPicker}
+            errorMessage={isCatalogPickerVisible ? null : error}
+          />
+        </Modal>
       )}
 
       <ListOfItems

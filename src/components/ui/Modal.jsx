@@ -35,7 +35,12 @@ const ModalContent = styled.div`
 function Modal({ onClose, wide, children }) {
   return (
     <Overlay onClick={onClose}>
-      <ModalInner $wide={wide} onClick={(e) => e.stopPropagation()}>
+      <ModalInner
+        $wide={wide}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+      >
         <ModalContent>{children}</ModalContent>
       </ModalInner>
     </Overlay>
