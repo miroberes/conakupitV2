@@ -460,6 +460,76 @@ describe("mockStore lists and items", () => {
   });
 });
 
+describe("mockStore notes", () => {
+  function setupListWithItem() {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    store.createList(alice.uid, alice.email, "Zoznam s poznámkami");
+    const listId = Object.keys(aliceLists).find(
+      (id) => aliceLists[id].listName === "Zoznam s poznámkami",
+    );
+    let items;
+    store.subscribeToItems(listId, (data) => {
+      items = data;
+    });
+    store.createItem(listId, "Položka", alice.uid);
+    const itemId = Object.keys(items)[0];
+    return { alice, listId, itemId };
+  }
+
+  it("creates and lists notes in createdAt order, stamping createdBy/createdByEmail", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    const bob = store.findUserByEmail("bob@example.com");
+
+    let notes;
+    store.subscribeToNotes(listId, itemId, (data) => {
+      notes = data;
+    });
+
+    store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
+    store.createNote(listId, itemId, "Radšej lacnejšie", bob.uid, bob.email);
+
+    const values = Object.values(notes);
+    expect(values.map((n) => n.noteText)).toEqual([
+      "Skús eshop X",
+      "Radšej lacnejšie",
+    ]);
+    expect(values[0].createdBy).toBe(alice.uid);
+    expect(values[0].createdByEmail).toBe(alice.email);
+  });
+
+  it("deletes a single note", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    let notes;
+    store.subscribeToNotes(listId, itemId, (data) => {
+      notes = data;
+    });
+    store.createNote(listId, itemId, "Poznámka", alice.uid, alice.email);
+    const [noteId] = Object.keys(notes);
+
+    store.deleteNote(listId, itemId, noteId);
+
+    expect(notes[noteId]).toBeUndefined();
+  });
+
+  it("cascade-deletes an item's notes when the item itself is deleted", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    let notes;
+    store.subscribeToNotes(listId, itemId, (data) => {
+      notes = data;
+    });
+    store.createNote(listId, itemId, "Poznámka", alice.uid, alice.email);
+    expect(Object.keys(notes)).toHaveLength(1);
+
+    store.deleteItem(listId, itemId);
+
+    expect(notes).toEqual({});
+  });
+});
+
 describe("mockStore seeded list slugs", () => {
   it("seeds listSlug values for the seeded lists", () => {
     const alice = store.findUserByEmail("alice@example.com");

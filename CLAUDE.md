@@ -67,11 +67,17 @@ lists/{listId}/items/{itemId}
   doneBy: { uid, email, at }[]   ← appended each time the item is marked done
   undoneBy: { uid, email, at }[] ← appended each time the item is marked undone
 
+lists/{listId}/items/{itemId}/notes/{noteId}
+  noteText: string
+  createdBy: string (uid)        ← authoritative identifier for permission checks
+  createdByEmail: string         ← denormalized, display-only
+  createdAt: Timestamp
+
 users/{uid}
   email: string
 ```
 
-Security rules: any `members` uid can read and toggle-done items; only the `ownerId` or the item's `createdBy` uid may edit or delete an item; only the `ownerId` can modify `sharedWith`/`members` or delete the list.
+Security rules: any `members` uid can read and toggle-done items; only the `ownerId` or the item's `createdBy` uid may edit or delete an item; only the `ownerId` can modify `sharedWith`/`members` or delete the list. Notes follow the same member/owner/author split: any member can read and create a note (as its own author), and either the note's author or the list owner may delete it; notes are immutable (no update rule) and are removed atomically alongside their item on item deletion.
 
 ### UI structure
 

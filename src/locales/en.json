@@ -31,6 +31,7 @@
   "item.editSubmit": "Edit",
   "item.addSubmit": "Add",
   "item.historyToggle": "show item history",
+  "item.discussionToggle": "item discussion",
   "item.historyDone": "{{email}} – done {{time}}",
   "item.historyUndone": "{{email}} – undone {{time}}",
   "item.doneHeading": "Done",
@@ -88,6 +89,12 @@
   "share.sharedWith": "Shared with:",
   "share.remove": "Remove",
   "share.userNotFound": "No user found with this email address.",
+
+  "notes.title": "Discussion: {{itemText}}",
+  "notes.empty": "No notes yet",
+  "notes.placeholder": "Write a note...",
+  "notes.submit": "Add note",
+  "notes.delete": "delete note",
 
   "userMenu.logout": "Log out",
 

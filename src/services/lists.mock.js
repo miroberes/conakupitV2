@@ -44,6 +44,18 @@ export async function deleteItem(listId, itemId) {
   store.deleteItem(listId, itemId);
 }
 
+export function subscribeToNotes(listId, itemId, onNext) {
+  return store.subscribeToNotes(listId, itemId, onNext);
+}
+
+export async function createNote(listId, itemId, noteText, uid, email) {
+  store.createNote(listId, itemId, noteText, uid, email);
+}
+
+export async function deleteNote(listId, itemId, noteId) {
+  store.deleteNote(listId, itemId, noteId);
+}
+
 export async function findUserByEmail(email) {
   return store.findUserByEmail(email);
 }

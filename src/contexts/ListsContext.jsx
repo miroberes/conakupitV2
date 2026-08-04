@@ -10,8 +10,10 @@ import { useTranslation } from "react-i18next";
 import {
   createItem as serviceCreateItem,
   createList as serviceCreateList,
+  createNote as serviceCreateNote,
   deleteItem as serviceDeleteItem,
   deleteList as serviceDeleteList,
+  deleteNote as serviceDeleteNote,
   findUserByEmail,
   hasItems,
   markItemDone as serviceMarkItemDone,
@@ -20,6 +22,7 @@ import {
   shareList as serviceShareList,
   subscribeToItems,
   subscribeToLists,
+  subscribeToNotes,
   updateItem as serviceUpdateItem,
   updateList as serviceUpdateList,
 } from "../services/lists";
@@ -40,6 +43,12 @@ export function ListsProvider({ children }) {
   const [listsError, setListsError] = useState(null);
 
   const itemsUnsubRef = useRef(null);
+
+  const [openNotesItemId, setOpenNotesItemId] = useState(null);
+  const [notes, setNotes] = useState(null);
+  const [loadingNotes, setLoadingNotes] = useState(false);
+
+  const notesUnsubRef = useRef(null);
 
   useEffect(() => {
     if (!user) {
@@ -99,6 +108,16 @@ export function ListsProvider({ children }) {
       }
     };
   }, [currentListId, user]);
+
+  useEffect(
+    () => () => {
+      if (notesUnsubRef.current) {
+        notesUnsubRef.current();
+        notesUnsubRef.current = null;
+      }
+    },
+    [],
+  );
 
   const selectList = useCallback((listId, listName) => {
     setCurrentListId(listId);
@@ -175,6 +194,54 @@ export function ListsProvider({ children }) {
     await serviceMarkItemUndone(currentListId, itemId, user.uid, user.email);
   };
 
+  const openNotes = (itemId) => {
+    if (notesUnsubRef.current) {
+      notesUnsubRef.current();
+      notesUnsubRef.current = null;
+    }
+    setOpenNotesItemId(itemId);
+    setNotes(null);
+    setLoadingNotes(true);
+    notesUnsubRef.current = subscribeToNotes(
+      currentListId,
+      itemId,
+      (data) => {
+        setNotes(data);
+        setLoadingNotes(false);
+      },
+      (err) => {
+        setListsError(err.message);
+        setLoadingNotes(false);
+      },
+    );
+  };
+
+  const closeNotes = () => {
+    if (notesUnsubRef.current) {
+      notesUnsubRef.current();
+      notesUnsubRef.current = null;
+    }
+    setOpenNotesItemId(null);
+    setNotes(null);
+    setLoadingNotes(false);
+  };
+
+  const addNote = async (text) => {
+    if (!currentListId || !openNotesItemId || !user) return;
+    await serviceCreateNote(
+      currentListId,
+      openNotesItemId,
+      text,
+      user.uid,
+      user.email,
+    );
+  };
+
+  const removeNote = async (noteId) => {
+    if (!currentListId || !openNotesItemId) return;
+    await serviceDeleteNote(currentListId, openNotesItemId, noteId);
+  };
+
   const shareList = async (listId, email) => {
     const invitee = await findUserByEmail(email);
     if (!invitee) {
@@ -212,6 +279,13 @@ export function ListsProvider({ children }) {
     shareList,
     removeShare,
     clearListsError,
+    openNotesItemId,
+    notes,
+    loadingNotes,
+    openNotes,
+    closeNotes,
+    addNote,
+    removeNote,
   };
 
   return (

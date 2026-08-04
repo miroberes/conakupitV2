@@ -221,6 +221,19 @@ export function HistoryIcon(props) {
   );
 }
 
+export function DiscussionIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path
+        d="M4 5.5h12a1 1 0 011 1V13a1 1 0 01-1 1H8l-3.5 3V14H4a1 1 0 01-1-1V6.5a1 1 0 011-1z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function BackIcon(props) {
   return (
     <svg {...base} {...props}>

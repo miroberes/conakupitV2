@@ -116,6 +116,7 @@ function ListOfItems({
   onCreateButtonClick,
   isListModalVisible,
   onOpenCatalogPicker,
+  onOpenNotes,
 }) {
   const { t } = useTranslation();
   const [closedCategories, setClosedCategories] = useState(() => new Set());
@@ -218,6 +219,7 @@ function ListOfItems({
                       onReassignCategory={(newCategoryName) =>
                         onReassignItemCategory(id, item.listItemText, newCategoryName)
                       }
+                      onOpenNotes={() => onOpenNotes(id)}
                     />
                   );
                 })}

@@ -13,6 +13,8 @@ let catalogTopic;
 let catalogCategoriesTopic;
 let authTopic;
 let userProfileTopics;
+let notesByItemKey; // Map<`${listId}:${itemId}`, Map<noteId, note>>
+let notesTopics; // Map<`${listId}:${itemId}`, Topic>
 let storeInitialized = false;
 
 // Mock auth has no real backend session, so without this a full page
@@ -82,6 +84,18 @@ function getItemsTopic(listId) {
     itemsTopics.set(listId, createTopic());
   }
   return itemsTopics.get(listId);
+}
+
+function noteKey(listId, itemId) {
+  return `${listId}:${itemId}`;
+}
+
+function getNotesTopic(listId, itemId) {
+  const key = noteKey(listId, itemId);
+  if (!notesTopics.has(key)) {
+    notesTopics.set(key, createTopic());
+  }
+  return notesTopics.get(key);
 }
 
 function getUserProfileTopic(uid) {
@@ -238,6 +252,8 @@ export function resetStore() {
   catalogCategoriesTopic = createTopic();
   authTopic = createTopic();
   userProfileTopics = new Map();
+  notesByItemKey = new Map();
+  notesTopics = new Map();
 
   seed();
   storeInitialized = true;
@@ -467,7 +483,46 @@ export function markItemUndone(listId, itemId, uid, email) {
 export function deleteItem(listId, itemId) {
   ensureStore();
   itemsByListId.get(listId).delete(itemId);
+  const key = noteKey(listId, itemId);
+  notesByItemKey.delete(key);
+  if (notesTopics.has(key)) {
+    getNotesTopic(listId, itemId).publish();
+    notesTopics.delete(key);
+  }
   getItemsTopic(listId).publish();
+}
+
+export function subscribeToNotes(listId, itemId, onNext) {
+  ensureStore();
+  return getNotesTopic(listId, itemId).subscribe(() => {
+    const notes = notesByItemKey.get(noteKey(listId, itemId)) ?? new Map();
+    const data = {};
+    [...notes.entries()]
+      .sort((a, b) => a[1].createdAt - b[1].createdAt)
+      .forEach(([id, note]) => {
+        data[id] = note;
+      });
+    onNext(data);
+  });
+}
+
+export function createNote(listId, itemId, noteText, uid, email) {
+  ensureStore();
+  const key = noteKey(listId, itemId);
+  if (!notesByItemKey.has(key)) notesByItemKey.set(key, new Map());
+  notesByItemKey.get(key).set(nextId(), {
+    noteText,
+    createdBy: uid,
+    createdByEmail: email,
+    createdAt: nextCreatedAt(),
+  });
+  getNotesTopic(listId, itemId).publish();
+}
+
+export function deleteNote(listId, itemId, noteId) {
+  ensureStore();
+  notesByItemKey.get(noteKey(listId, itemId))?.delete(noteId);
+  getNotesTopic(listId, itemId).publish();
 }
 
 // ---- Catalog ----

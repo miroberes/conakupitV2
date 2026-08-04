@@ -6,7 +6,12 @@ import IconButton from "../ui/IconButton";
 import Checkbox from "../ui/Checkbox";
 import Button from "../ui/Button";
 import CategoryNameField from "../modals/CategoryNameField";
-import { DeleteIcon, HistoryIcon, MoveToCategoryIcon } from "../ui/icons";
+import {
+  DeleteIcon,
+  DiscussionIcon,
+  HistoryIcon,
+  MoveToCategoryIcon,
+} from "../ui/icons";
 import formatRelativeTime from "../../utils/formatRelativeTime";
 
 const StyledListRowContainer = styled.div`
@@ -87,6 +92,7 @@ function ListRow({
   canReassignCategory,
   categoryNames,
   onReassignCategory,
+  onOpenNotes,
 }) {
   const { t, i18n } = useTranslation();
   const [reassigning, setReassigning] = useState(false);
@@ -121,7 +127,10 @@ function ListRow({
         <StyledListRow>
           <ReassignForm>
             <ReassignPrompt>
-              <Trans i18nKey="catalog.moveModalPrompt" values={{ itemText: content }}>
+              <Trans
+                i18nKey="catalog.moveModalPrompt"
+                values={{ itemText: content }}
+              >
                 Presunúť <strong>{{ itemText: content }}</strong> do kategórie:
               </Trans>
             </ReassignPrompt>
@@ -184,6 +193,11 @@ function ListRow({
                 clicked={() => setShowHistory((prev) => !prev)}
               />
             )}
+            <IconButton
+              icon={DiscussionIcon}
+              altName={t("item.discussionToggle")}
+              clicked={onOpenNotes}
+            />
             {canEditOrDelete && (
               <IconButton
                 icon={DeleteIcon}

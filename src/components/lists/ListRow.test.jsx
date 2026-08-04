@@ -314,3 +314,41 @@ describe("ListRow done/undone history", () => {
     });
   });
 });
+
+describe("ListRow discussion icon", () => {
+  it("renders the discussion icon and calls onOpenNotes when clicked", async () => {
+    const onOpenNotes = vi.fn();
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          onOpenNotes={onOpenNotes}
+        />
+      </ThemeProvider>,
+    );
+
+    const button = screen.getByRole("button", { name: "diskusia k položke" });
+    expect(button).toBeInTheDocument();
+
+    await userEvent.click(button);
+
+    expect(onOpenNotes).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not render the discussion icon when itemKey is not set", () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow content="Mlieko" done={false} onOpenNotes={vi.fn()} />
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "diskusia k položke" }),
+    ).not.toBeInTheDocument();
+  });
+});
