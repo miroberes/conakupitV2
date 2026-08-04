@@ -15,6 +15,7 @@ import {
   updateDoc,
   where,
   serverTimestamp,
+  writeBatch,
 } from "firebase/firestore";
 import { getFirebaseDb } from "../firebase";
 
@@ -126,6 +127,44 @@ export async function updateItem(listId, itemId, fields) {
   );
 }
 
+export function subscribeToNotes(listId, itemId, onNext, onError) {
+  const db = getFirebaseDb();
+  const notesQuery = query(
+    collection(db, "lists", listId, "items", itemId, "notes"),
+    orderBy("createdAt"),
+  );
+
+  return onSnapshot(
+    notesQuery,
+    (snapshot) => {
+      const data = {};
+      snapshot.forEach((d) => {
+        data[d.id] = d.data();
+      });
+      onNext(data);
+    },
+    onError,
+  );
+}
+
+export async function createNote(listId, itemId, noteText, uid, email) {
+  await addDoc(
+    collection(getFirebaseDb(), "lists", listId, "items", itemId, "notes"),
+    {
+      noteText,
+      createdBy: uid,
+      createdByEmail: email,
+      createdAt: serverTimestamp(),
+    },
+  );
+}
+
+export async function deleteNote(listId, itemId, noteId) {
+  await deleteDoc(
+    doc(getFirebaseDb(), "lists", listId, "items", itemId, "notes", noteId),
+  );
+}
+
 export async function markItemDone(listId, itemId, uid, email) {
   await updateDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId), {
     listItemDone: true,
@@ -141,7 +180,14 @@ export async function markItemUndone(listId, itemId, uid, email) {
 }
 
 export async function deleteItem(listId, itemId) {
-  await deleteDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId));
+  const db = getFirebaseDb();
+  const notesSnap = await getDocs(
+    collection(db, "lists", listId, "items", itemId, "notes"),
+  );
+  const batch = writeBatch(db);
+  notesSnap.forEach((noteDoc) => batch.delete(noteDoc.ref));
+  batch.delete(doc(db, "lists", listId, "items", itemId));
+  await batch.commit();
 }
 
 export async function findUserByEmail(email) {
