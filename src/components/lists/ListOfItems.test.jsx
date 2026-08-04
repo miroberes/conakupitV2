@@ -241,6 +241,107 @@ describe("ListOfItems active section banner", () => {
   });
 });
 
+describe("ListOfItems collapse-all / expand-all controls", () => {
+  const CATEGORIES = [
+    { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    { id: "cat-2", name: "Pekáreň", createdBy: "test-uid", isSystem: false },
+  ];
+
+  const twoActiveCategoryItems = () => ({
+    item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+    item2: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
+  });
+
+  it("bulk-collapses every active category's items while keeping their headings visible, and expands them again on a second click", async () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    );
+
+    expect(screen.getByText("Mliečne (1)")).toBeInTheDocument();
+    expect(screen.getByText("Pekáreň (1)")).toBeInTheDocument();
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aktívne – rozbaliť všetky kategórie" }),
+    );
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+  });
+
+  it("bulk-collapses every done category's items while keeping their headings visible, and expands them again on a second click", async () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+      item2: { listItemText: "Chlieb", listItemDone: true, categoryId: "cat-2" },
+    };
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Hotové – zbaliť všetky kategórie" }),
+    );
+
+    expect(screen.getByText("Mliečne (1)")).toBeInTheDocument();
+    expect(screen.getByText("Pekáreň (1)")).toBeInTheDocument();
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Hotové – rozbaliť všetky kategórie" }),
+    );
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+  });
+
+  it("collapses all categories when they're in a mixed open/closed state, rather than toggling each individually", async () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    await userEvent.click(screen.getByText("Mliečne (1)"));
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    );
+
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+  });
+
+  it("keeps the active and done sections' collapse-all controls independent", async () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item2: { listItemText: "Jogurt", listItemDone: true, categoryId: "cat-1" },
+    };
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    );
+
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.getByText("Jogurt")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Hotové – zbaliť všetky kategórie" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not hide category headings when bulk-collapsing, unlike the section banner's own hide-whole-section toggle", async () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    );
+
+    expect(screen.getByText("Mliečne (1)")).toBeInTheDocument();
+    expect(screen.getByText("Pekáreň (1)")).toBeInTheDocument();
+  });
+});
+
+
 describe("ListOfItems done section", () => {
   const CATEGORIES = [
     { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
