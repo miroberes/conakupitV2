@@ -55,7 +55,7 @@ const CategoryToggleButton = styled.button`
   }
 `;
 
-const DoneHeading = styled.button`
+const SectionToggleButton = styled.button`
   display: flex;
   align-items: center;
   gap: 6px;
@@ -66,13 +66,13 @@ const DoneHeading = styled.button`
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  background: ${(props) => props.theme.colors.freshTint};
+  background: ${(props) => props.theme.colors[`${props.$accent}Tint`]};
   border: none;
-  border-top: 1px solid ${(props) => props.theme.colors.fresh};
+  border-top: 1px solid ${(props) => props.theme.colors[props.$accent]};
   cursor: pointer;
   font: inherit;
   text-align: left;
-  color: ${(props) => props.theme.colors.fresh};
+  color: ${(props) => props.theme.colors[props.$accent]};
 
   svg {
     width: 14px;
@@ -108,7 +108,10 @@ function ListOfItems({
 }) {
   const { t } = useTranslation();
   const [closedCategories, setClosedCategories] = useState(() => new Set());
-  const [doneSectionOpen, setDoneSectionOpen] = useState(true);
+  const [openSections, setOpenSections] = useState({ active: true, done: true });
+
+  const toggleSection = (sectionKey) =>
+    setOpenSections((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
 
   const toggleCategory = (key) =>
     setClosedCategories((prev) => {
@@ -202,6 +205,19 @@ function ListOfItems({
           );
         });
 
+      const renderSectionBanner = (sectionKey, accent, label, itemCount) => (
+        <SectionToggleButton
+          type="button"
+          $accent={accent}
+          $open={openSections[sectionKey]}
+          onClick={() => toggleSection(sectionKey)}
+          aria-expanded={openSections[sectionKey]}
+        >
+          <ChevronIcon />
+          {`${label} (${itemCount})`}
+        </SectionToggleButton>
+      );
+
       return (
         <div>
           <DeleteModal
@@ -211,19 +227,23 @@ function ListOfItems({
             listItemDeleting={listItems[listItemDeletingKey]}
           />
           {triggerRow}
-          {renderGroups(activeGroups, "active")}
+          {activeGroups.length > 0 &&
+            renderSectionBanner(
+              "active",
+              "ink",
+              t("item.activeHeading"),
+              Object.keys(activeItems).length,
+            )}
+          {openSections.active && renderGroups(activeGroups, "active")}
           {doneGroups.length > 0 && (
             <>
-              <DoneHeading
-                type="button"
-                $open={doneSectionOpen}
-                onClick={() => setDoneSectionOpen((prev) => !prev)}
-                aria-expanded={doneSectionOpen}
-              >
-                <ChevronIcon />
-                {`${t("item.doneHeading")} (${Object.keys(doneItems).length})`}
-              </DoneHeading>
-              {doneSectionOpen && renderGroups(doneGroups, "done")}
+              {renderSectionBanner(
+                "done",
+                "fresh",
+                t("item.doneHeading"),
+                Object.keys(doneItems).length,
+              )}
+              {openSections.done && renderGroups(doneGroups, "done")}
             </>
           )}
         </div>

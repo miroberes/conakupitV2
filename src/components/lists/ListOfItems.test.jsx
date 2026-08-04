@@ -195,6 +195,52 @@ describe("ListOfItems category collapse", () => {
   });
 });
 
+describe("ListOfItems active section banner", () => {
+  const CATEGORIES = [
+    { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    { id: "cat-2", name: "Pekáreň", createdBy: "test-uid", isSystem: false },
+  ];
+
+  it("renders the Aktívne banner with the active item count", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item2: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(screen.getByText("Aktívne (2)")).toBeInTheDocument();
+  });
+
+  it("hides the Aktívne banner when there are no active items", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(screen.queryByText(/^Aktívne/)).not.toBeInTheDocument();
+  });
+
+  it("hides the whole active section, including category headings, when the Aktívne banner is clicked, and restores it on a second click", async () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Aktívne (1)"));
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mliečne (1)")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Aktívne (1)"));
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(screen.getByText("Mliečne (1)")).toBeInTheDocument();
+  });
+});
+
 describe("ListOfItems done section", () => {
   const CATEGORIES = [
     { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
