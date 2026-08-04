@@ -78,6 +78,11 @@ describe("CategoryGroup", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("hides the padlock when canManage is false but locked is explicitly false", () => {
+    renderGroup({ canManage: false, locked: false });
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("shows rename, delete, and add-item controls when canManage is true", () => {
     renderGroup({ canManage: true });
     expect(

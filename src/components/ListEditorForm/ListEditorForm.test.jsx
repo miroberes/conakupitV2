@@ -136,6 +136,24 @@ describe("ListEditorForm textarea font size", () => {
   });
 });
 
+describe("ListEditorForm textarea sizing", () => {
+  // Same jsdom limitation as the font-size block above - assert on source.
+  it("is taller than the old default and resizable vertically", () => {
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = dirname(__filename);
+    const source = readFileSync(
+      join(__dirname, "./ListEditorForm.jsx"),
+      "utf-8",
+    );
+
+    const textareaBlock = source.match(
+      /const ListEditorFormTextarea = styled\.textarea`[^`]*`/,
+    )[0];
+    expect(textareaBlock).toMatch(/min-height:\s*110px/);
+    expect(textareaBlock).toMatch(/resize:\s*vertical/);
+  });
+});
+
 describe("ListEditorForm errorMessage", () => {
   it("renders nothing when errorMessage is not set", () => {
     renderForm();
