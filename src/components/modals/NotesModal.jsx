@@ -5,6 +5,7 @@ import Button from "../ui/Button";
 import Modal from "../ui/Modal";
 import IconButton from "../ui/IconButton";
 import { DeleteIcon } from "../ui/icons";
+import DeleteModal from "./DeleteModal";
 import formatRelativeTime from "../../utils/formatRelativeTime";
 
 const Title = styled.h3`
@@ -98,6 +99,7 @@ function NotesModal({
 }) {
   const { t, i18n } = useTranslation();
   const [text, setText] = useState("");
+  const [deletingNoteId, setDeletingNoteId] = useState(null);
 
   const entries = notes
     ? Object.entries(notes).sort(
@@ -137,7 +139,7 @@ function NotesModal({
                   <IconButton
                     icon={DeleteIcon}
                     altName={t("notes.delete")}
-                    clicked={() => onDeleteNote(id)}
+                    clicked={() => setDeletingNoteId(id)}
                   />
                 )}
               </NoteRow>
@@ -160,6 +162,16 @@ function NotesModal({
           {t("common.close")}
         </Button>
       </ButtonRow>
+
+      <DeleteModal
+        visible={!!deletingNoteId}
+        caption={notes?.[deletingNoteId]?.noteText}
+        confirm={async () => {
+          await onDeleteNote(deletingNoteId);
+          setDeletingNoteId(null);
+        }}
+        cancel={() => setDeletingNoteId(null)}
+      />
     </Modal>
   );
 }

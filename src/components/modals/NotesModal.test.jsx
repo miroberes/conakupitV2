@@ -121,7 +121,7 @@ describe("NotesModal", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("calls onDeleteNote with the note id when its delete button is clicked", async () => {
+  it("calls onDeleteNote with the note id when its delete button is clicked and confirmed", async () => {
     const { onDeleteNote } = renderModal({
       currentUserId: "alice-uid",
       notes: {
@@ -135,8 +135,28 @@ describe("NotesModal", () => {
     });
 
     await userEvent.click(screen.getByRole("button", { name: "zmazať poznámku" }));
+    await userEvent.click(screen.getByRole("button", { name: "Zmazať" }));
 
     expect(onDeleteNote).toHaveBeenCalledWith("note-1");
+  });
+
+  it("does not call onDeleteNote when delete is cancelled", async () => {
+    const { onDeleteNote } = renderModal({
+      currentUserId: "alice-uid",
+      notes: {
+        "note-1": {
+          noteText: "Moja poznámka",
+          createdBy: "alice-uid",
+          createdByEmail: "alice@example.com",
+          createdAt: 1000,
+        },
+      },
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "zmazať poznámku" }));
+    await userEvent.click(screen.getByRole("button", { name: "Zrušiť" }));
+
+    expect(onDeleteNote).not.toHaveBeenCalled();
   });
 
   it("calls onClose when the close button is clicked", async () => {
