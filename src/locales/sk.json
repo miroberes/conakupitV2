@@ -31,6 +31,7 @@
   "item.editSubmit": "Upraviť",
   "item.addSubmit": "Pridať",
   "item.historyToggle": "zobraziť históriu položky",
+  "item.discussionToggle": "diskusia k položke",
   "item.historyDone": "{{email}} – dokončené {{time}}",
   "item.historyUndone": "{{email}} – vrátené {{time}}",
   "item.doneHeading": "Hotové",
