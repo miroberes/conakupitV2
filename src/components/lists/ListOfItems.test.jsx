@@ -290,6 +290,29 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps a section's bulk-collapse state across a hide/show cycle of that section", async () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    );
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Aktívne (2)"));
+    expect(screen.queryByText("Mliečne (1)")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Aktívne (2)"));
+
+    expect(screen.getByText("Mliečne (1)")).toBeInTheDocument();
+    expect(screen.getByText("Pekáreň (1)")).toBeInTheDocument();
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Aktívne – rozbaliť všetky kategórie" }),
+    ).toBeInTheDocument();
+  });
+
   it("rotates the bulk-collapse icon to reflect whether the next click will collapse or expand", async () => {
     renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
 
@@ -368,6 +391,21 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     );
 
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+  });
+
+  it("lets one category be individually re-expanded after a bulk collapse, without disturbing the other collapsed category", async () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    );
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Mliečne (1)"));
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
     expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
   });
 
