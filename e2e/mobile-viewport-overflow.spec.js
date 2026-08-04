@@ -62,4 +62,35 @@ test.describe("mobile viewport width stays fixed", () => {
     );
     expect(parseFloat(fontSize)).toBeGreaterThanOrEqual(16);
   });
+
+  test("the item edit form renders as a modal dialog and does not affect the background page width", async ({
+    page,
+  }) => {
+    await login(page, ALICE);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    const before = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+
+    await page.locator("text=Chlieb").first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+
+    const whileOpen = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(whileOpen).toEqual(before);
+
+    await page.getByRole("button", { name: "Zrušiť" }).click();
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+
+    const after = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(after).toEqual(before);
+  });
 });

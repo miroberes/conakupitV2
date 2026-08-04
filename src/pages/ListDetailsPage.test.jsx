@@ -416,6 +416,91 @@ describe("ListDetailsPage valid list", () => {
     expect(markItemDone).toHaveBeenCalledWith("item1");
     expect(markItemUndone).not.toHaveBeenCalled();
   });
+
+  it("opens the item edit form as a modal dialog, and still saves the edited text via updateItem", async () => {
+    const updateItem = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {
+        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+      },
+      updateItem,
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Mlieko"));
+
+    const dialog = screen.getByRole("dialog");
+    const textbox = screen.getByRole("textbox");
+    expect(dialog).toContainElement(textbox);
+
+    await userEvent.clear(textbox);
+    await userEvent.type(textbox, "Chlieb");
+    await userEvent.click(screen.getByText("Upraviť"));
+
+    expect(updateItem).toHaveBeenCalledWith("item1", { listItemText: "Chlieb" });
+  });
+
+  it("closes the item edit form when clicking outside the dialog, without saving", async () => {
+    const updateItem = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {
+        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+      },
+      updateItem,
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Mlieko"));
+    const dialog = screen.getByRole("dialog");
+
+    await userEvent.click(dialog.parentElement);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(updateItem).not.toHaveBeenCalled();
+  });
+
+  it("closes the add-item form's dialog before opening the catalog picker, so they never stack", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {},
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vybrať z katalógu" }),
+    );
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
 });
 
 describe("ListDetailsPage item creation flows", () => {
