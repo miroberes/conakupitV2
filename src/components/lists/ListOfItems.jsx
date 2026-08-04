@@ -246,6 +246,7 @@ function ListOfItems({
               <IconButton
                 icon={CollapseAllIcon}
                 open={!allCollapsed}
+                accent={accent}
                 altName={`${label} – ${t(
                   allCollapsed
                     ? "item.expandAllCategories"

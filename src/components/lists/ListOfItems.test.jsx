@@ -310,6 +310,15 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     });
   });
 
+  it("colors the active section's bulk-collapse icon with the ink accent, matching the Aktívne banner", () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    const collapseAllButton = screen.getByRole("button", {
+      name: "Aktívne – zbaliť všetky kategórie",
+    });
+    expect(collapseAllButton).toHaveStyle({ color: theme.colors.ink });
+  });
+
   it("bulk-collapses every done category's items while keeping their headings visible, and expands them again on a second click", async () => {
     const listItems = {
       item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
@@ -332,6 +341,19 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
 
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
     expect(screen.getByText("Chlieb")).toBeInTheDocument();
+  });
+
+  it("colors the done section's bulk-collapse icon with the fresh accent, matching the Hotové banner", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+      item2: { listItemText: "Chlieb", listItemDone: true, categoryId: "cat-2" },
+    };
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    const collapseAllButton = screen.getByRole("button", {
+      name: "Hotové – zbaliť všetky kategórie",
+    });
+    expect(collapseAllButton).toHaveStyle({ color: theme.colors.fresh });
   });
 
   it("collapses all categories when they're in a mixed open/closed state, rather than toggling each individually", async () => {
