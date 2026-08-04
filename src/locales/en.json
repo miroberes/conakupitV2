@@ -33,6 +33,7 @@
   "item.historyToggle": "show item history",
   "item.historyDone": "{{email}} – done {{time}}",
   "item.historyUndone": "{{email}} – undone {{time}}",
+  "item.doneHeading": "Done",
 
   "list.myLists": "My lists",
   "list.createNew": "Create new list",
