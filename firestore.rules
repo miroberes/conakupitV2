@@ -60,6 +60,18 @@ service cloud.firestore {
 
         allow delete: if request.auth != null && isMember()
                       && (isListOwner() || isCreator());
+
+        match /notes/{noteId} {
+          function isNoteCreator() {
+            return resource.data.get('createdBy', null) == request.auth.uid;
+          }
+
+          allow read: if request.auth != null && isMember();
+          allow create: if request.auth != null && isMember()
+                        && request.resource.data.createdBy == request.auth.uid;
+          allow delete: if request.auth != null && isMember()
+                        && (isListOwner() || isNoteCreator());
+        }
       }
     }
 
