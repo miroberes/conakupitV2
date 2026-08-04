@@ -17,6 +17,8 @@ const StyledIconButton = styled.button`
   svg {
     width: 24px;
     height: 24px;
+    transform: rotate(${(props) => (props.$open ? "90deg" : "0deg")});
+    transition: transform 0.15s ease;
   }
 
   &:hover {
@@ -40,13 +42,14 @@ const StyledIconButton = styled.button`
   }
 `;
 
-function IconButton({ clicked, icon: Icon, altName }) {
+function IconButton({ clicked, icon: Icon, altName, open }) {
   return (
     <StyledIconButton
       type="button"
       onClick={clicked}
       aria-label={altName}
       title={altName}
+      $open={open}
     >
       <Icon />
     </StyledIconButton>

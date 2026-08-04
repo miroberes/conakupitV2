@@ -242,15 +242,18 @@ function ListOfItems({
               <ChevronIcon />
               {`${label} (${itemCount})`}
             </SectionToggleButton>
-            <IconButton
-              icon={CollapseAllIcon}
-              altName={`${label} – ${t(
-                allCollapsed
-                  ? "item.expandAllCategories"
-                  : "item.collapseAllCategories",
-              )}`}
-              clicked={() => toggleAllInSection(sectionKey, categoryNames)}
-            />
+            {openSections[sectionKey] && (
+              <IconButton
+                icon={CollapseAllIcon}
+                open={!allCollapsed}
+                altName={`${label} – ${t(
+                  allCollapsed
+                    ? "item.expandAllCategories"
+                    : "item.collapseAllCategories",
+                )}`}
+                clicked={() => toggleAllInSection(sectionKey, categoryNames)}
+              />
+            )}
           </SectionBanner>
         );
       };
