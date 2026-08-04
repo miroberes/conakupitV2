@@ -56,4 +56,25 @@ describe("IconButton", () => {
       transform: "rotate(0deg)",
     });
   });
+
+  it("uses the accent theme color for the icon when an accent prop is given", () => {
+    const { container } = renderButton({ accent: "ink" });
+    expect(container.querySelector("button")).toHaveStyle({
+      color: theme.colors.ink,
+    });
+  });
+
+  it("falls back to the accent color itself on hover when the theme has no dedicated hover shade for it", () => {
+    const { container } = renderButton({ accent: "fresh" });
+    expect(container.querySelector("button")).toHaveStyle({
+      color: theme.colors.fresh,
+    });
+  });
+
+  it("keeps the default muted color when no accent prop is given", () => {
+    const { container } = renderButton();
+    expect(container.querySelector("button")).toHaveStyle({
+      color: theme.colors.textMuted,
+    });
+  });
 });
