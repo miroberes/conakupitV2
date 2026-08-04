@@ -49,6 +49,13 @@ const baseLists = {
   shareList: vi.fn(),
   removeShare: vi.fn(),
   clearListsError: vi.fn(),
+  openNotesItemId: null,
+  notes: null,
+  loadingNotes: false,
+  openNotes: vi.fn(),
+  closeNotes: vi.fn(),
+  addNote: vi.fn(),
+  removeNote: vi.fn(),
 };
 
 const baseCatalog = {
@@ -848,5 +855,82 @@ describe("ListDetailsPage item reassignment", () => {
       screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
     ).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+  });
+});
+
+describe("ListDetailsPage notes modal", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  it("opens notes for the clicked item's discussion icon", async () => {
+    const openNotes = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotes,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "diskusia k položke" }),
+    );
+
+    expect(openNotes).toHaveBeenCalledWith("item1");
+  });
+
+  it("renders NotesModal with the open item's text when openNotesItemId is set, and closes it via closeNotes", async () => {
+    const closeNotes = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotesItemId: "item1",
+      notes: {},
+      closeNotes,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    expect(screen.getByText("Diskusia: Mlieko")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Zatvoriť"));
+
+    expect(closeNotes).toHaveBeenCalled();
+  });
+
+  it("does not render NotesModal when openNotesItemId is null", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    expect(screen.queryByText(/^Diskusia:/)).not.toBeInTheDocument();
   });
 });

@@ -13,6 +13,7 @@ import ShareListModal from "../components/modals/ShareListModal";
 import AssignItemCategoryModal from "../components/modals/AssignItemCategoryModal";
 import CatalogPickerModal from "../components/modals/CatalogPickerModal";
 import CatalogManageModal from "../components/modals/CatalogManageModal";
+import NotesModal from "../components/modals/NotesModal";
 import DeleteModal from "../components/modals/DeleteModal";
 import IconButton from "../components/ui/IconButton";
 import Spinner from "../components/ui/Spinner";
@@ -91,6 +92,13 @@ function ListDetailsPage() {
     shareList,
     removeShare,
     clearListsError,
+    openNotesItemId,
+    notes,
+    loadingNotes,
+    openNotes,
+    closeNotes,
+    addNote,
+    removeNote,
   } = useLists();
   const {
     catalogItems,
@@ -572,6 +580,7 @@ function ListDetailsPage() {
         }
         isListModalVisible={isListModalVisible}
         onOpenCatalogPicker={handleOpenCatalogPicker}
+        onOpenNotes={openNotes}
       />
 
       {isSharing && (
@@ -618,6 +627,19 @@ function ListDetailsPage() {
           onMoveItemToCategory={moveCatalogItemToCategory}
           resolveOwnCategoryId={resolveOwnCategoryId}
           onClose={handleCloseCatalogManage}
+        />
+      )}
+
+      {openNotesItemId && (
+        <NotesModal
+          itemText={items[openNotesItemId]?.listItemText ?? ""}
+          notes={notes}
+          loadingNotes={loadingNotes}
+          currentUserId={user.uid}
+          isListOwner={isCurrentListOwner}
+          onAddNote={addNote}
+          onDeleteNote={removeNote}
+          onClose={closeNotes}
         />
       )}
     </div>
