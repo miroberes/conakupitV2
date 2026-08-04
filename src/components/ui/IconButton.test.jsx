@@ -56,4 +56,52 @@ describe("IconButton", () => {
       transform: "rotate(0deg)",
     });
   });
+
+  it("uses the accent theme color for the icon when an accent prop is given", () => {
+    const { container } = renderButton({ accent: "ink" });
+    expect(container.querySelector("button")).toHaveStyle({
+      color: theme.colors.ink,
+    });
+  });
+
+  it("falls back to the accent color itself on hover when the theme has no dedicated hover shade for it", () => {
+    const { container } = renderButton({ accent: "fresh" });
+    const button = container.querySelector("button");
+    const buttonClasses = button.className.split(" ");
+    const css = document.querySelector("style").textContent;
+
+    // Find which class name appears in the CSS (styled-components generates multiple class names)
+    const styledClass = buttonClasses.find((cls) => css.includes(cls));
+    expect(styledClass).toBeDefined();
+
+    const hoverRuleMatch = css.match(
+      new RegExp(`\\.${styledClass}:hover\\{([^}]*)\\}`),
+    );
+    expect(hoverRuleMatch).not.toBeNull();
+    expect(hoverRuleMatch[1]).toContain(`color:${theme.colors.fresh}`);
+  });
+
+  it("uses the dedicated hover shade on hover when the theme defines one for the accent", () => {
+    const { container } = renderButton({ accent: "ink" });
+    const button = container.querySelector("button");
+    const buttonClasses = button.className.split(" ");
+    const css = document.querySelector("style").textContent;
+
+    // Find which class name appears in the CSS (styled-components generates multiple class names)
+    const styledClass = buttonClasses.find((cls) => css.includes(cls));
+    expect(styledClass).toBeDefined();
+
+    const hoverRuleMatch = css.match(
+      new RegExp(`\\.${styledClass}:hover\\{([^}]*)\\}`),
+    );
+    expect(hoverRuleMatch).not.toBeNull();
+    expect(hoverRuleMatch[1]).toContain(`color:${theme.colors.inkHover}`);
+  });
+
+  it("keeps the default muted color when no accent prop is given", () => {
+    const { container } = renderButton();
+    expect(container.querySelector("button")).toHaveStyle({
+      color: theme.colors.textMuted,
+    });
+  });
 });

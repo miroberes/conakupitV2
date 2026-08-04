@@ -11,7 +11,10 @@ const StyledIconButton = styled.button`
   border: none;
   border-radius: ${(props) => props.theme.radius.sm};
   background: transparent;
-  color: ${(props) => props.theme.colors.textMuted};
+  color: ${(props) =>
+    props.$accent
+      ? props.theme.colors[props.$accent]
+      : props.theme.colors.textMuted};
   cursor: pointer;
 
   svg {
@@ -23,7 +26,11 @@ const StyledIconButton = styled.button`
 
   &:hover {
     background: ${(props) => props.theme.colors.surfaceSunken};
-    color: ${(props) => props.theme.colors.text};
+    color: ${(props) =>
+      props.$accent
+        ? (props.theme.colors[`${props.$accent}Hover`] ??
+          props.theme.colors[props.$accent])
+        : props.theme.colors.text};
   }
 
   &:focus-visible {
@@ -42,7 +49,7 @@ const StyledIconButton = styled.button`
   }
 `;
 
-function IconButton({ clicked, icon: Icon, altName, open }) {
+function IconButton({ clicked, icon: Icon, altName, open, accent }) {
   return (
     <StyledIconButton
       type="button"
@@ -50,6 +57,7 @@ function IconButton({ clicked, icon: Icon, altName, open }) {
       aria-label={altName}
       title={altName}
       $open={open}
+      $accent={accent}
     >
       <Icon />
     </StyledIconButton>

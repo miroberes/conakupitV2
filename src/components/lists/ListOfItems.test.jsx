@@ -290,6 +290,29 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps a section's bulk-collapse state across a hide/show cycle of that section", async () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    );
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Aktívne (2)"));
+    expect(screen.queryByText("Mliečne (1)")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Aktívne (2)"));
+
+    expect(screen.getByText("Mliečne (1)")).toBeInTheDocument();
+    expect(screen.getByText("Pekáreň (1)")).toBeInTheDocument();
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Aktívne – rozbaliť všetky kategórie" }),
+    ).toBeInTheDocument();
+  });
+
   it("rotates the bulk-collapse icon to reflect whether the next click will collapse or expand", async () => {
     renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
 
@@ -308,6 +331,15 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     expect(expandAllButton.querySelector("svg")).toHaveStyle({
       transform: "rotate(0deg)",
     });
+  });
+
+  it("colors the active section's bulk-collapse icon with the ink accent, matching the Aktívne banner", () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    const collapseAllButton = screen.getByRole("button", {
+      name: "Aktívne – zbaliť všetky kategórie",
+    });
+    expect(collapseAllButton).toHaveStyle({ color: theme.colors.ink });
   });
 
   it("bulk-collapses every done category's items while keeping their headings visible, and expands them again on a second click", async () => {
@@ -334,6 +366,19 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     expect(screen.getByText("Chlieb")).toBeInTheDocument();
   });
 
+  it("colors the done section's bulk-collapse icon with the fresh accent, matching the Hotové banner", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+      item2: { listItemText: "Chlieb", listItemDone: true, categoryId: "cat-2" },
+    };
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    const collapseAllButton = screen.getByRole("button", {
+      name: "Hotové – zbaliť všetky kategórie",
+    });
+    expect(collapseAllButton).toHaveStyle({ color: theme.colors.fresh });
+  });
+
   it("collapses all categories when they're in a mixed open/closed state, rather than toggling each individually", async () => {
     renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
 
@@ -346,6 +391,21 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     );
 
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+  });
+
+  it("lets one category be individually re-expanded after a bulk collapse, without disturbing the other collapsed category", async () => {
+    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+    );
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Mliečne (1)"));
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
     expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
   });
 
@@ -378,7 +438,6 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     expect(screen.getByText("Pekáreň (1)")).toBeInTheDocument();
   });
 });
-
 
 describe("ListOfItems done section", () => {
   const CATEGORIES = [

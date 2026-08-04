@@ -35,8 +35,8 @@
   "item.historyUndone": "{{email}} – undone {{time}}",
   "item.doneHeading": "Done",
   "item.activeHeading": "Active",
-  "item.collapseAllCategories": "collapse all categories",
-  "item.expandAllCategories": "expand all categories",
+  "item.collapseAllCategories": "{{section}} – collapse all categories",
+  "item.expandAllCategories": "{{section}} – expand all categories",
 
   "list.myLists": "My lists",
   "list.createNew": "Create new list",
