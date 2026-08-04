@@ -1,0 +1,167 @@
+import React, { useState } from "react";
+import styled from "styled-components";
+import { useTranslation } from "react-i18next";
+import Button from "../ui/Button";
+import Modal from "../ui/Modal";
+import IconButton from "../ui/IconButton";
+import { DeleteIcon } from "../ui/icons";
+import formatRelativeTime from "../../utils/formatRelativeTime";
+
+const Title = styled.h3`
+  font-family: ${(props) => props.theme.font.display};
+  margin: 0 0 16px;
+  font-size: 1.05rem;
+  color: ${(props) => props.theme.colors.text};
+`;
+
+const NoteList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+`;
+
+const EmptyMessage = styled.p`
+  color: ${(props) => props.theme.colors.textMuted};
+  font-size: 0.9rem;
+  margin: 0 0 16px;
+`;
+
+const NoteRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
+`;
+
+const NoteBody = styled.div`
+  min-width: 0;
+`;
+
+const NoteText = styled.p`
+  margin: 0 0 4px;
+  color: ${(props) => props.theme.colors.text};
+  font-size: 0.92rem;
+  overflow-wrap: break-word;
+`;
+
+const NoteMeta = styled.p`
+  margin: 0;
+  color: ${(props) => props.theme.colors.textMuted};
+  font-size: 0.78rem;
+`;
+
+const NoteTextarea = styled.textarea`
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 70px;
+  outline: none;
+  resize: vertical;
+  font: inherit;
+  font-size: 1rem;
+  color: ${(props) => props.theme.colors.text};
+  background: ${(props) => props.theme.colors.bg};
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.sm};
+  padding: 8px 10px;
+  margin-bottom: 10px;
+
+  &:focus {
+    border-color: ${(props) => props.theme.colors.ink};
+  }
+`;
+
+const ButtonRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+`;
+
+function noteTimestampMs(createdAt) {
+  if (createdAt && typeof createdAt.toMillis === "function") {
+    return createdAt.toMillis();
+  }
+  return createdAt;
+}
+
+function NotesModal({
+  itemText,
+  notes,
+  loadingNotes,
+  currentUserId,
+  isListOwner,
+  onAddNote,
+  onDeleteNote,
+  onClose,
+}) {
+  const { t, i18n } = useTranslation();
+  const [text, setText] = useState("");
+
+  const entries = notes
+    ? Object.entries(notes).sort(
+        (a, b) => noteTimestampMs(a[1].createdAt) - noteTimestampMs(b[1].createdAt),
+      )
+    : [];
+
+  const handleSubmit = async () => {
+    if (!text.trim()) return;
+    await onAddNote(text.trim());
+    setText("");
+  };
+
+  return (
+    <Modal onClose={onClose}>
+      <Title>{t("notes.title", { itemText })}</Title>
+
+      {!loadingNotes && entries.length === 0 && (
+        <EmptyMessage>{t("notes.empty")}</EmptyMessage>
+      )}
+
+      {entries.length > 0 && (
+        <NoteList>
+          {entries.map(([id, note]) => {
+            const canDelete = note.createdBy === currentUserId || isListOwner;
+            return (
+              <NoteRow key={id}>
+                <NoteBody>
+                  <NoteText>{note.noteText}</NoteText>
+                  <NoteMeta>
+                    {note.createdByEmail}
+                    {" – "}
+                    {formatRelativeTime(noteTimestampMs(note.createdAt), i18n.language)}
+                  </NoteMeta>
+                </NoteBody>
+                {canDelete && (
+                  <IconButton
+                    icon={DeleteIcon}
+                    altName={t("notes.delete")}
+                    clicked={() => onDeleteNote(id)}
+                  />
+                )}
+              </NoteRow>
+            );
+          })}
+        </NoteList>
+      )}
+
+      <NoteTextarea
+        placeholder={t("notes.placeholder")}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+
+      <ButtonRow>
+        <Button visible clicked={handleSubmit}>
+          {t("notes.submit")}
+        </Button>
+        <Button visible btnType="ghost" clicked={onClose}>
+          {t("common.close")}
+        </Button>
+      </ButtonRow>
+    </Modal>
+  );
+}
+
+export default NotesModal;

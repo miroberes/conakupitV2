@@ -90,6 +90,12 @@
   "share.remove": "Odobrať",
   "share.userNotFound": "Používateľ s týmto e-mailom neexistuje.",
 
+  "notes.title": "Diskusia: {{itemText}}",
+  "notes.empty": "Zatiaľ žiadne poznámky",
+  "notes.placeholder": "Napíšte poznámku...",
+  "notes.submit": "Pridať poznámku",
+  "notes.delete": "zmazať poznámku",
+
   "userMenu.logout": "Odhlásiť",
 
   "spinner.loading": "Loading...",

@@ -90,6 +90,12 @@
   "share.remove": "Remove",
   "share.userNotFound": "No user found with this email address.",
 
+  "notes.title": "Discussion: {{itemText}}",
+  "notes.empty": "No notes yet",
+  "notes.placeholder": "Write a note...",
+  "notes.submit": "Add note",
+  "notes.delete": "delete note",
+
   "userMenu.logout": "Log out",
 
   "spinner.loading": "Loading...",
