@@ -41,4 +41,25 @@ test.describe("mobile viewport width stays fixed", () => {
     }));
     expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth);
   });
+
+  test("tapping an item name to edit it does not trigger a font-size below the no-zoom threshold", async ({
+    page,
+  }) => {
+    await login(page, ALICE);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    await page.locator("text=Chlieb").first().click();
+    const textarea = page.locator("textarea");
+    await expect(textarea).toBeVisible();
+
+    // mobile Safari auto-zooms the page on focus for any text input whose
+    // computed font-size is below 16px, and — in this standalone PWA,
+    // with no browser chrome to pinch back out — that zoom can persist
+    // after the field blurs. 16px is the threshold that avoids it.
+    const fontSize = await textarea.evaluate(
+      (el) => getComputedStyle(el).fontSize,
+    );
+    expect(parseFloat(fontSize)).toBeGreaterThanOrEqual(16);
+  });
 });
