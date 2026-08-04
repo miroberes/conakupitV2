@@ -23,7 +23,7 @@ const ListEditorFormTextarea = styled.textarea`
   outline: none;
   resize: none;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 1rem;
   color: ${(props) => props.theme.colors.text};
   background: ${(props) => props.theme.colors.bg};
   border: 1px solid ${(props) => props.theme.colors.border};

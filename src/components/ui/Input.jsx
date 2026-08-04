@@ -8,7 +8,7 @@ const InputElement = styled.input`
   background-color: ${(props) => props.theme.colors.surface};
   color: ${(props) => props.theme.colors.text};
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 1rem;
   padding: 8px 12px;
   width: 100%;
   box-sizing: border-box;
