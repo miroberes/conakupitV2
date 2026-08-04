@@ -142,6 +142,72 @@ describe("ListOfItems category grouping", () => {
   });
 });
 
+describe("ListOfItems done section", () => {
+  const CATEGORIES = [
+    { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    { id: "cat-2", name: "Pekáreň", createdBy: "test-uid", isSystem: false },
+  ];
+
+  it("renders no DONE banner when nothing is done", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(screen.queryByText("Hotové")).not.toBeInTheDocument();
+  });
+
+  it("moves a done item below the DONE banner, after the active items", () => {
+    const listItems = {
+      item1: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
+      item2: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+    };
+
+    const { container } = renderListOfItems({ listItems, categories: CATEGORIES });
+
+    const positions = ["Pekáreň", "Hotové", "Mliečne"].map((text) =>
+      container.textContent.indexOf(text),
+    );
+
+    positions.forEach((pos) => expect(pos).toBeGreaterThanOrEqual(0));
+    expect(positions[0]).toBeLessThan(positions[1]);
+    expect(positions[1]).toBeLessThan(positions[2]);
+  });
+
+  it("groups done items by category, sorted alphabetically among themselves", () => {
+    const listItems = {
+      item1: { listItemText: "Chlieb", listItemDone: true, categoryId: "cat-2" },
+      item2: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+    };
+
+    const { container } = renderListOfItems({ listItems, categories: CATEGORIES });
+
+    const positions = ["Hotové", "Mliečne", "Pekáreň"].map((text) =>
+      container.textContent.indexOf(text),
+    );
+
+    positions.forEach((pos, i) => {
+      expect(pos).toBeGreaterThanOrEqual(0);
+      if (i > 0) expect(pos).toBeGreaterThan(positions[i - 1]);
+    });
+  });
+
+  it("buckets a done item with no categoryId under the uncategorized heading, within the DONE section", () => {
+    const listItems = {
+      item1: { listItemText: "Banán", listItemDone: true },
+    };
+
+    const { container } = renderListOfItems({ listItems, categories: CATEGORIES });
+
+    const positions = ["Hotové", "Nezaradené"].map((text) =>
+      container.textContent.indexOf(text),
+    );
+    expect(positions[0]).toBeGreaterThanOrEqual(0);
+    expect(positions[1]).toBeGreaterThan(positions[0]);
+  });
+});
+
 describe("ListOfItems reassignment", () => {
   it("shows the reassign control for an item the current user can edit", () => {
     const listItems = {
