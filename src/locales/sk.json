@@ -34,6 +34,9 @@
   "item.historyDone": "{{email}} – dokončené {{time}}",
   "item.historyUndone": "{{email}} – vrátené {{time}}",
   "item.doneHeading": "Hotové",
+  "item.activeHeading": "Aktívne",
+  "item.collapseAllCategories": "zbaliť všetky kategórie",
+  "item.expandAllCategories": "rozbaliť všetky kategórie",
 
   "list.myLists": "Moje zoznamy",
   "list.createNew": "Vytvoriť nový zoznam",

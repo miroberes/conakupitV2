@@ -129,6 +129,27 @@ export function ChevronIcon(props) {
   );
 }
 
+export function CollapseAllIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path
+        d="M7 3l5 4-5 4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7 11l5 4-5 4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function CatalogIcon(props) {
   return (
     <svg {...base} {...props}>
