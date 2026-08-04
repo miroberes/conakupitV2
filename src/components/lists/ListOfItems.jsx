@@ -247,11 +247,12 @@ function ListOfItems({
                 icon={CollapseAllIcon}
                 open={!allCollapsed}
                 accent={accent}
-                altName={`${label} – ${t(
+                altName={t(
                   allCollapsed
                     ? "item.expandAllCategories"
                     : "item.collapseAllCategories",
-                )}`}
+                  { section: label },
+                )}
                 clicked={() => toggleAllInSection(sectionKey, categoryNames)}
               />
             )}
