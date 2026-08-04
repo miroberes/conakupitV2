@@ -632,7 +632,7 @@ function ListDetailsPage() {
 
       {openNotesItemId && (
         <NotesModal
-          itemText={items[openNotesItemId]?.listItemText ?? ""}
+          itemText={items?.[openNotesItemId]?.listItemText ?? ""}
           notes={notes}
           loadingNotes={loadingNotes}
           currentUserId={user.uid}

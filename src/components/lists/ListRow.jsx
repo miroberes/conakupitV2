@@ -6,7 +6,12 @@ import IconButton from "../ui/IconButton";
 import Checkbox from "../ui/Checkbox";
 import Button from "../ui/Button";
 import CategoryNameField from "../modals/CategoryNameField";
-import { DeleteIcon, DiscussionIcon, HistoryIcon, MoveToCategoryIcon } from "../ui/icons";
+import {
+  DeleteIcon,
+  DiscussionIcon,
+  HistoryIcon,
+  MoveToCategoryIcon,
+} from "../ui/icons";
 import formatRelativeTime from "../../utils/formatRelativeTime";
 
 const StyledListRowContainer = styled.div`
@@ -122,7 +127,10 @@ function ListRow({
         <StyledListRow>
           <ReassignForm>
             <ReassignPrompt>
-              <Trans i18nKey="catalog.moveModalPrompt" values={{ itemText: content }}>
+              <Trans
+                i18nKey="catalog.moveModalPrompt"
+                values={{ itemText: content }}
+              >
                 Presunúť <strong>{{ itemText: content }}</strong> do kategórie:
               </Trans>
             </ReassignPrompt>

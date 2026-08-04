@@ -80,11 +80,18 @@ const ButtonRow = styled.div`
   align-items: center;
 `;
 
+const ErrorText = styled.p`
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.danger};
+  margin: 0 0 10px;
+`;
+
 function noteTimestampMs(createdAt) {
   if (createdAt && typeof createdAt.toMillis === "function") {
     return createdAt.toMillis();
   }
-  return createdAt;
+  return createdAt ?? Date.now();
 }
 
 function NotesModal({
@@ -100,17 +107,28 @@ function NotesModal({
   const { t, i18n } = useTranslation();
   const [text, setText] = useState("");
   const [deletingNoteId, setDeletingNoteId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [localError, setLocalError] = useState(null);
 
   const entries = notes
     ? Object.entries(notes).sort(
-        (a, b) => noteTimestampMs(a[1].createdAt) - noteTimestampMs(b[1].createdAt),
+        (a, b) =>
+          noteTimestampMs(a[1].createdAt) - noteTimestampMs(b[1].createdAt),
       )
     : [];
 
   const handleSubmit = async () => {
     if (!text.trim()) return;
-    await onAddNote(text.trim());
-    setText("");
+    setLocalError(null);
+    setSubmitting(true);
+    try {
+      await onAddNote(text.trim());
+      setText("");
+    } catch (err) {
+      setLocalError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -132,7 +150,10 @@ function NotesModal({
                   <NoteMeta>
                     {note.createdByEmail}
                     {" – "}
-                    {formatRelativeTime(noteTimestampMs(note.createdAt), i18n.language)}
+                    {formatRelativeTime(
+                      noteTimestampMs(note.createdAt),
+                      i18n.language,
+                    )}
                   </NoteMeta>
                 </NoteBody>
                 {canDelete && (
@@ -154,8 +175,10 @@ function NotesModal({
         onChange={(e) => setText(e.target.value)}
       />
 
+      {localError && <ErrorText>{localError}</ErrorText>}
+
       <ButtonRow>
-        <Button visible clicked={handleSubmit}>
+        <Button visible clicked={handleSubmit} disabled={submitting}>
           {t("notes.submit")}
         </Button>
         <Button visible btnType="ghost" clicked={onClose}>
@@ -167,8 +190,13 @@ function NotesModal({
         visible={!!deletingNoteId}
         caption={notes?.[deletingNoteId]?.noteText}
         confirm={async () => {
-          await onDeleteNote(deletingNoteId);
-          setDeletingNoteId(null);
+          try {
+            await onDeleteNote(deletingNoteId);
+          } catch (err) {
+            setLocalError(err.message);
+          } finally {
+            setDeletingNoteId(null);
+          }
         }}
         cancel={() => setDeletingNoteId(null)}
       />

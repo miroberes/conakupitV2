@@ -200,6 +200,7 @@ export function ListsProvider({ children }) {
       notesUnsubRef.current = null;
     }
     setOpenNotesItemId(itemId);
+    setNotes(null);
     setLoadingNotes(true);
     notesUnsubRef.current = subscribeToNotes(
       currentListId,
@@ -227,7 +228,13 @@ export function ListsProvider({ children }) {
 
   const addNote = async (text) => {
     if (!currentListId || !openNotesItemId || !user) return;
-    await serviceCreateNote(currentListId, openNotesItemId, text, user.uid, user.email);
+    await serviceCreateNote(
+      currentListId,
+      openNotesItemId,
+      text,
+      user.uid,
+      user.email,
+    );
   };
 
   const removeNote = async (noteId) => {

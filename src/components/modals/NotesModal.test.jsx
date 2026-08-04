@@ -52,6 +52,59 @@ describe("NotesModal", () => {
     expect(screen.getByText(/bob@example.com/)).toBeInTheDocument();
   });
 
+  it("renders a note with a pending (null) createdAt without throwing or showing an absurd relative time", () => {
+    renderModal({
+      notes: {
+        "note-1": {
+          noteText: "Čerstvá poznámka",
+          createdBy: "bob-uid",
+          createdByEmail: "bob@example.com",
+          createdAt: null,
+        },
+      },
+    });
+
+    expect(screen.getByText("Čerstvá poznámka")).toBeInTheDocument();
+    const meta = screen.getByText(/bob@example.com/);
+    expect(meta.textContent).not.toMatch(/56/);
+  });
+
+  it("renders a note with a Timestamp-like createdAt using the toMillis() path", () => {
+    renderModal({
+      notes: {
+        "note-1": {
+          noteText: "Poznámka s timestampom",
+          createdBy: "bob-uid",
+          createdByEmail: "bob@example.com",
+          createdAt: { toMillis: () => 5000 },
+        },
+      },
+    });
+
+    expect(screen.getByText("Poznámka s timestampom")).toBeInTheDocument();
+    expect(screen.getByText(/bob@example.com/)).toBeInTheDocument();
+  });
+
+  it("shows an error and keeps the typed text when onAddNote rejects", async () => {
+    const onAddNote = vi
+      .fn()
+      .mockRejectedValue(new Error("Zlyhalo pridanie poznámky"));
+    renderModal({ onAddNote });
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Napíšte poznámku..."),
+      "Nová poznámka",
+    );
+    await userEvent.click(screen.getByText("Pridať poznámku"));
+
+    expect(
+      await screen.findByText("Zlyhalo pridanie poznámky"),
+    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Napíšte poznámku...")).toHaveValue(
+      "Nová poznámka",
+    );
+  });
+
   it("submits the typed note text via onAddNote and clears the field", async () => {
     const { onAddNote } = renderModal();
 
@@ -134,7 +187,9 @@ describe("NotesModal", () => {
       },
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "zmazať poznámku" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "zmazať poznámku" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Zmazať" }));
 
     expect(onDeleteNote).toHaveBeenCalledWith("note-1");
@@ -153,7 +208,9 @@ describe("NotesModal", () => {
       },
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "zmazať poznámku" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "zmazať poznámku" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Zrušiť" }));
 
     expect(onDeleteNote).not.toHaveBeenCalled();
