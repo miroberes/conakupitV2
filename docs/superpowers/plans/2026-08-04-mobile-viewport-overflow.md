@@ -183,6 +183,26 @@ git add src/components/layout/Layout.jsx src/components/layout/Layout.test.jsx
 git commit -m "fix: clip horizontal overflow on html/body as a viewport-width backstop"
 ```
 
+**Deviation:** The Step 1 test above (source: this plan, as originally
+written) was proposed but never shipped as-is. It was proven unsound during
+implementation: `document.head.querySelectorAll("style")` picks up *every*
+`<style>` tag styled-components has injected for the whole render tree, not
+just `GlobalStyle`'s — so the assertion passed even when `<GlobalStyle />`
+was removed from the tree entirely, because some other component's styles
+happened to also populate that shared stylesheet. That made the test
+worthless as a red/green check for this specific rule.
+
+What shipped instead: `Layout.test.jsx` renders `Layout` and asserts, via a
+regex (`/html,\s*body\s*{[^}]*overflow-x:\s*hidden/`), that the *combined*
+injected stylesheet text contains the specific `overflow-x: hidden` rule
+text — this at least ties the test to the literal CSS text Task 2 adds,
+even though it still can't prove the rule is applied (jsdom doesn't lay out
+content). This was confirmed twice — once during Task 2's fix-review loop,
+once by the final whole-branch reviewer — so don't attempt to "fix"
+`Layout.test.jsx` back toward a rendered/computed-style assertion; jsdom
+can't support one. The e2e spec added in Task 3 covers actual applied
+behavior via `getComputedStyle(...).overflowX` in a real browser.
+
 ---
 
 ### Task 3: Add an e2e regression test and bump the version

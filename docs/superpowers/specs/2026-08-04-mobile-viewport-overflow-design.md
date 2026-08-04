@@ -65,9 +65,23 @@ Add an e2e scenario (`e2e/`, Playwright `mobile` project) that:
   `assertWithinViewport` in `e2e/helpers.js`) both before and after the
   item is added.
 
-No unit test is needed beyond this — the bug is purely a rendering/layout
-concern that only manifests under real browser layout, which is what the
-e2e/Playwright suite is for.
+In addition, two unit tests were added:
+
+- `ListItem.test.jsx` — asserts the item-text element has
+  `overflow-wrap: break-word` and `word-break: break-word` applied (a
+  straightforward Testing Library style assertion — jsdom computes styles
+  from inline/rendered CSS, so this works fine).
+- `Layout.test.jsx` — asserts, via a source-text regex, that the injected
+  global stylesheet contains the `html, body { overflow-x: hidden }` rule.
+  It uses a regex over the stylesheet's raw text rather than a rendered/
+  computed-style assertion because jsdom (the Vitest test environment)
+  doesn't lay out content, so `overflow-x: hidden` can never be observed as
+  applied there — only whether the rule text was emitted at all. This was
+  confirmed independently twice (once during Task 2's fix-review loop, once
+  by the final whole-branch reviewer), so don't try to "upgrade" this test
+  to a computed-style assertion; it can't work in jsdom. The e2e spec's
+  `getComputedStyle(document.documentElement).overflowX` assertion is what
+  actually verifies the rule is applied in a real browser.
 
 ## Out of scope
 

@@ -9,6 +9,11 @@ test.describe("mobile viewport width stays fixed", () => {
     await page.click("text=Nákup");
     await page.waitForSelector("text=Chlieb");
 
+    const overflowX = await page.evaluate(
+      () => getComputedStyle(document.documentElement).overflowX,
+    );
+    expect(overflowX).toBe("hidden");
+
     const before = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
@@ -29,5 +34,11 @@ test.describe("mobile viewport width stays fixed", () => {
     }));
     expect(after.innerWidth).toBe(before.innerWidth);
     expect(after.scrollWidth).toBeLessThanOrEqual(after.innerWidth);
+
+    const item = await page.getByText("a".repeat(80)).evaluate((el) => ({
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+    }));
+    expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth);
   });
 });

@@ -21,6 +21,7 @@ const GlobalStyle = createGlobalStyle`
   *, *::before, *::after {
     box-sizing: border-box;
   }
+  /* backstop: keep the layout viewport pinned to device width — see issue #102 */
   html, body {
     overflow-x: hidden;
   }
