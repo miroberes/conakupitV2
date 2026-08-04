@@ -184,7 +184,7 @@ Extend `ListOfItems.test.jsx`:
 - "Aktívne (N)" banner renders when there are active items, with the correct count.
 - Clicking the "Aktívne (N)" label hides the whole active section (headers and items); clicking again restores it — mirrors the existing DONE test for this behavior.
 - Clicking the new bulk-collapse icon on the active banner hides every active category's items while every active category heading stays visible; clicking again (now "expand all") restores all items.
-- Same two behaviors (label = hide whole section, icon = bulk-collapse items only) asserted for the DONE banner, replacing the current test that expects category headings to disappear when "Hotové" is clicked.
+- Same two behaviors (label = hide whole section, icon = bulk-collapse items only) asserted for the DONE banner. The pre-existing test that expects category headings to disappear when "Hotové" is clicked is unaffected — the label click's hide-whole-section behavior is unchanged, so that test still passes as-is.
 - Bulk-collapse-all treats a mixed state (some categories open, some closed) as "collapse all" first, not as a per-category flip.
 - The bulk-collapse icon's accessible name flips between "collapse all" / "expand all" as state changes.
 - Individually collapsing one category via its own chevron, then using the section's bulk-collapse icon, and then re-expanding that one category individually, all behave independently and don't clobber each other's state.
