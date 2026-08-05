@@ -31,6 +31,7 @@ function renderListOfItems(props = {}) {
         onCreateButtonClick={() => {}}
         isListModalVisible={false}
         onOpenCatalogPicker={onOpenCatalogPicker}
+        onAddItemToCategory={() => {}}
         {...props}
       />
     </ThemeProvider>,
@@ -139,6 +140,74 @@ describe("ListOfItems category grouping", () => {
     renderListOfItems({ listItems, categories: CATEGORIES });
 
     expect(screen.getByText("Nezaradené (1)")).toBeInTheDocument();
+  });
+});
+
+describe("ListOfItems add-item-to-category button", () => {
+  const CATEGORIES = [
+    { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+  ];
+
+  it("renders an add-item button on an active category heading", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders an add-item button on the Nezaradené active heading", () => {
+    const listItems = { item1: { listItemText: "Banán", listItemDone: false } };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not render an add-item button on a done-section category heading", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES });
+
+    expect(
+      screen.queryByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("calls onAddItemToCategory with the category's id and name when clicked", async () => {
+    const onAddItemToCategory = vi.fn();
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+    };
+
+    renderListOfItems({ listItems, categories: CATEGORIES, onAddItemToCategory });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+    );
+
+    expect(onAddItemToCategory).toHaveBeenCalledWith("cat-1", "Mliečne");
+  });
+
+  it("calls onAddItemToCategory with undefined categoryId for Nezaradené", async () => {
+    const onAddItemToCategory = vi.fn();
+    const listItems = { item1: { listItemText: "Banán", listItemDone: false } };
+
+    renderListOfItems({ listItems, categories: CATEGORIES, onAddItemToCategory });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+    );
+
+    expect(onAddItemToCategory).toHaveBeenCalledWith(undefined, "Nezaradené");
   });
 });
 
