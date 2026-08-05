@@ -51,11 +51,13 @@ vi.mock("../services/lists", () => ({
 
 let latestListsOnNext;
 let latestItemsOnNext;
+let itemsOnNextByListId;
 let latestNotesOnNext;
 
 beforeEach(() => {
   latestListsOnNext = null;
   latestItemsOnNext = null;
+  itemsOnNextByListId = {};
 
   subscribeToLists.mockReset();
   subscribeToLists.mockImplementation((uid, onNext) => {
@@ -66,7 +68,10 @@ beforeEach(() => {
   subscribeToItems.mockReset();
   subscribeToItems.mockImplementation((listId, onNext) => {
     latestItemsOnNext = onNext;
-    return () => {};
+    itemsOnNextByListId[listId] = onNext;
+    return () => {
+      delete itemsOnNextByListId[listId];
+    };
   });
 
   hasItems.mockReset();
@@ -103,6 +108,12 @@ function emitItems(items) {
 function emitNotes(notes) {
   act(() => {
     latestNotesOnNext(notes);
+  });
+}
+
+function emitItemsForList(listId, items) {
+  act(() => {
+    itemsOnNextByListId[listId](items);
   });
 }
 
@@ -686,5 +697,121 @@ describe("ListsContext notes", () => {
     expect(markNotesViewed).not.toHaveBeenCalled();
     expect(screen.getByTestId("openNotesItemId")).toHaveTextContent("null");
     expect(screen.getByTestId("noteCount")).toHaveTextContent("null");
+  });
+});
+
+function UnreadNoteItemsProbe() {
+  const { unreadNoteItems, selectList } = useLists();
+  return (
+    <div>
+      <button type="button" onClick={() => selectList("list-1", "Nákup")}>
+        select list-1
+      </button>
+      <ul>
+        {unreadNoteItems.map((entry) => (
+          <li key={`${entry.listId}-${entry.itemId}`} data-testid="unread-entry">
+            {entry.listId}:{entry.itemId}:{entry.listName}:{entry.itemText}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+describe("ListsContext unreadNoteItems", () => {
+  it("subscribes to items for every list except the currently selected one", async () => {
+    render(
+      <ListsProvider>
+        <UnreadNoteItemsProbe />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": { listName: "Nákup", ownerId: "test-uid", listSlug: "nakup" },
+      "list-2": { listName: "Darčeky", ownerId: "test-uid", listSlug: "darceky" },
+    });
+    await userEvent.click(screen.getByText("select list-1"));
+
+    // Called once for "list-1" (the existing current-list effect) and once
+    // for "list-2" (the new other-lists effect) — never for "list-1" twice
+    // as an "other" list.
+    expect(subscribeToItems).toHaveBeenCalledWith(
+      "list-2",
+      expect.any(Function),
+      expect.any(Function),
+    );
+    expect(subscribeToItems).not.toHaveBeenCalledWith(
+      "list-1",
+      expect.any(Function),
+      expect.any(Function),
+      expect.any(Function),
+    );
+  });
+
+  it("aggregates unread items from the current list and other lists, sorted by lastNoteAt descending", async () => {
+    render(
+      <ListsProvider>
+        <UnreadNoteItemsProbe />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": { listName: "Nákup", ownerId: "test-uid", listSlug: "nakup" },
+      "list-2": { listName: "Darčeky", ownerId: "test-uid", listSlug: "darceky" },
+    });
+    await userEvent.click(screen.getByText("select list-1"));
+
+    emitItems({ "item-1": { listItemText: "Chlieb", lastNoteAt: 100 } });
+    emitItemsForList("list-2", {
+      "item-2": { listItemText: "Sviečka", lastNoteAt: 300 },
+    });
+
+    const rows = screen.getAllByTestId("unread-entry");
+    expect(rows.map((r) => r.textContent)).toEqual([
+      "list-2:item-2:Darčeky:Sviečka",
+      "list-1:item-1:Nákup:Chlieb",
+    ]);
+  });
+
+  it("excludes an item with no unread notes for this user", async () => {
+    render(
+      <ListsProvider>
+        <UnreadNoteItemsProbe />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": { listName: "Nákup", ownerId: "test-uid", listSlug: "nakup" },
+    });
+    await userEvent.click(screen.getByText("select list-1"));
+    emitItems({
+      "item-1": {
+        listItemText: "Chlieb",
+        lastNoteAt: 100,
+        notesViewedBy: { "test-uid": 150 },
+      },
+    });
+
+    expect(screen.queryAllByTestId("unread-entry")).toHaveLength(0);
+  });
+
+  it("stops contributing entries for a list once it drops out of `lists` (e.g. the user is removed)", async () => {
+    render(
+      <ListsProvider>
+        <UnreadNoteItemsProbe />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": { listName: "Nákup", ownerId: "test-uid", listSlug: "nakup" },
+      "list-2": { listName: "Darčeky", ownerId: "test-uid", listSlug: "darceky" },
+    });
+    await userEvent.click(screen.getByText("select list-1"));
+    emitItemsForList("list-2", {
+      "item-2": { listItemText: "Sviečka", lastNoteAt: 300 },
+    });
+    expect(screen.getAllByTestId("unread-entry")).toHaveLength(1);
+
+    emitLists({
+      "list-1": { listName: "Nákup", ownerId: "test-uid", listSlug: "nakup" },
+    });
+
+    expect(screen.queryAllByTestId("unread-entry")).toHaveLength(0);
   });
 });
