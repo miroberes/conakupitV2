@@ -2,18 +2,30 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "../../i18n";
 import theme from "../../theme";
 import UserMenu from "./UserMenu";
 
 const USER = { email: "alice@example.com" };
 
-function renderUserMenu() {
+const UNREAD_ITEMS = [
+  {
+    listId: "list-1",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    listName: "Nákup",
+    itemId: "item-1",
+    itemText: "Chlieb",
+    lastNoteAt: 100,
+  },
+];
+
+function renderUserMenu(props = {}) {
   return render(
     <MemoryRouter>
       <ThemeProvider theme={theme}>
-        <UserMenu user={USER} close={() => {}} />
+        <UserMenu user={USER} close={() => {}} {...props} />
       </ThemeProvider>
     </MemoryRouter>,
   );
@@ -26,5 +38,31 @@ describe("UserMenu", () => {
     await userEvent.click(screen.getByText("alice"));
 
     expect(screen.getAllByText("Odhlásiť").length).toBeGreaterThan(0);
+  });
+
+  it("renders no unread-dot when unreadNoteItems is empty or omitted", () => {
+    renderUserMenu();
+    expect(screen.queryByTestId("unread-dot")).not.toBeInTheDocument();
+  });
+
+  it("renders the unread-dot when unreadNoteItems is non-empty", () => {
+    renderUserMenu({ unreadNoteItems: UNREAD_ITEMS });
+    expect(screen.getByTestId("unread-dot")).toBeInTheDocument();
+  });
+
+  it("renders the unread-notes panel inside the dropdown, and selecting an item calls onSelectUnreadItem, closes the dropdown, and calls close", async () => {
+    const onSelectUnreadItem = vi.fn();
+    const close = vi.fn();
+    renderUserMenu({ unreadNoteItems: UNREAD_ITEMS, onSelectUnreadItem, close });
+
+    await userEvent.click(screen.getByText("alice"));
+    expect(screen.getByText("Nové poznámky")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Chlieb"));
+
+    expect(onSelectUnreadItem).toHaveBeenCalledWith(UNREAD_ITEMS[0]);
+    expect(close).toHaveBeenCalled();
+    // The dropdown itself closed too (logout link no longer rendered).
+    expect(screen.queryByText("Odhlásiť")).not.toBeInTheDocument();
   });
 });

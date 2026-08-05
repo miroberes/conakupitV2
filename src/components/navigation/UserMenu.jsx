@@ -5,12 +5,15 @@ import { useTranslation } from "react-i18next";
 import avatarIcon from "../../assets/avatarIcon.svg";
 import { LogoutIcon } from "../ui/icons";
 import Dropdown from "../ui/Dropdown";
+import NotificationDot from "../ui/NotificationDot";
+import UnreadNotesList from "./UnreadNotesList";
 
 const UserMenuLi = styled.li`
   position: relative;
 `;
 
 const Trigger = styled.button`
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -38,7 +41,7 @@ const Trigger = styled.button`
   }
 `;
 
-function UserMenu({ user, close }) {
+function UserMenu({ user, close, unreadNoteItems = [], onSelectUnreadItem }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -52,14 +55,27 @@ function UserMenu({ user, close }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const handleSelectUnreadItem = (entry) => {
+    onSelectUnreadItem(entry);
+    setOpen(false);
+    close && close();
+  };
+
   return (
     <UserMenuLi ref={ref}>
       <Trigger type="button" onClick={() => setOpen((prev) => !prev)}>
         <img src={avatarIcon} alt="" />
         {nickname}
+        {unreadNoteItems.length > 0 && (
+          <NotificationDot data-testid="unread-dot" />
+        )}
       </Trigger>
       {open && (
         <Dropdown>
+          <UnreadNotesList
+            items={unreadNoteItems}
+            onSelect={handleSelectUnreadItem}
+          />
           <NavLink
             to="/logout"
             onClick={() => {
