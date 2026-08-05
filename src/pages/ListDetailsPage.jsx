@@ -100,6 +100,7 @@ function ListDetailsPage() {
     closeNotes,
     addNote,
     removeNote,
+    markNotesUnreadAndClose,
   } = useLists();
   const {
     catalogItems,
@@ -662,6 +663,7 @@ function ListDetailsPage() {
           isListOwner={isCurrentListOwner}
           onAddNote={addNote}
           onDeleteNote={removeNote}
+          onMarkUnread={markNotesUnreadAndClose}
           onClose={closeNotes}
         />
       )}

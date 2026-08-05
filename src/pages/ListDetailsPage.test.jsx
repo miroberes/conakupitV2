@@ -56,6 +56,7 @@ const baseLists = {
   closeNotes: vi.fn(),
   addNote: vi.fn(),
   removeNote: vi.fn(),
+  markNotesUnreadAndClose: vi.fn(),
 };
 
 const baseCatalog = {
@@ -915,6 +916,30 @@ describe("ListDetailsPage notes modal", () => {
     await userEvent.click(screen.getByText("Zatvoriť"));
 
     expect(closeNotes).toHaveBeenCalled();
+  });
+
+  it("calls markNotesUnreadAndClose when the notes modal's mark-as-unread button is clicked", async () => {
+    const markNotesUnreadAndClose = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotesItemId: "item1",
+      notes: {},
+      markNotesUnreadAndClose,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("označiť ako neprečítané"));
+
+    expect(markNotesUnreadAndClose).toHaveBeenCalledTimes(1);
   });
 
   it("does not render NotesModal when openNotesItemId is null", () => {
