@@ -13,6 +13,8 @@ import {
   hasItems,
   markItemDone,
   markItemUndone,
+  markNotesUnread,
+  markNotesViewed,
   shareList,
   subscribeToItems,
   subscribeToLists,
@@ -41,6 +43,8 @@ vi.mock("../services/lists", () => ({
   subscribeToNotes: vi.fn(),
   createNote: vi.fn(),
   deleteNote: vi.fn(),
+  markNotesViewed: vi.fn(),
+  markNotesUnread: vi.fn(),
 }));
 
 let latestListsOnNext;
@@ -76,6 +80,8 @@ beforeEach(() => {
   });
   createNote.mockReset();
   deleteNote.mockReset();
+  markNotesViewed.mockReset();
+  markNotesUnread.mockReset();
 });
 
 function emitLists(lists) {
@@ -187,6 +193,7 @@ function NotesProbe({ itemId }) {
     closeNotes,
     addNote,
     removeNote,
+    markNotesUnreadAndClose,
     openNotesItemId,
     notes,
     loadingNotes,
@@ -204,6 +211,9 @@ function NotesProbe({ itemId }) {
       </button>
       <button type="button" onClick={() => removeNote("note-1")}>
         remove note
+      </button>
+      <button type="button" onClick={markNotesUnreadAndClose}>
+        mark unread
       </button>
       <span data-testid="openNotesItemId">{openNotesItemId ?? "null"}</span>
       <span data-testid="loadingNotes">{String(loadingNotes)}</span>
@@ -559,5 +569,63 @@ describe("ListsContext notes", () => {
     await userEvent.click(screen.getByText("remove note"));
 
     expect(deleteNote).toHaveBeenCalledWith("list-1", "item-1", "note-1");
+  });
+
+  it("closeNotes calls markNotesViewed with the current list/item/uid when the item has notes", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <NotesProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+    await userEvent.click(screen.getByText("open notes"));
+    emitNotes({ "note-1": { noteText: "Skús eshop X" } });
+
+    await userEvent.click(screen.getByText("close notes"));
+
+    expect(markNotesViewed).toHaveBeenCalledWith(
+      "list-1",
+      "item-1",
+      "test-uid",
+    );
+  });
+
+  it("closeNotes skips markNotesViewed when the item has no notes", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <NotesProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+    await userEvent.click(screen.getByText("open notes"));
+    emitNotes({});
+
+    await userEvent.click(screen.getByText("close notes"));
+
+    expect(markNotesViewed).not.toHaveBeenCalled();
+  });
+
+  it("markNotesUnreadAndClose calls markNotesUnread and clears local state without calling markNotesViewed", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <NotesProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+    await userEvent.click(screen.getByText("open notes"));
+    emitNotes({ "note-1": { noteText: "Skús eshop X" } });
+
+    await userEvent.click(screen.getByText("mark unread"));
+
+    expect(markNotesUnread).toHaveBeenCalledWith("list-1", "item-1", "test-uid");
+    expect(markNotesViewed).not.toHaveBeenCalled();
+    expect(screen.getByTestId("openNotesItemId")).toHaveTextContent("null");
+    expect(screen.getByTestId("noteCount")).toHaveTextContent("null");
   });
 });
