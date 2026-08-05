@@ -3,7 +3,7 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
-import { CatalogIcon } from "../ui/icons";
+import { CatalogIcon, MoveToCategoryIcon } from "../ui/icons";
 
 const StyledForm = styled.form`
   display: flex;
@@ -33,7 +33,12 @@ const ListEditorFormTextarea = styled.textarea`
 const ButtonRow = styled.div`
   display: flex;
   align-items: center;
-  justify-content: ${(props) => (props.$hasCatalogButton ? "space-between" : "flex-end")};
+  justify-content: ${(props) => (props.$hasLeadingButtons ? "space-between" : "flex-end")};
+`;
+
+const LeadingButtonGroup = styled.div`
+  display: flex;
+  gap: 4px;
 `;
 
 const SubmitButtonGroup = styled.div`
@@ -89,6 +94,7 @@ function ListEditorForm({
   catalogItems = [],
   onPickCatalogItem,
   onOpenCatalogPicker,
+  onOpenMoveCategory,
   errorMessage,
 }) {
   const { t } = useTranslation();
@@ -122,14 +128,23 @@ function ListEditorForm({
           ))}
         </SuggestionList>
       )}
-      <ButtonRow $hasCatalogButton={!!onOpenCatalogPicker}>
-        {onOpenCatalogPicker && (
-          <IconButton
-            icon={CatalogIcon}
-            altName={t("item.pickFromCatalog")}
-            clicked={onOpenCatalogPicker}
-          />
-        )}
+      <ButtonRow $hasLeadingButtons={!!onOpenCatalogPicker || !!onOpenMoveCategory}>
+        <LeadingButtonGroup>
+          {onOpenCatalogPicker && (
+            <IconButton
+              icon={CatalogIcon}
+              altName={t("item.pickFromCatalog")}
+              clicked={onOpenCatalogPicker}
+            />
+          )}
+          {onOpenMoveCategory && (
+            <IconButton
+              icon={MoveToCategoryIcon}
+              altName={t("catalog.moveItem")}
+              clicked={onOpenMoveCategory}
+            />
+          )}
+        </LeadingButtonGroup>
         <SubmitButtonGroup>
           <Button visible btnType="ghost" clicked={onCancel} type="button">
             {t("common.cancel")}

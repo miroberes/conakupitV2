@@ -11,6 +11,7 @@ import Modal from "../components/ui/Modal";
 import ListModal from "../components/modals/ListModal";
 import ShareListModal from "../components/modals/ShareListModal";
 import AssignItemCategoryModal from "../components/modals/AssignItemCategoryModal";
+import MoveItemCategoryForm from "../components/modals/MoveItemCategoryForm";
 import CatalogPickerModal from "../components/modals/CatalogPickerModal";
 import CatalogManageModal from "../components/modals/CatalogManageModal";
 import NotesModal from "../components/modals/NotesModal";
@@ -170,6 +171,7 @@ function ListDetailsPage() {
   const [listItemText, setListItemText] = useState("");
   const [isCreatingListItem, setIsCreatingListItem] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [isReassigningCategory, setIsReassigningCategory] = useState(false);
   const [deletingItemId, setDeletingItemId] = useState(null);
   const [newListName, setNewListName] = useState("");
   const [isListModalVisible, setIsListModalVisible] = useState(false);
@@ -236,12 +238,14 @@ function ListDetailsPage() {
     setIsCreatingListItem(false);
     setListItemText("");
     setEditingItem(null);
+    setIsReassigningCategory(false);
     setLocalError(null);
   };
 
   const listItemClickHandler = (id) => {
     setEditingItem({ ...items[id], id });
     setIsCreatingListItem(true);
+    setIsReassigningCategory(false);
     setDeletingItemId(null);
     setLocalError(null);
   };
@@ -528,28 +532,49 @@ function ListDetailsPage() {
 
       {(isCreatingListItem || isUpdating) && (
         <Modal onClose={cancelListItemEditingHandler}>
-          <ListEditorForm
-            onSubmit={listItemFormSubmitHandler}
-            updating={isUpdating}
-            listItemUpdating={editingItem}
-            listItemText={listItemText}
-            onChange={(e) => {
-              if (isUpdating) {
-                setEditingItem((prev) => ({
-                  ...prev,
-                  listItemText: e.target.value,
-                }));
-              } else {
-                setListItemText(e.target.value);
+          {isUpdating && isReassigningCategory ? (
+            <MoveItemCategoryForm
+              itemText={editingItem.listItemText}
+              categories={categorySuggestionNames}
+              onSave={(categoryName) =>
+                handleReassignItemCategory(
+                  editingItem.id,
+                  editingItem.listItemText,
+                  categoryName,
+                ).then((success) => {
+                  if (success) setIsReassigningCategory(false);
+                  return success;
+                })
               }
-            }}
-            submitButtonCaption={submitButtonCaption}
-            onCancel={cancelListItemEditingHandler}
-            catalogItems={catalogItems}
-            onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
-            onOpenCatalogPicker={isUpdating ? undefined : handleOpenCatalogPicker}
-            errorMessage={isCatalogPickerVisible ? null : error}
-          />
+              onCancel={() => setIsReassigningCategory(false)}
+            />
+          ) : (
+            <ListEditorForm
+              onSubmit={listItemFormSubmitHandler}
+              updating={isUpdating}
+              listItemUpdating={editingItem}
+              listItemText={listItemText}
+              onChange={(e) => {
+                if (isUpdating) {
+                  setEditingItem((prev) => ({
+                    ...prev,
+                    listItemText: e.target.value,
+                  }));
+                } else {
+                  setListItemText(e.target.value);
+                }
+              }}
+              submitButtonCaption={submitButtonCaption}
+              onCancel={cancelListItemEditingHandler}
+              catalogItems={catalogItems}
+              onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
+              onOpenCatalogPicker={isUpdating ? undefined : handleOpenCatalogPicker}
+              onOpenMoveCategory={
+                isUpdating ? () => setIsReassigningCategory(true) : undefined
+              }
+              errorMessage={isCatalogPickerVisible ? null : error}
+            />
+          )}
         </Modal>
       )}
 
@@ -557,11 +582,9 @@ function ListDetailsPage() {
         currentListName={list.listName}
         listItems={items}
         categories={categories}
-        categorySuggestionNames={categorySuggestionNames}
         currentUserId={user.uid}
         isListOwner={isCurrentListOwner}
         isSharedList={list.members.length > 1}
-        onReassignItemCategory={handleReassignItemCategory}
         loadingListItems={loadingItems}
         clicked={listItemClickHandler}
         markdone={listItemMarkDoneClickHandler}

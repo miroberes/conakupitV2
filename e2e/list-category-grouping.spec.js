@@ -51,10 +51,10 @@ test.describe("list view category grouping and reassignment", () => {
     await page.click("text=Nákup");
     await page.waitForSelector("text=Chlieb");
 
-    // "Chlieb" is seeded under alice's "Pekáreň" category
+    // "Chlieb" is seeded under alice's "Pekáreň" category; open its edit
+    // modal and use the move-category button inside it.
+    await page.getByText("Chlieb", { exact: true }).click();
     await page
-      .locator("text=Chlieb")
-      .locator("xpath=../..")
       .getByRole("button", { name: "presunúť položku do inej kategórie" })
       .click();
     await page.getByPlaceholder("Kategória").fill("Mliečne");
@@ -136,9 +136,8 @@ test.describe("list view category grouping and reassignment", () => {
     ).toBeVisible();
 
     // the item can still be reassigned independently, same as a typed item.
+    await page.getByText("Maslo", { exact: true }).click();
     await page
-      .locator("text=Maslo")
-      .locator("xpath=../..")
       .getByRole("button", { name: "presunúť položku do inej kategórie" })
       .click();
     await page.getByPlaceholder("Kategória").fill("Iné");
