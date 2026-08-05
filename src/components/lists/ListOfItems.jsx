@@ -10,6 +10,7 @@ import AddRowTrigger from "../ui/AddRowTrigger";
 import { CatalogIcon, ChevronIcon, CollapseAllIcon } from "../ui/icons";
 import groupListItemsByCategory from "./groupListItemsByCategory";
 import hasUnreadNotes from "../../utils/hasUnreadNotes";
+import notesDisabledScope from "../../utils/notesDisabledScope";
 
 const StyledListOfItems = styled.div`
   background: ${(props) => props.theme.colors.surfaceSunken};
@@ -104,6 +105,7 @@ function ListOfItems({
   currentUserId,
   isListOwner,
   isSharedList = false,
+  listNotesEnabled,
   clicked,
   markdone,
   onDelete,
@@ -201,6 +203,16 @@ function ListOfItems({
                   const canEditOrDelete =
                     isListOwner || item.createdBy === currentUserId;
                   const itemHasUnreadNotes = hasUnreadNotes(item, currentUserId);
+                  const scope = notesDisabledScope(
+                    listNotesEnabled,
+                    item.notesEnabled,
+                  );
+                  const discussionTooltip =
+                    scope === "list"
+                      ? t("item.discussionDisabledByList")
+                      : scope === "item"
+                        ? t("item.discussionDisabledByItem")
+                        : undefined;
                   return (
                     <ListRow
                       key={id}
@@ -215,6 +227,8 @@ function ListOfItems({
                       undoneBy={item.undoneBy}
                       isSharedList={isSharedList}
                       hasUnreadNotes={itemHasUnreadNotes}
+                      notesDisabled={!!scope}
+                      discussionTooltip={discussionTooltip}
                       onOpenNotes={() => onOpenNotes(id)}
                     />
                   );

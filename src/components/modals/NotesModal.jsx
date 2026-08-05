@@ -4,9 +4,11 @@ import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
 import IconButton from "../ui/IconButton";
+import Checkbox from "../ui/Checkbox";
 import { DeleteIcon } from "../ui/icons";
 import DeleteModal from "./DeleteModal";
 import formatRelativeTime from "../../utils/formatRelativeTime";
+import notesDisabledScope from "../../utils/notesDisabledScope";
 
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
@@ -93,6 +95,24 @@ const ErrorText = styled.p`
   margin: 0 0 10px;
 `;
 
+const DisabledBanner = styled.p`
+  font-size: 0.88rem;
+  color: ${(props) => props.theme.colors.textMuted};
+  background: ${(props) => props.theme.colors.surfaceSunken};
+  border-radius: ${(props) => props.theme.radius.sm};
+  padding: 10px 12px;
+  margin: 0 0 12px;
+`;
+
+const OwnerCheckboxRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: ${(props) => props.theme.colors.textMuted};
+  margin-bottom: 12px;
+`;
+
 function noteTimestampMs(createdAt) {
   if (createdAt && typeof createdAt.toMillis === "function") {
     return createdAt.toMillis();
@@ -106,9 +126,12 @@ function NotesModal({
   loadingNotes,
   currentUserId,
   isListOwner,
+  listNotesEnabled,
+  itemNotesEnabled,
   onAddNote,
   onDeleteNote,
   onMarkUnread,
+  onSetItemNotesEnabled,
   onClose,
 }) {
   const { t, i18n } = useTranslation();
@@ -116,6 +139,8 @@ function NotesModal({
   const [deletingNoteId, setDeletingNoteId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState(null);
+
+  const disabledScope = notesDisabledScope(listNotesEnabled, itemNotesEnabled);
 
   const entries = notes
     ? Object.entries(notes).sort(
@@ -177,18 +202,41 @@ function NotesModal({
         </NoteList>
       )}
 
-      <NoteTextarea
-        placeholder={t("notes.placeholder")}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
+      {disabledScope ? (
+        <DisabledBanner>
+          {t(
+            disabledScope === "list"
+              ? "notes.disabledByList"
+              : "notes.disabledByItem",
+          )}
+        </DisabledBanner>
+      ) : (
+        <NoteTextarea
+          placeholder={t("notes.placeholder")}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      )}
+
+      {isListOwner && listNotesEnabled !== false && (
+        <OwnerCheckboxRow>
+          <Checkbox
+            checked={itemNotesEnabled !== false}
+            onChange={() => onSetItemNotesEnabled(itemNotesEnabled === false)}
+            label={t("notes.allowForItem")}
+          />
+          {t("notes.allowForItem")}
+        </OwnerCheckboxRow>
+      )}
 
       {localError && <ErrorText>{localError}</ErrorText>}
 
       <ButtonRow>
-        <Button visible clicked={handleSubmit} disabled={submitting}>
-          {t("notes.submit")}
-        </Button>
+        {!disabledScope && (
+          <Button visible clicked={handleSubmit} disabled={submitting}>
+            {t("notes.submit")}
+          </Button>
+        )}
         <ButtonGroup>
           <Button visible btnType="ghost" clicked={onMarkUnread}>
             {t("notes.markUnread")}

@@ -29,6 +29,8 @@
   "item.addSubmit": "Add",
   "item.historyToggle": "show item history",
   "item.discussionToggle": "item discussion",
+  "item.discussionDisabledByList": "notes disabled by list owner",
+  "item.discussionDisabledByItem": "notes disabled for this item by list owner",
   "item.historyDone": "{{email}} – done {{time}}",
   "item.historyUndone": "{{email}} – undone {{time}}",
   "item.doneHeading": "Done",
@@ -54,6 +56,7 @@
   "listModal.createSubmit": "Add list",
   "listModal.renameTitle": "Rename the list",
   "listModal.createTitle": "Create a new list",
+  "listModal.notesEnabledLabel": "Allow notes on items",
 
   "deleteModal.confirm": "Are you sure you want to delete <1>{{name}}</1>?",
   "deleteModal.delete": "Delete",
@@ -93,6 +96,9 @@
   "notes.submit": "Add note",
   "notes.delete": "delete note",
   "notes.markUnread": "mark as unread",
+  "notes.disabledByList": "The owner has turned off notes for the whole list.",
+  "notes.disabledByItem": "The owner has turned off notes for this item.",
+  "notes.allowForItem": "Allow notes for this item",
 
   "userMenu.logout": "Log out",
 

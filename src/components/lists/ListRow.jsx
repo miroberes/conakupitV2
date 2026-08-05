@@ -57,6 +57,8 @@ function ListRow({
   undoneBy = [],
   isSharedList = false,
   hasUnreadNotes = false,
+  notesDisabled = false,
+  discussionTooltip,
   onOpenNotes,
 }) {
   const { t, i18n } = useTranslation();
@@ -95,9 +97,10 @@ function ListRow({
             )}
             <IconButton
               icon={DiscussionIcon}
-              altName={t("item.discussionToggle")}
+              altName={discussionTooltip || t("item.discussionToggle")}
               clicked={onOpenNotes}
               badge={hasUnreadNotes}
+              notesDisabled={notesDisabled}
             />
             {canEditOrDelete && (
               <IconButton

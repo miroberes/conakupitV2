@@ -29,6 +29,8 @@
   "item.addSubmit": "Pridať",
   "item.historyToggle": "zobraziť históriu položky",
   "item.discussionToggle": "diskusia k položke",
+  "item.discussionDisabledByList": "poznámky vypnuté vlastníkom zoznamu",
+  "item.discussionDisabledByItem": "poznámky vypnuté pre túto položku vlastníkom zoznamu",
   "item.historyDone": "{{email}} – dokončené {{time}}",
   "item.historyUndone": "{{email}} – vrátené {{time}}",
   "item.doneHeading": "Hotové",
@@ -54,6 +56,7 @@
   "listModal.createSubmit": "Pridať zoznam",
   "listModal.renameTitle": "Zmeňte názov zoznamu",
   "listModal.createTitle": "Vytvorte nový zoznam",
+  "listModal.notesEnabledLabel": "Povoliť poznámky k položkám",
 
   "deleteModal.confirm": "Naozaj chcete zmazať <1>{{name}}</1>?",
   "deleteModal.delete": "Zmazať",
@@ -93,6 +96,9 @@
   "notes.submit": "Pridať poznámku",
   "notes.delete": "zmazať poznámku",
   "notes.markUnread": "označiť ako neprečítané",
+  "notes.disabledByList": "Vlastník vypol poznámky pre celý zoznam.",
+  "notes.disabledByItem": "Vlastník vypol poznámky pre túto položku.",
+  "notes.allowForItem": "Povoliť poznámky pre túto položku",
 
   "userMenu.logout": "Odhlásiť",
 

@@ -645,3 +645,58 @@ describe("ListOfItems unread notes badge", () => {
     ).toBeNull();
   });
 });
+
+describe("ListOfItems notesDisabled computation", () => {
+  it("shows no strike-through when the list and item both have notes enabled", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false },
+    };
+    const { container } = renderListOfItems({
+      listItems,
+      listNotesEnabled: true,
+    });
+
+    const discussionButton = screen.getByRole("button", {
+      name: "diskusia k položke",
+    });
+    expect(
+      discussionButton.querySelector('[data-testid="notes-disabled-strike"]'),
+    ).toBeNull();
+    expect(container).toBeInTheDocument();
+  });
+
+  it("marks every item's icon disabled, with the list-wide tooltip, when the list disables notes", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false },
+      item2: { listItemText: "Chlieb", listItemDone: false, notesEnabled: true },
+    };
+    renderListOfItems({ listItems, listNotesEnabled: false });
+
+    const buttons = screen.getAllByRole("button", {
+      name: "poznámky vypnuté vlastníkom zoznamu",
+    });
+    expect(buttons).toHaveLength(2);
+    buttons.forEach((button) => {
+      expect(
+        button.querySelector('[data-testid="notes-disabled-strike"]'),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("marks only the flagged item disabled, with the item-level tooltip, when just that item disables notes", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false, notesEnabled: false },
+      item2: { listItemText: "Chlieb", listItemDone: false },
+    };
+    renderListOfItems({ listItems, listNotesEnabled: true });
+
+    expect(
+      screen.getByRole("button", {
+        name: "poznámky vypnuté pre túto položku vlastníkom zoznamu",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "diskusia k položke" }),
+    ).toBeInTheDocument();
+  });
+});

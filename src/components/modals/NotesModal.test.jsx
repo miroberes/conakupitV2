@@ -250,3 +250,147 @@ describe("NotesModal", () => {
     expect(onMarkUnread).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("NotesModal disabled state", () => {
+  it("shows the add-note form and no banner when notes are enabled", () => {
+    renderModal({ listNotesEnabled: true, itemNotesEnabled: true });
+
+    expect(
+      screen.getByPlaceholderText("Napíšte poznámku..."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Vlastník vypol poznámky pre celý zoznam."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Vlastník vypol poznámky pre túto položku."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the add-note form and shows the list-disabled banner when the list disables notes", () => {
+    renderModal({ listNotesEnabled: false, itemNotesEnabled: true });
+
+    expect(
+      screen.queryByPlaceholderText("Napíšte poznámku..."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Vlastník vypol poznámky pre celý zoznam."),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the add-note form and shows the item-disabled banner when only the item disables notes", () => {
+    renderModal({ listNotesEnabled: true, itemNotesEnabled: false });
+
+    expect(
+      screen.queryByPlaceholderText("Napíšte poznámku..."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Vlastník vypol poznámky pre túto položku."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the list-disabled banner (not the item one) when both list and item are disabled", () => {
+    renderModal({ listNotesEnabled: false, itemNotesEnabled: false });
+
+    expect(
+      screen.getByText("Vlastník vypol poznámky pre celý zoznam."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Vlastník vypol poznámky pre túto položku."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("still renders existing notes and their delete buttons when disabled", () => {
+    renderModal({
+      listNotesEnabled: false,
+      itemNotesEnabled: true,
+      currentUserId: "alice-uid",
+      notes: {
+        "note-1": {
+          noteText: "Moja poznámka",
+          createdBy: "alice-uid",
+          createdByEmail: "alice@example.com",
+          createdAt: 1000,
+        },
+      },
+    });
+
+    expect(screen.getByText("Moja poznámka")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "zmazať poznámku" }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the owner per-item checkbox for a non-owner", () => {
+    renderModal({
+      isListOwner: false,
+      listNotesEnabled: true,
+      itemNotesEnabled: true,
+    });
+
+    expect(
+      screen.queryByRole("checkbox", {
+        name: "Povoliť poznámky pre túto položku",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the owner per-item checkbox, checked, when the item is enabled and the list is enabled", () => {
+    renderModal({
+      isListOwner: true,
+      listNotesEnabled: true,
+      itemNotesEnabled: true,
+    });
+
+    expect(
+      screen.getByRole("checkbox", {
+        name: "Povoliť poznámky pre túto položku",
+      }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("shows the owner per-item checkbox, unchecked, when the item itself is disabled but the list is enabled", () => {
+    renderModal({
+      isListOwner: true,
+      listNotesEnabled: true,
+      itemNotesEnabled: false,
+    });
+
+    expect(
+      screen.getByRole("checkbox", {
+        name: "Povoliť poznámky pre túto položku",
+      }),
+    ).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("hides the owner per-item checkbox when the list itself has notes disabled, since it would be moot", () => {
+    renderModal({
+      isListOwner: true,
+      listNotesEnabled: false,
+      itemNotesEnabled: true,
+    });
+
+    expect(
+      screen.queryByRole("checkbox", {
+        name: "Povoliť poznámky pre túto položku",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("calls onSetItemNotesEnabled with the toggled value when the owner clicks the per-item checkbox", async () => {
+    const onSetItemNotesEnabled = vi.fn();
+    renderModal({
+      isListOwner: true,
+      listNotesEnabled: true,
+      itemNotesEnabled: true,
+      onSetItemNotesEnabled,
+    });
+
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Povoliť poznámky pre túto položku",
+      }),
+    );
+
+    expect(onSetItemNotesEnabled).toHaveBeenCalledWith(false);
+  });
+});

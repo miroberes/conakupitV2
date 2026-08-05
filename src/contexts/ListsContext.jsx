@@ -132,8 +132,8 @@ export function ListsProvider({ children }) {
     await serviceCreateList(user.uid, user.email, name, listSlug);
   };
 
-  const updateList = async (listId, name, listSlug) => {
-    await serviceUpdateList(listId, name, listSlug);
+  const updateList = async (listId, name, listSlug, notesEnabled) => {
+    await serviceUpdateList(listId, name, listSlug, notesEnabled);
     if (currentListId === listId) {
       setCurrentListName(name);
     }
@@ -182,6 +182,10 @@ export function ListsProvider({ children }) {
 
   const updateItem = async (itemId, fields) => {
     await serviceUpdateItem(currentListId, itemId, fields);
+  };
+
+  const setItemNotesEnabled = async (itemId, enabled) => {
+    await serviceUpdateItem(currentListId, itemId, { notesEnabled: enabled });
   };
 
   const deleteItem = async (itemId) => {
@@ -300,6 +304,7 @@ export function ListsProvider({ children }) {
     canDeleteList,
     createItem,
     updateItem,
+    setItemNotesEnabled,
     deleteItem,
     markItemDone,
     markItemUndone,

@@ -19,6 +19,8 @@ import {
   subscribeToItems,
   subscribeToLists,
   subscribeToNotes,
+  updateItem,
+  updateList,
 } from "../services/lists";
 import { ListsProvider, useLists } from "./ListsContext";
 
@@ -142,6 +144,27 @@ function ShareListProbe({ listId, email }) {
       </button>
       <span data-testid="error">{listsError ?? ""}</span>
     </div>
+  );
+}
+
+function UpdateListProbe() {
+  const { updateList: contextUpdateList } = useLists();
+  return (
+    <button
+      type="button"
+      onClick={() => contextUpdateList("list-1", "Nákup", "nakup", false)}
+    >
+      update list
+    </button>
+  );
+}
+
+function SetItemNotesEnabledProbe({ itemId }) {
+  const { setItemNotesEnabled } = useLists();
+  return (
+    <button type="button" onClick={() => setItemNotesEnabled(itemId, false)}>
+      disable item notes
+    </button>
   );
 }
 
@@ -331,6 +354,40 @@ describe("ListsContext createList", () => {
       "Nový zoznam",
       "novy-zoznam",
     );
+  });
+});
+
+describe("ListsContext updateList", () => {
+  it("forwards notesEnabled to the service layer", async () => {
+    render(
+      <ListsProvider>
+        <UpdateListProbe />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+
+    await userEvent.click(screen.getByText("update list"));
+
+    expect(updateList).toHaveBeenCalledWith("list-1", "Nákup", "nakup", false);
+  });
+});
+
+describe("ListsContext setItemNotesEnabled", () => {
+  it("calls updateItem with the current list id, item id, and notesEnabled field", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <SetItemNotesEnabledProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+
+    await userEvent.click(screen.getByText("disable item notes"));
+
+    expect(updateItem).toHaveBeenCalledWith("list-1", "item-1", {
+      notesEnabled: false,
+    });
   });
 });
 

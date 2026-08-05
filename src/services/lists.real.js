@@ -91,11 +91,14 @@ export async function createList(uid, ownerEmail, name, listSlug) {
   });
 }
 
-export async function updateList(listId, name, listSlug) {
-  await updateDoc(doc(getFirebaseDb(), "lists", listId), {
-    listName: name,
-    listSlug,
-  });
+export async function updateList(listId, name, listSlug, notesEnabled) {
+  const fields = { listName: name, listSlug };
+  if (notesEnabled === false) {
+    fields.notesEnabled = false;
+  } else {
+    fields.notesEnabled = deleteField();
+  }
+  await updateDoc(doc(getFirebaseDb(), "lists", listId), fields);
 }
 
 export async function hasItems(listId) {

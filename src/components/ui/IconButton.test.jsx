@@ -124,3 +124,36 @@ describe("IconButton", () => {
     ).toHaveStyle({ background: theme.colors.ink });
   });
 });
+
+describe("IconButton notesDisabled visual", () => {
+  it("renders no strike-through line by default", () => {
+    const { container } = renderButton();
+    expect(
+      container.querySelector('[data-testid="notes-disabled-strike"]'),
+    ).toBeNull();
+  });
+
+  it("renders a strike-through line when notesDisabled is true", () => {
+    const { container } = renderButton({ notesDisabled: true });
+    expect(
+      container.querySelector('[data-testid="notes-disabled-strike"]'),
+    ).toBeInTheDocument();
+  });
+
+  it("forces the muted icon color when notesDisabled is true, even with an accent set", () => {
+    const { container } = renderButton({ notesDisabled: true, accent: "ink" });
+    expect(container.querySelector("button")).toHaveStyle({
+      color: theme.colors.textMuted,
+    });
+  });
+
+  it("remains a clickable, non-disabled button when notesDisabled is true", async () => {
+    const { clicked, container } = renderButton({ notesDisabled: true });
+    const button = container.querySelector("button");
+    expect(button).not.toBeDisabled();
+
+    await userEvent.click(button);
+
+    expect(clicked).toHaveBeenCalledTimes(1);
+  });
+});
