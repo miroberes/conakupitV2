@@ -21,6 +21,7 @@
   "item.delete": "delete list item",
   "item.addNew": "Pridať novú položku do zoznamu",
   "item.pickFromCatalog": "Vybrať z katalógu",
+  "item.addToCategory": "Pridať položku do kategórie {{category}}",
   "item.listEmpty": "Zoznam <1>{{name}}</1> je prázdny",
   "item.textRequired": "Položka zoznamu neobsahuje žiadny text",
   "item.textTooShort": "Položka zoznamu musí mať aspoň 3 znaky",
