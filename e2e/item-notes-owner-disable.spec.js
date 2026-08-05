@@ -33,7 +33,7 @@ async function setListNotesEnabled(page, enabled) {
   if (isChecked !== enabled) {
     await checkbox.click();
   }
-  await page.getByRole("button", { name: "Zmeniť názov zoznamu" }).click();
+  await page.getByRole("button", { name: "Uložiť zmeny" }).click();
 }
 
 test.describe("item notes owner disable-toggle", () => {

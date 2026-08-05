@@ -52,7 +52,7 @@
   "list.notFound": "List not found",
   "list.backToAll": "Back to all lists",
 
-  "listModal.renameSubmit": "Rename list",
+  "listModal.renameSubmit": "Save changes",
   "listModal.createSubmit": "Add list",
   "listModal.renameTitle": "Rename the list",
   "listModal.createTitle": "Create a new list",

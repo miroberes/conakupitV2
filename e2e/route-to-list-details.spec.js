@@ -43,7 +43,7 @@ test.describe("route to list details view", () => {
 
     await page.getByLabel("Upraviť názov zoznamu").click();
     await page.getByRole("textbox").fill("Nákup 2");
-    await page.getByRole("button", { name: "Zmeniť názov zoznamu" }).click();
+    await page.getByRole("button", { name: "Uložiť zmeny" }).click();
 
     await page.waitForURL("**/list-editor/mock-alice/nakup-2");
     await expect(page.getByRole("heading", { name: "Nákup 2" })).toBeVisible();

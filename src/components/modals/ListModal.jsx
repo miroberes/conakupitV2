@@ -47,6 +47,7 @@ function ListModal({
   listModalAction,
   notesEnabled,
   onNotesEnabledChange,
+  isSubmitDisabled = false,
 }) {
   const { t } = useTranslation();
 
@@ -82,7 +83,7 @@ function ListModal({
         <Button visible btnType="ghost" clicked={onListModalCancel}>
           {t("common.cancel")}
         </Button>
-        <Button visible clicked={onListSubmit}>
+        <Button visible clicked={onListSubmit} disabled={isSubmitDisabled}>
           {submitCaption}
         </Button>
       </ButtonRow>

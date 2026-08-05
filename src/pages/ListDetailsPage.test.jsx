@@ -247,7 +247,27 @@ describe("ListDetailsPage valid list", () => {
     expect(createItem).toHaveBeenCalledWith("Maslo", "cat-new");
   });
 
-  it("submits a rename with an unchanged name without a duplicate-name error, and navigates to the new URL", async () => {
+  it("disables the save button when nothing changed", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {},
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByLabelText("Upraviť názov zoznamu"));
+    expect(screen.getByRole("textbox")).toHaveValue("Nákup");
+    expect(screen.getByText("Uložiť zmeny")).toBeDisabled();
+  });
+
+  it("submits a rename with an unchanged name without a duplicate-name error once something else changed, and navigates to the new URL", async () => {
     const updateList = vi.fn();
     const navigate = vi.fn();
     useAuth.mockReturnValue({
@@ -267,12 +287,15 @@ describe("ListDetailsPage valid list", () => {
 
     await userEvent.click(screen.getByLabelText("Upraviť názov zoznamu"));
     expect(screen.getByRole("textbox")).toHaveValue("Nákup");
-    await userEvent.click(screen.getByText("Zmeniť názov zoznamu"));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Povoliť poznámky k položkám" }),
+    );
+    await userEvent.click(screen.getByText("Uložiť zmeny"));
 
     expect(
       screen.queryByText("Chyba: Zoznam s názvom Nákup už existuje"),
     ).not.toBeInTheDocument();
-    expect(updateList).toHaveBeenCalledWith("list1", "Nákup", "nakup", true);
+    expect(updateList).toHaveBeenCalledWith("list1", "Nákup", "nakup", false);
     expect(navigate).toHaveBeenCalledWith("/list-editor/user-1/nakup", {
       replace: true,
     });
@@ -364,7 +387,7 @@ describe("ListDetailsPage valid list", () => {
     const textbox = screen.getByRole("textbox");
     await userEvent.clear(textbox);
     await userEvent.type(textbox, "Drogéria");
-    await userEvent.click(screen.getByText("Zmeniť názov zoznamu"));
+    await userEvent.click(screen.getByText("Uložiť zmeny"));
 
     expect(
       screen.getByText("Chyba: Zoznam s názvom Drogéria už existuje"),

@@ -524,6 +524,10 @@ function ListDetailsPage() {
         onListSubmit={listUpdateSubmitHandler}
         notesEnabled={newListNotesEnabled}
         onNotesEnabledChange={setNewListNotesEnabled}
+        isSubmitDisabled={
+          newListName.trim() === list.listName &&
+          newListNotesEnabled === (list.notesEnabled !== false)
+        }
       />
 
       <AssignItemCategoryModal

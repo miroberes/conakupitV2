@@ -52,7 +52,7 @@
   "list.notFound": "Zoznam nebol nájdený",
   "list.backToAll": "Späť na všetky zoznamy",
 
-  "listModal.renameSubmit": "Zmeniť názov zoznamu",
+  "listModal.renameSubmit": "Uložiť zmeny",
   "listModal.createSubmit": "Pridať zoznam",
   "listModal.renameTitle": "Zmeňte názov zoznamu",
   "listModal.createTitle": "Vytvorte nový zoznam",
