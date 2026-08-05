@@ -528,6 +528,79 @@ describe("mockStore notes", () => {
 
     expect(notes).toEqual({});
   });
+
+  it("stamps the parent item's lastNoteAt and the author's notesViewedBy on note creation", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    let items;
+    store.subscribeToItems(listId, (data) => {
+      items = data;
+    });
+
+    store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
+
+    expect(items[itemId].lastNoteAt).toBeDefined();
+    expect(items[itemId].notesViewedBy[alice.uid]).toBe(items[itemId].lastNoteAt);
+  });
+
+  it("does not stamp notesViewedBy for a different member when a note is created", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    const bob = store.findUserByEmail("bob@example.com");
+    let items;
+    store.subscribeToItems(listId, (data) => {
+      items = data;
+    });
+
+    store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
+
+    expect(items[itemId].notesViewedBy[bob.uid]).toBeUndefined();
+  });
+
+  it("markNotesViewed stamps just the given user's notesViewedBy key to now", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    const bob = store.findUserByEmail("bob@example.com");
+    store.createNote(listId, itemId, "Skús eshop X", bob.uid, bob.email);
+
+    let items;
+    store.subscribeToItems(listId, (data) => {
+      items = data;
+    });
+    store.markNotesViewed(listId, itemId, alice.uid);
+
+    expect(items[itemId].notesViewedBy[alice.uid]).toBeDefined();
+    expect(items[itemId].notesViewedBy[bob.uid]).toBeDefined();
+  });
+
+  it("markNotesUnread clears only the given user's notesViewedBy key", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
+
+    let items;
+    store.subscribeToItems(listId, (data) => {
+      items = data;
+    });
+    store.markNotesUnread(listId, itemId, alice.uid);
+
+    expect(items[itemId].notesViewedBy[alice.uid]).toBeUndefined();
+    expect(items[itemId].lastNoteAt).toBeDefined();
+  });
+
+  it("full cycle: add -> view -> new note from another user -> still unread for the first user", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    const bob = store.findUserByEmail("bob@example.com");
+    let items;
+    store.subscribeToItems(listId, (data) => {
+      items = data;
+    });
+
+    store.createNote(listId, itemId, "Skús eshop X", bob.uid, bob.email);
+    store.markNotesViewed(listId, itemId, alice.uid);
+    const viewedAt = items[itemId].notesViewedBy[alice.uid];
+
+    store.createNote(listId, itemId, "Radšej lacnejšie", bob.uid, bob.email);
+
+    expect(items[itemId].lastNoteAt).toBeGreaterThan(viewedAt);
+    expect(items[itemId].notesViewedBy[alice.uid]).toBe(viewedAt);
+  });
 });
 
 describe("mockStore seeded list slugs", () => {

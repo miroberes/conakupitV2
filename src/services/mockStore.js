@@ -517,12 +517,43 @@ export function createNote(listId, itemId, noteText, uid, email) {
     createdAt: nextCreatedAt(),
   });
   getNotesTopic(listId, itemId).publish();
+
+  const items = itemsByListId.get(listId);
+  const item = items.get(itemId);
+  const stampedAt = nextCreatedAt();
+  items.set(itemId, {
+    ...item,
+    lastNoteAt: stampedAt,
+    notesViewedBy: { ...(item.notesViewedBy || {}), [uid]: stampedAt },
+  });
+  getItemsTopic(listId).publish();
 }
 
 export function deleteNote(listId, itemId, noteId) {
   ensureStore();
   notesByItemKey.get(noteKey(listId, itemId))?.delete(noteId);
   getNotesTopic(listId, itemId).publish();
+}
+
+export function markNotesViewed(listId, itemId, uid) {
+  ensureStore();
+  const items = itemsByListId.get(listId);
+  const item = items.get(itemId);
+  items.set(itemId, {
+    ...item,
+    notesViewedBy: { ...(item.notesViewedBy || {}), [uid]: nextCreatedAt() },
+  });
+  getItemsTopic(listId).publish();
+}
+
+export function markNotesUnread(listId, itemId, uid) {
+  ensureStore();
+  const items = itemsByListId.get(listId);
+  const item = items.get(itemId);
+  const notesViewedBy = { ...(item.notesViewedBy || {}) };
+  delete notesViewedBy[uid];
+  items.set(itemId, { ...item, notesViewedBy });
+  getItemsTopic(listId).publish();
 }
 
 // ---- Catalog ----
