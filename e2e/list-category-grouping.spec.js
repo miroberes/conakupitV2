@@ -67,7 +67,7 @@ test.describe("list view category grouping and reassignment", () => {
 
     // "Chlieb" now groups under "Mliečne" in the list view
     await expect(
-      page.locator("text=Mliečne").locator("xpath=..").getByText("Chlieb"),
+      page.locator("text=Mliečne").locator("xpath=../..").getByText("Chlieb"),
     ).toBeVisible();
 
     // saving the category move returns to the item edit view (it doesn't
@@ -109,7 +109,7 @@ test.describe("list view category grouping and reassignment", () => {
     await page.waitForSelector("text=Chlieb");
 
     await expect(
-      page.locator("text=Pekáreň").locator("xpath=..").getByText("Chlieb"),
+      page.locator("text=Pekáreň").locator("xpath=../..").getByText("Chlieb"),
     ).toBeVisible();
   });
 
@@ -138,7 +138,7 @@ test.describe("list view category grouping and reassignment", () => {
 
     // "Maslo" now appears grouped under "Mliečne"
     await expect(
-      page.locator("text=Mliečne").locator("xpath=..").getByText("Maslo"),
+      page.locator("text=Mliečne").locator("xpath=../..").getByText("Maslo"),
     ).toBeVisible();
 
     // the item can still be reassigned independently, same as a typed item.
@@ -150,7 +150,7 @@ test.describe("list view category grouping and reassignment", () => {
     await page.getByRole("button", { name: "Uložiť", exact: true }).click();
 
     await expect(
-      page.locator("text=Iné").locator("xpath=..").getByText("Maslo"),
+      page.locator("text=Iné").locator("xpath=../..").getByText("Maslo"),
     ).toBeVisible();
   });
 });

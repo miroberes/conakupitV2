@@ -7,7 +7,7 @@ import InitialEmptyList from "./InitialEmptyList";
 import DeleteModal from "../modals/DeleteModal";
 import IconButton from "../ui/IconButton";
 import AddRowTrigger from "../ui/AddRowTrigger";
-import { CatalogIcon, ChevronIcon, CollapseAllIcon } from "../ui/icons";
+import { AddIcon, CatalogIcon, ChevronIcon, CollapseAllIcon } from "../ui/icons";
 import groupListItemsByCategory from "./groupListItemsByCategory";
 import hasUnreadNotes from "../../utils/hasUnreadNotes";
 import notesDisabledScope from "../../utils/notesDisabledScope";
@@ -35,7 +35,7 @@ const CategoryToggleButton = styled.button`
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
+  flex: 1;
   background: none;
   border: none;
   padding: 10px 12px 4px;
@@ -55,6 +55,11 @@ const CategoryToggleButton = styled.button`
     transform: rotate(${(props) => (props.$open ? "90deg" : "0deg")});
     transition: transform 0.15s ease;
   }
+`;
+
+const CategoryHeaderRow = styled.div`
+  display: flex;
+  align-items: center;
 `;
 
 const SectionBanner = styled.div`
@@ -117,6 +122,7 @@ function ListOfItems({
   onCreateButtonClick,
   isListModalVisible,
   onOpenCatalogPicker,
+  onAddItemToCategory,
   onOpenNotes,
 }) {
   const { t } = useTranslation();
@@ -184,20 +190,29 @@ function ListOfItems({
       );
 
       const renderGroups = (groups, sectionKey) =>
-        groups.map(({ categoryName, entries }) => {
+        groups.map(({ categoryName, categoryId, entries }) => {
           const key = `${sectionKey}:${categoryName}`;
           const isOpen = !closedCategories.has(key);
           return (
             <div key={categoryName}>
-              <CategoryToggleButton
-                type="button"
-                $open={isOpen}
-                onClick={() => toggleCategory(key)}
-                aria-expanded={isOpen}
-              >
-                <ChevronIcon />
-                {`${categoryName} (${entries.length})`}
-              </CategoryToggleButton>
+              <CategoryHeaderRow>
+                <CategoryToggleButton
+                  type="button"
+                  $open={isOpen}
+                  onClick={() => toggleCategory(key)}
+                  aria-expanded={isOpen}
+                >
+                  <ChevronIcon />
+                  {`${categoryName} (${entries.length})`}
+                </CategoryToggleButton>
+                {sectionKey === "active" && (
+                  <IconButton
+                    icon={AddIcon}
+                    altName={t("item.addToCategory", { category: categoryName })}
+                    clicked={() => onAddItemToCategory(categoryId, categoryName)}
+                  />
+                )}
+              </CategoryHeaderRow>
               {isOpen &&
                 entries.map(({ id, item }) => {
                   const canEditOrDelete =

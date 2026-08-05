@@ -9,17 +9,19 @@ export default function groupListItemsByCategory(
   Object.entries(items).forEach(([id, item]) => {
     const category = item.categoryId && categoryById.get(item.categoryId);
     const categoryName = category ? category.name : uncategorizedLabel;
+    const categoryId = category ? category.id : undefined;
 
-    if (!groups.has(categoryName)) groups.set(categoryName, []);
-    groups.get(categoryName).push({ id, item });
+    if (!groups.has(categoryName)) groups.set(categoryName, { categoryId, entries: [] });
+    groups.get(categoryName).entries.push({ id, item });
   });
 
   return [...groups.entries()]
     .sort(([a], [b]) =>
       a.localeCompare(b, "sk", { numeric: true, sensitivity: "accent" }),
     )
-    .map(([categoryName, entries]) => ({
+    .map(([categoryName, { categoryId, entries }]) => ({
       categoryName,
+      categoryId,
       entries: entries.sort((a, b) =>
         a.item.listItemText.localeCompare(b.item.listItemText, "sk", {
           numeric: true,

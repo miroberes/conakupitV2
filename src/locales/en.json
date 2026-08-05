@@ -21,6 +21,7 @@
   "item.delete": "delete list item",
   "item.addNew": "Add new item to the list",
   "item.pickFromCatalog": "Choose from catalog",
+  "item.addToCategory": "Add item to category {{category}}",
   "item.listEmpty": "The list <1>{{name}}</1> is empty",
   "item.textRequired": "The list item has no text",
   "item.textTooShort": "The list item must be at least 3 characters long",
