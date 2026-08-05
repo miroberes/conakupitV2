@@ -1052,6 +1052,24 @@ describe("CatalogContext categorySuggestionNames", () => {
     expect(names).toContain("Novinky");
     expect(names).not.toContain("Pekáreň");
   });
+
+  it("sorts the resulting names alphabetically, regardless of input order", () => {
+    render(
+      <CatalogProvider>
+        <SuggestionNamesProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-1", name: "Zelenina", createdBy: "test-uid", isSystem: false },
+      { id: "cat-2", name: "Ovocie", createdBy: "admin", isSystem: true },
+      { id: "cat-3", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    ]);
+    emitCatalog([]);
+
+    expect(screen.getByTestId("result")).toHaveTextContent(
+      "Mliečne,Ovocie,Zelenina",
+    );
+  });
 });
 
 describe("CatalogContext listMateUids wiring", () => {
