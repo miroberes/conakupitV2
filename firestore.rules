@@ -16,7 +16,7 @@ service cloud.firestore {
                     && request.auth.uid in request.resource.data.members;
       allow update: if request.auth != null && request.auth.uid in resource.data.members
                     && (
-                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['sharedWith', 'members'])
+                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['sharedWith', 'members', 'notesEnabled'])
                       || resource.data.ownerId == request.auth.uid
                     );
       allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
@@ -45,6 +45,11 @@ service cloud.firestore {
           return request.resource.data.get('notesViewedBy', {})
             .diff(resource.data.get('notesViewedBy', {}))
             .affectedKeys().hasOnly([request.auth.uid]);
+        }
+        function notesEnabled() {
+          let list = get(/databases/$(database)/documents/lists/$(listId)).data;
+          let item = get(/databases/$(database)/documents/lists/$(listId)/items/$(itemId)).data;
+          return list.get('notesEnabled', true) != false && item.get('notesEnabled', true) != false;
         }
 
         allow read: if request.auth != null && isMember();
@@ -78,7 +83,8 @@ service cloud.firestore {
 
           allow read: if request.auth != null && isMember();
           allow create: if request.auth != null && isMember()
-                        && request.resource.data.createdBy == request.auth.uid;
+                        && request.resource.data.createdBy == request.auth.uid
+                        && notesEnabled();
           allow delete: if request.auth != null && isMember()
                         && (isListOwner() || isNoteCreator());
         }
