@@ -19,8 +19,8 @@ function renderSwitcher() {
   );
 }
 
-function openMenu() {
-  return userEvent.click(screen.getByRole("button", { name: "Motív" }));
+function getToggle() {
+  return screen.getByRole("switch", { name: "Motív" });
 }
 
 afterEach(() => {
@@ -28,35 +28,30 @@ afterEach(() => {
 });
 
 describe("ThemeSwitcher", () => {
-  it("shows all three options when opened, with system marked as active by default", async () => {
+  it("renders as an unchecked toggle by default (system preference is light)", () => {
     renderSwitcher();
-    await openMenu();
 
-    expect(screen.getByText(/Svetlý/)).toBeInTheDocument();
-    expect(screen.getByText(/Tmavý/)).toBeInTheDocument();
-    expect(screen.getByText(/Systém ✓/)).toBeInTheDocument();
+    expect(getToggle()).toHaveAttribute("aria-checked", "false");
+    expect(getToggle()).toHaveTextContent("☀️");
   });
 
   it("switches to dark and persists the choice", async () => {
     renderSwitcher();
-    await openMenu();
-    await userEvent.click(screen.getByText(/Tmavý/));
+
+    await userEvent.click(getToggle());
 
     expect(localStorage.getItem("colorScheme")).toBe("dark");
-
-    await openMenu();
-    expect(screen.getByText(/Tmavý ✓/)).toBeInTheDocument();
+    expect(getToggle()).toHaveAttribute("aria-checked", "true");
+    expect(getToggle()).toHaveTextContent("🌙");
   });
 
-  it("switches back to following the system after an override", async () => {
+  it("toggles back to light on a second click", async () => {
     renderSwitcher();
-    await openMenu();
-    await userEvent.click(screen.getByText(/^☀️ Svetlý/));
+
+    await userEvent.click(getToggle());
+    await userEvent.click(getToggle());
+
     expect(localStorage.getItem("colorScheme")).toBe("light");
-
-    await openMenu();
-    await userEvent.click(screen.getByText(/Systém/));
-
-    expect(localStorage.getItem("colorScheme")).toBeNull();
+    expect(getToggle()).toHaveAttribute("aria-checked", "false");
   });
 });
