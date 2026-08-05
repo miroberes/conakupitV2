@@ -182,6 +182,7 @@ function ListDetailsPage() {
   const [isSharing, setIsSharing] = useState(false);
   const [localError, setLocalError] = useState(null);
   const [pendingCategoryAssignment, setPendingCategoryAssignment] = useState(null);
+  const [presetCategory, setPresetCategory] = useState(null);
   const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
   const [isCatalogManageVisible, setIsCatalogManageVisible] = useState(false);
 
@@ -226,6 +227,19 @@ function ListDetailsPage() {
         setLocalError(t("item.duplicate"));
         return;
       }
+      if (presetCategory) {
+        const { categoryId: presetCategoryId, categoryName } = presetCategory;
+        const categoryId =
+          presetCategoryId && !isInCatalog(listItemText)
+            ? await saveToCatalog(listItemText, categoryName)
+            : presetCategoryId;
+        if (presetCategoryId && !categoryId) return;
+        await createItem(listItemText, categoryId);
+        setPresetCategory(null);
+        setListItemText("");
+        setIsCreatingListItem(false);
+        return;
+      }
       setPendingCategoryAssignment({
         text: listItemText,
         alsoSaveToCatalog: !isInCatalog(listItemText),
@@ -242,6 +256,15 @@ function ListDetailsPage() {
     setListItemText("");
     setEditingItem(null);
     setIsReassigningCategory(false);
+    setPresetCategory(null);
+    setLocalError(null);
+  };
+
+  const handleAddItemToCategoryClick = (categoryId, categoryName) => {
+    setPresetCategory({ categoryId, categoryName });
+    setIsCreatingListItem(true);
+    setEditingItem(null);
+    setDeletingItemId(null);
     setLocalError(null);
   };
 
@@ -576,9 +599,13 @@ function ListDetailsPage() {
               }}
               submitButtonCaption={submitButtonCaption}
               onCancel={cancelListItemEditingHandler}
-              catalogItems={catalogItems}
-              onPickCatalogItem={handlePickCatalogItemFromAutocomplete}
-              onOpenCatalogPicker={isUpdating ? undefined : handleOpenCatalogPicker}
+              catalogItems={presetCategory ? [] : catalogItems}
+              onPickCatalogItem={
+                isUpdating || presetCategory ? undefined : handlePickCatalogItemFromAutocomplete
+              }
+              onOpenCatalogPicker={
+                isUpdating || presetCategory ? undefined : handleOpenCatalogPicker
+              }
               onOpenMoveCategory={
                 isUpdating ? () => setIsReassigningCategory(true) : undefined
               }
@@ -614,6 +641,7 @@ function ListDetailsPage() {
         }
         isListModalVisible={isListModalVisible}
         onOpenCatalogPicker={handleOpenCatalogPicker}
+        onAddItemToCategory={handleAddItemToCategoryClick}
         onOpenNotes={openNotes}
       />
 
