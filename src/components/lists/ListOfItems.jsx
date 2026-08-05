@@ -100,11 +100,9 @@ function ListOfItems({
   currentListName,
   listItems,
   categories = [],
-  categorySuggestionNames = [],
   currentUserId,
   isListOwner,
   isSharedList = false,
-  onReassignItemCategory,
   clicked,
   markdone,
   onDelete,
@@ -214,11 +212,6 @@ function ListOfItems({
                       doneBy={item.doneBy}
                       undoneBy={item.undoneBy}
                       isSharedList={isSharedList}
-                      canReassignCategory={canEditOrDelete}
-                      categoryNames={categorySuggestionNames}
-                      onReassignCategory={(newCategoryName) =>
-                        onReassignItemCategory(id, item.listItemText, newCategoryName)
-                      }
                       onOpenNotes={() => onOpenNotes(id)}
                     />
                   );

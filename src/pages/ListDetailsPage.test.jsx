@@ -783,6 +783,7 @@ describe("ListDetailsPage item reassignment", () => {
   }
 
   async function triggerReassign(categoryName) {
+    await userEvent.click(screen.getByText("Mlieko"));
     await userEvent.click(
       screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
     );

@@ -1,0 +1,60 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ThemeProvider } from "styled-components";
+import { describe, expect, it, vi } from "vitest";
+import "../../i18n";
+import theme from "../../theme";
+import MoveItemCategoryForm from "./MoveItemCategoryForm";
+
+function renderForm(props = {}) {
+  return render(
+    <ThemeProvider theme={theme}>
+      <MoveItemCategoryForm
+        itemText="Mlieko"
+        categories={["Mliečne"]}
+        onSave={vi.fn().mockResolvedValue(true)}
+        onCancel={vi.fn()}
+        {...props}
+      />
+    </ThemeProvider>,
+  );
+}
+
+describe("MoveItemCategoryForm", () => {
+  it("shows the item's own name in the prompt", () => {
+    renderForm();
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+  });
+
+  it("calls onSave with the trimmed typed category name", async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    renderForm({ onSave });
+
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "  Ovocie  ");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(onSave).toHaveBeenCalledWith("Ovocie");
+  });
+
+  it("shows an error and does not call onSave for a too-short category name", async () => {
+    const onSave = vi.fn();
+    renderForm({ onSave });
+
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(
+      screen.getByText(/Kategória musí mať aspoň 3 znaky/),
+    ).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("calls onCancel when the cancel button is clicked", async () => {
+    const onCancel = vi.fn();
+    renderForm({ onCancel });
+
+    await userEvent.click(screen.getByText("Zrušiť"));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});

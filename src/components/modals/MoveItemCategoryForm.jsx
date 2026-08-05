@@ -1,0 +1,76 @@
+import React, { useState } from "react";
+import styled from "styled-components";
+import { Trans, useTranslation } from "react-i18next";
+import Button from "../ui/Button";
+import CategoryNameField from "./CategoryNameField";
+
+const Form = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+`;
+
+const ButtonRow = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+`;
+
+const Error = styled.p`
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.danger};
+  margin: 0;
+`;
+
+const Prompt = styled.p`
+  font-size: 0.9rem;
+  color: ${(props) => props.theme.colors.text};
+  margin: 0;
+`;
+
+function MoveItemCategoryForm({ itemText, categories, onSave, onCancel }) {
+  const { t } = useTranslation();
+  const [categoryName, setCategoryName] = useState("");
+  const [error, setError] = useState(null);
+
+  const save = async () => {
+    const trimmed = categoryName.trim();
+    if (trimmed.length < 3) {
+      setError(t("catalog.categoryTooShort"));
+      return;
+    }
+    const success = await onSave(trimmed);
+    if (!success) return;
+    setCategoryName("");
+    setError(null);
+  };
+
+  return (
+    <Form>
+      <Prompt>
+        <Trans i18nKey="catalog.moveModalPrompt" values={{ itemText }}>
+          Presunúť <strong>{{ itemText }}</strong> do kategórie:
+        </Trans>
+      </Prompt>
+      <CategoryNameField
+        value={categoryName}
+        onChange={setCategoryName}
+        categories={categories}
+        placeholder={t("catalog.categoryPlaceholder")}
+      />
+      {error && <Error>{error}</Error>}
+      <ButtonRow>
+        <Button visible btnType="ghost" clicked={onCancel}>
+          {t("common.cancel")}
+        </Button>
+        <Button visible clicked={save}>
+          {t("catalog.save")}
+        </Button>
+      </ButtonRow>
+    </Form>
+  );
+}
+
+export default MoveItemCategoryForm;

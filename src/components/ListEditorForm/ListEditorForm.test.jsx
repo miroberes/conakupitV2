@@ -115,6 +115,44 @@ describe("ListEditorForm catalog picker button", () => {
   });
 });
 
+describe("ListEditorForm move-category button", () => {
+  it("renders the move-category button when onOpenMoveCategory is provided", () => {
+    renderForm({
+      updating: true,
+      listItemUpdating: { listItemText: "Mlieko", id: "x" },
+      onOpenMoveCategory: () => {},
+    });
+    expect(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not render the move-category button when onOpenMoveCategory is not provided", () => {
+    renderForm({
+      updating: true,
+      listItemUpdating: { listItemText: "Mlieko", id: "x" },
+    });
+    expect(
+      screen.queryByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("calls onOpenMoveCategory when clicked", async () => {
+    const onOpenMoveCategory = vi.fn();
+    renderForm({
+      updating: true,
+      listItemUpdating: { listItemText: "Mlieko", id: "x" },
+      onOpenMoveCategory,
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+
+    expect(onOpenMoveCategory).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("ListEditorForm textarea font size", () => {
   // jsdom doesn't correctly resolve `font: inherit;` followed by a later
   // `font-size: <rem>` override (it resolves to the inherited value

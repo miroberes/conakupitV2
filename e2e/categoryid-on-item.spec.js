@@ -80,10 +80,10 @@ test.describe("categoryId on list items", () => {
     // "Zelenina" category section should contain "Hruška"
     await expect(page.locator("text=Zelenina").locator("xpath=..").getByText("Hruška")).toBeVisible();
 
-    // Reassign "Jablká" (the first item) from "Ovocie" to "Drogéria"
-    // Scope the button lookup to the "Jablká" row specifically
-    const jablkaRow = page.locator("text=Jablká").locator("xpath=../..");
-    await jablkaRow
+    // Reassign "Jablká" (the first item) from "Ovocie" to "Drogéria" via the
+    // item edit modal
+    await page.getByText("Jablká", { exact: true }).click();
+    await page
       .getByRole("button", { name: "presunúť položku do inej kategórie" })
       .click();
     await page.getByPlaceholder("Kategória").fill("Drogéria");

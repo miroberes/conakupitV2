@@ -535,54 +535,6 @@ describe("ListOfItems done section", () => {
   });
 });
 
-describe("ListOfItems reassignment", () => {
-  it("shows the reassign control for an item the current user can edit", () => {
-    const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "test-uid" },
-    };
-
-    renderListOfItems({ listItems, currentUserId: "test-uid", isListOwner: false });
-
-    expect(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
-    ).toBeInTheDocument();
-  });
-
-  it("hides the reassign control for an item the current user cannot edit", () => {
-    const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "owner-uid" },
-    };
-
-    renderListOfItems({ listItems, currentUserId: "member-uid", isListOwner: false });
-
-    expect(
-      screen.queryByRole("button", { name: "presunúť položku do inej kategórie" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("calls onReassignItemCategory with the item id, text, and typed category on confirm", async () => {
-    const onReassignItemCategory = vi.fn().mockResolvedValue(true);
-    const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "test-uid" },
-    };
-
-    renderListOfItems({
-      listItems,
-      currentUserId: "test-uid",
-      isListOwner: false,
-      onReassignItemCategory,
-    });
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
-    );
-    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
-    await userEvent.click(screen.getByText("Uložiť"));
-
-    expect(onReassignItemCategory).toHaveBeenCalledWith("item1", "Mlieko", "Ovocie");
-  });
-});
-
 describe("ListOfItems item ownership gating", () => {
   it("hides the delete button for an item the current user did not create, when they are not the list owner", () => {
     const listItems = {
