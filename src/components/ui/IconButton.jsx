@@ -13,9 +13,11 @@ const StyledIconButton = styled.button`
   border-radius: ${(props) => props.theme.radius.sm};
   background: transparent;
   color: ${(props) =>
-    props.$accent
-      ? props.theme.colors[props.$accent]
-      : props.theme.colors.textMuted};
+    props.$notesDisabled
+      ? props.theme.colors.textMuted
+      : props.$accent
+        ? props.theme.colors[props.$accent]
+        : props.theme.colors.textMuted};
   cursor: pointer;
 
   svg {
@@ -60,7 +62,26 @@ const Badge = styled.span`
   background: ${(props) => props.theme.colors.ink};
 `;
 
-function IconButton({ clicked, icon: Icon, altName, open, accent, badge }) {
+const NotesDisabledStrike = styled.span`
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 1.6px;
+  background: ${(props) => props.theme.colors.textMuted};
+  transform: translate(-50%, -50%) rotate(-45deg);
+  pointer-events: none;
+`;
+
+function IconButton({
+  clicked,
+  icon: Icon,
+  altName,
+  open,
+  accent,
+  badge,
+  notesDisabled,
+}) {
   return (
     <StyledIconButton
       type="button"
@@ -69,9 +90,13 @@ function IconButton({ clicked, icon: Icon, altName, open, accent, badge }) {
       title={altName}
       $open={open}
       $accent={accent}
+      $notesDisabled={notesDisabled}
     >
       <Icon />
       {badge && <Badge data-testid="unread-dot" />}
+      {notesDisabled && (
+        <NotesDisabledStrike data-testid="notes-disabled-strike" />
+      )}
     </StyledIconButton>
   );
 }
