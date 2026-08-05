@@ -539,7 +539,9 @@ describe("mockStore notes", () => {
     store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
 
     expect(items[itemId].lastNoteAt).toBeDefined();
-    expect(items[itemId].notesViewedBy[alice.uid]).toBe(items[itemId].lastNoteAt);
+    expect(items[itemId].notesViewedBy[alice.uid]).toBe(
+      items[itemId].lastNoteAt,
+    );
   });
 
   it("does not stamp notesViewedBy for a different member when a note is created", () => {

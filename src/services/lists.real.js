@@ -148,21 +148,40 @@ export function subscribeToNotes(listId, itemId, onNext, onError) {
 }
 
 export async function createNote(listId, itemId, noteText, uid, email) {
-  await addDoc(
-    collection(getFirebaseDb(), "lists", listId, "items", itemId, "notes"),
-    {
-      noteText,
-      createdBy: uid,
-      createdByEmail: email,
-      createdAt: serverTimestamp(),
-    },
+  const db = getFirebaseDb();
+  const batch = writeBatch(db);
+  const noteRef = doc(
+    collection(db, "lists", listId, "items", itemId, "notes"),
   );
+  batch.set(noteRef, {
+    noteText,
+    createdBy: uid,
+    createdByEmail: email,
+    createdAt: serverTimestamp(),
+  });
+  batch.update(doc(db, "lists", listId, "items", itemId), {
+    lastNoteAt: serverTimestamp(),
+    [`notesViewedBy.${uid}`]: serverTimestamp(),
+  });
+  await batch.commit();
 }
 
 export async function deleteNote(listId, itemId, noteId) {
   await deleteDoc(
     doc(getFirebaseDb(), "lists", listId, "items", itemId, "notes", noteId),
   );
+}
+
+export async function markNotesViewed(listId, itemId, uid) {
+  await updateDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId), {
+    [`notesViewedBy.${uid}`]: serverTimestamp(),
+  });
+}
+
+export async function markNotesUnread(listId, itemId, uid) {
+  await updateDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId), {
+    [`notesViewedBy.${uid}`]: deleteField(),
+  });
 }
 
 export async function markItemDone(listId, itemId, uid, email) {
