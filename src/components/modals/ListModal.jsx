@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
+import Checkbox from "../ui/Checkbox";
 
 const StyledListModal = styled.div`
   color: ${(props) => props.theme.colors.text};
@@ -29,6 +30,14 @@ const ButtonRow = styled.div`
   gap: 8px;
 `;
 
+const CheckboxRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: ${(props) => props.theme.colors.text};
+`;
+
 function ListModal({
   isListModalVisible,
   listModalInputChangeHandler,
@@ -36,6 +45,8 @@ function ListModal({
   onListSubmit,
   onListModalCancel,
   listModalAction,
+  notesEnabled,
+  onNotesEnabledChange,
 }) {
   const { t } = useTranslation();
 
@@ -57,6 +68,16 @@ function ListModal({
         inputChanged={listModalInputChangeHandler}
         value={listNameModalInputValue}
       />
+      {listModalAction === "updateList" && (
+        <CheckboxRow>
+          <Checkbox
+            checked={notesEnabled !== false}
+            onChange={() => onNotesEnabledChange(notesEnabled === false)}
+            label={t("listModal.notesEnabledLabel")}
+          />
+          {t("listModal.notesEnabledLabel")}
+        </CheckboxRow>
+      )}
       <ButtonRow>
         <Button visible btnType="ghost" clicked={onListModalCancel}>
           {t("common.cancel")}
