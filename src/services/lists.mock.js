@@ -12,8 +12,8 @@ export async function createList(uid, ownerEmail, name, listSlug) {
   store.createList(uid, ownerEmail, name, listSlug);
 }
 
-export async function updateList(listId, name, listSlug) {
-  store.updateListName(listId, name, listSlug);
+export async function updateList(listId, name, listSlug, notesEnabled) {
+  store.updateListName(listId, name, listSlug, notesEnabled);
 }
 
 export async function hasItems(listId) {

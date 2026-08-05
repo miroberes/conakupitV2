@@ -372,13 +372,16 @@ export function createList(uid, ownerEmail, name, listSlug) {
   listsTopic.publish();
 }
 
-export function updateListName(listId, name, listSlug) {
+export function updateListName(listId, name, listSlug, notesEnabled) {
   ensureStore();
-  listsById.set(listId, {
-    ...listsById.get(listId),
-    listName: name,
-    listSlug,
-  });
+  const list = listsById.get(listId);
+  const next = { ...list, listName: name, listSlug };
+  if (notesEnabled === false) {
+    next.notesEnabled = false;
+  } else {
+    delete next.notesEnabled;
+  }
+  listsById.set(listId, next);
   listsTopic.publish();
 }
 
@@ -508,6 +511,11 @@ export function subscribeToNotes(listId, itemId, onNext) {
 
 export function createNote(listId, itemId, noteText, uid, email) {
   ensureStore();
+  const list = listsById.get(listId);
+  const item = itemsByListId.get(listId).get(itemId);
+  if (list.notesEnabled === false || item.notesEnabled === false) {
+    throw new Error("Poznámky sú pre túto položku alebo zoznam vypnuté.");
+  }
   const key = noteKey(listId, itemId);
   if (!notesByItemKey.has(key)) notesByItemKey.set(key, new Map());
   notesByItemKey.get(key).set(nextId(), {
@@ -519,7 +527,6 @@ export function createNote(listId, itemId, noteText, uid, email) {
   getNotesTopic(listId, itemId).publish();
 
   const items = itemsByListId.get(listId);
-  const item = items.get(itemId);
   const stampedAt = nextCreatedAt();
   items.set(itemId, {
     ...item,

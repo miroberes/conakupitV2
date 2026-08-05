@@ -480,6 +480,52 @@ describe("mockStore notes", () => {
     return { alice, listId, itemId };
   }
 
+  it("defaults notesEnabled to enabled when absent on both list and item", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+
+    expect(() =>
+      store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
+    ).not.toThrow();
+  });
+
+  it("rejects note creation when the list has notesEnabled: false", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    store.updateListName(listId, "Zoznam s poznámkami", "zoznam-s-poznamkami", false);
+
+    expect(() =>
+      store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
+    ).toThrow();
+  });
+
+  it("rejects note creation when the item has notesEnabled: false", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    store.updateItem(listId, itemId, { notesEnabled: false });
+
+    expect(() =>
+      store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
+    ).toThrow();
+  });
+
+  it("allows note creation again after re-enabling a disabled list", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    store.updateListName(listId, "Zoznam s poznámkami", "zoznam-s-poznamkami", false);
+    store.updateListName(listId, "Zoznam s poznámkami", "zoznam-s-poznamkami", true);
+
+    expect(() =>
+      store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
+    ).not.toThrow();
+  });
+
+  it("allows note creation again after re-enabling a disabled item", () => {
+    const { alice, listId, itemId } = setupListWithItem();
+    store.updateItem(listId, itemId, { notesEnabled: false });
+    store.updateItem(listId, itemId, { notesEnabled: true });
+
+    expect(() =>
+      store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
+    ).not.toThrow();
+  });
+
   it("creates and lists notes in createdAt order, stamping createdBy/createdByEmail", () => {
     const { alice, listId, itemId } = setupListWithItem();
     const bob = store.findUserByEmail("bob@example.com");
