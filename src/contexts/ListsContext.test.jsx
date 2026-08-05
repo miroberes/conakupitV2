@@ -81,7 +81,9 @@ beforeEach(() => {
   createNote.mockReset();
   deleteNote.mockReset();
   markNotesViewed.mockReset();
+  markNotesViewed.mockResolvedValue(undefined);
   markNotesUnread.mockReset();
+  markNotesUnread.mockResolvedValue(undefined);
 });
 
 function emitLists(lists) {

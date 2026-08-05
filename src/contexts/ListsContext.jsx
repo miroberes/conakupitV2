@@ -218,7 +218,7 @@ export function ListsProvider({ children }) {
     );
   };
 
-  const closeNotes = async () => {
+  const closeNotes = () => {
     if (
       currentListId &&
       openNotesItemId &&
@@ -226,7 +226,9 @@ export function ListsProvider({ children }) {
       notes &&
       Object.keys(notes).length > 0
     ) {
-      await serviceMarkNotesViewed(currentListId, openNotesItemId, user.uid);
+      serviceMarkNotesViewed(currentListId, openNotesItemId, user.uid).catch(
+        (err) => setListsError(err.message),
+      );
     }
     if (notesUnsubRef.current) {
       notesUnsubRef.current();
@@ -253,9 +255,11 @@ export function ListsProvider({ children }) {
     await serviceDeleteNote(currentListId, openNotesItemId, noteId);
   };
 
-  const markNotesUnreadAndClose = async () => {
+  const markNotesUnreadAndClose = () => {
     if (!currentListId || !openNotesItemId || !user) return;
-    await serviceMarkNotesUnread(currentListId, openNotesItemId, user.uid);
+    serviceMarkNotesUnread(currentListId, openNotesItemId, user.uid).catch(
+      (err) => setListsError(err.message),
+    );
     if (notesUnsubRef.current) {
       notesUnsubRef.current();
       notesUnsubRef.current = null;
