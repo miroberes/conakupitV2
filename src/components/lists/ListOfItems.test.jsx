@@ -584,3 +584,64 @@ describe("ListOfItems item ownership gating", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("ListOfItems unread notes badge", () => {
+  it("shows the badge on an item whose lastNoteAt is newer than the current user's notesViewedBy stamp", () => {
+    const listItems = {
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        lastNoteAt: 200,
+        notesViewedBy: { "member-uid": 100 },
+      },
+    };
+
+    const { container } = renderListOfItems({
+      listItems,
+      currentUserId: "member-uid",
+    });
+
+    const discussionButton = screen.getByRole("button", {
+      name: "diskusia k položke",
+    });
+    expect(
+      discussionButton.querySelector('[data-testid="unread-dot"]'),
+    ).toBeInTheDocument();
+    expect(container).toBeInTheDocument();
+  });
+
+  it("hides the badge on an item the current user has already viewed", () => {
+    const listItems = {
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        lastNoteAt: 100,
+        notesViewedBy: { "member-uid": 200 },
+      },
+    };
+
+    renderListOfItems({ listItems, currentUserId: "member-uid" });
+
+    const discussionButton = screen.getByRole("button", {
+      name: "diskusia k položke",
+    });
+    expect(
+      discussionButton.querySelector('[data-testid="unread-dot"]'),
+    ).toBeNull();
+  });
+
+  it("hides the badge on an item that has never had a note", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: false },
+    };
+
+    renderListOfItems({ listItems, currentUserId: "member-uid" });
+
+    const discussionButton = screen.getByRole("button", {
+      name: "diskusia k položke",
+    });
+    expect(
+      discussionButton.querySelector('[data-testid="unread-dot"]'),
+    ).toBeNull();
+  });
+});

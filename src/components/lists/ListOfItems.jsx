@@ -9,6 +9,7 @@ import IconButton from "../ui/IconButton";
 import AddRowTrigger from "../ui/AddRowTrigger";
 import { CatalogIcon, ChevronIcon, CollapseAllIcon } from "../ui/icons";
 import groupListItemsByCategory from "./groupListItemsByCategory";
+import hasUnreadNotes from "../../utils/hasUnreadNotes";
 
 const StyledListOfItems = styled.div`
   background: ${(props) => props.theme.colors.surfaceSunken};
@@ -199,6 +200,7 @@ function ListOfItems({
                 entries.map(({ id, item }) => {
                   const canEditOrDelete =
                     isListOwner || item.createdBy === currentUserId;
+                  const itemHasUnreadNotes = hasUnreadNotes(item, currentUserId);
                   return (
                     <ListRow
                       key={id}
@@ -212,6 +214,7 @@ function ListOfItems({
                       doneBy={item.doneBy}
                       undoneBy={item.undoneBy}
                       isSharedList={isSharedList}
+                      hasUnreadNotes={itemHasUnreadNotes}
                       onOpenNotes={() => onOpenNotes(id)}
                     />
                   );
