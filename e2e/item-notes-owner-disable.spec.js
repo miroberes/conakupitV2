@@ -135,5 +135,12 @@ test.describe("item notes owner disable-toggle", () => {
     await expect(disabledStrike(mliekoRow)).toBeVisible();
     await expect(disabledStrike(chliebRow)).toBeVisible();
     await expect(disabledStrike(vajciaRow)).toBeVisible();
+
+    // Restore the shared seeded list to its enabled state so later specs
+    // (and this file's own re-run under other Playwright projects) that
+    // rely on notes being enabled for "Nákup" aren't affected — dev:mock
+    // holds list state in a module-level singleton for the whole process.
+    await setListNotesEnabled(page, true);
+    await expect(disabledStrike(chliebRow)).toHaveCount(0);
   });
 });
