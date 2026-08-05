@@ -104,4 +104,23 @@ describe("IconButton", () => {
       color: theme.colors.textMuted,
     });
   });
+
+  it("renders no unread-dot badge by default", () => {
+    const { container } = renderButton();
+    expect(container.querySelector('[data-testid="unread-dot"]')).toBeNull();
+  });
+
+  it("renders an unread-dot badge when badge is true", () => {
+    const { container } = renderButton({ badge: true });
+    expect(
+      container.querySelector('[data-testid="unread-dot"]'),
+    ).toBeInTheDocument();
+  });
+
+  it("colors the badge dot with the ink theme token", () => {
+    const { container } = renderButton({ badge: true });
+    expect(
+      container.querySelector('[data-testid="unread-dot"]'),
+    ).toHaveStyle({ background: theme.colors.ink });
+  });
 });

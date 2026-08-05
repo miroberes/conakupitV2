@@ -2,6 +2,7 @@ import React from "react";
 import styled from "styled-components";
 
 const StyledIconButton = styled.button`
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -49,7 +50,17 @@ const StyledIconButton = styled.button`
   }
 `;
 
-function IconButton({ clicked, icon: Icon, altName, open, accent }) {
+const Badge = styled.span`
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ${(props) => props.theme.colors.ink};
+`;
+
+function IconButton({ clicked, icon: Icon, altName, open, accent, badge }) {
   return (
     <StyledIconButton
       type="button"
@@ -60,6 +71,7 @@ function IconButton({ clicked, icon: Icon, altName, open, accent }) {
       $accent={accent}
     >
       <Icon />
+      {badge && <Badge data-testid="unread-dot" />}
     </StyledIconButton>
   );
 }
