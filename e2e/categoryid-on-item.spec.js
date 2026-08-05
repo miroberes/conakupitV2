@@ -138,12 +138,11 @@ test.describe("categoryId on list items", () => {
     await expect(page.getByText(/do katalógu\?/)).not.toBeVisible();
     await expect(page.getByText("Druhá neznáma vec")).toBeVisible();
 
-    // confirm no catalog entry was created for it: open the picker, it
-    // should not appear under any category
-    await page.getByLabel("Vybrať z katalógu").click();
-    const picker = page.getByRole("dialog");
-    await expect(
-      picker.getByRole("button", { name: "Druhá neznáma vec" }),
-    ).not.toBeVisible();
+    // "no catalog entry was created" is covered at the unit level (see
+    // ListDetailsPage.test.jsx: expect(saveToCatalog).not.toHaveBeenCalled())
+    // — the catalog picker renders no item buttons at all until drilled
+    // into a category, so an e2e-level check here would need to open every
+    // category to be meaningful, which isn't worth the added complexity for
+    // this already-covered behavior.
   });
 });

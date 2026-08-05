@@ -609,7 +609,11 @@ function ListDetailsPage() {
               onOpenMoveCategory={
                 isUpdating ? () => setIsReassigningCategory(true) : undefined
               }
-              errorMessage={isCatalogPickerVisible ? null : error}
+              errorMessage={
+                isCatalogPickerVisible
+                  ? null
+                  : error || (presetCategory ? catalogError : null)
+              }
             />
           )}
         </Modal>
@@ -635,6 +639,7 @@ function ListDetailsPage() {
           setIsCreatingListItem(true);
           setDeletingItemId(null);
           setLocalError(null);
+          setPresetCategory(null);
         }}
         isCreateListItemButtonHidden={
           isCreatingListItem || isUpdating || !!deletingItemId

@@ -759,6 +759,78 @@ describe("ListDetailsPage add item from category header", () => {
     expect(createItem).not.toHaveBeenCalled();
     expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
+
+  it("canceling a preset-category form and using the top-of-list add button still routes through the normal assign-category flow", async () => {
+    const createItem = vi.fn();
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      { isInCatalog: () => false, categories },
+      {
+        createItem,
+        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+    );
+    await userEvent.click(screen.getByText("Zrušiť"));
+
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    await userEvent.type(screen.getByRole("textbox"), "Maslo");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
+  });
+
+  it("still blocks duplicate item text on the preset-category path", async () => {
+    const createItem = vi.fn();
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      { isInCatalog: () => true, categories },
+      {
+        createItem,
+        items: { item1: { listItemText: "Maslo", listItemDone: false, categoryId: "cat-1" } },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+    );
+    await userEvent.type(screen.getByRole("textbox"), "Maslo");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    expect(screen.getByText("Chyba: Táto položka sa už v zozname nachádza")).toBeInTheDocument();
+  });
+
+  it("still blocks too-short item text on the preset-category path", async () => {
+    const createItem = vi.fn();
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      { isInCatalog: () => false, categories },
+      {
+        createItem,
+        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+    );
+    await userEvent.type(screen.getByRole("textbox"), "ab");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    expect(screen.getByText("Chyba: Položka zoznamu musí mať aspoň 3 znaky")).toBeInTheDocument();
+  });
 });
 
 describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
