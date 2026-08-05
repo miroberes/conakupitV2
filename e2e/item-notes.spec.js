@@ -18,6 +18,13 @@ test.describe("item notes", () => {
     await page.getByPlaceholder("Napíšte poznámku...").fill("Skús eshop X");
     await page.getByText("Pridať poznámku").click();
 
+    // Submitting a note now auto-closes the modal.
+    await expect(
+      page.getByPlaceholder("Napíšte poznámku..."),
+    ).toHaveCount(0);
+
+    // Reopen to confirm the note saved.
+    await chliebRow.getByRole("button", { name: "diskusia k položke" }).click();
     await expect(page.getByText("Skús eshop X")).toBeVisible();
     await expect(page.getByText(/bob@example.com/)).toBeVisible();
 
@@ -67,6 +74,9 @@ test.describe("item notes", () => {
     await vajciaRow.getByRole("button", { name: "diskusia k položke" }).click();
     await page.getByPlaceholder("Napíšte poznámku...").fill("Bio vajcia");
     await page.getByText("Pridať poznámku").click();
+
+    // Submitting a note now auto-closes the modal; reopen to confirm it saved.
+    await vajciaRow.getByRole("button", { name: "diskusia k položke" }).click();
     await expect(page.getByText("Bio vajcia")).toBeVisible();
     await page.getByText("Zatvoriť").click();
 
@@ -91,5 +101,105 @@ test.describe("item notes", () => {
       .getByRole("button", { name: "diskusia k položke" })
       .click();
     await expect(page.getByText("Zatiaľ žiadne poznámky")).toBeVisible();
+  });
+
+  test("unread notification dot reflects new notes, clears on view, and can be manually re-flagged", async ({
+    page,
+  }) => {
+    await login(page, BOB);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    let chliebRow = page.locator("text=Chlieb").locator("xpath=../..");
+    await chliebRow.getByRole("button", { name: "diskusia k položke" }).click();
+    await page.getByPlaceholder("Napíšte poznámku...").fill("Skús eshop X");
+    await page.getByText("Pridať poznámku").click();
+
+    // Bob authored the note himself, so no dot appears for him.
+    await expect(
+      chliebRow
+        .getByRole("button", { name: "diskusia k položke" })
+        .getByTestId("unread-dot"),
+    ).toHaveCount(0);
+
+    // Switch to Alice.
+    await openNav(page);
+    await page.getByRole("button", { name: /^bob/ }).click();
+    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    await page.waitForURL("**/");
+    await page.getByRole("link", { name: "Prihlásenie" }).click();
+    await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
+    await page.getByPlaceholder("heslo").fill(ALICE.password);
+    await page.getByRole("button", { name: "Prihlásenie" }).click();
+    await page.waitForURL("**/list-editor");
+    await page.getByText("Moje zoznamy").waitFor();
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    chliebRow = page.locator("text=Chlieb").locator("xpath=../..");
+    await expect(
+      chliebRow
+        .getByRole("button", { name: "diskusia k položke" })
+        .getByTestId("unread-dot"),
+    ).toBeVisible();
+
+    await chliebRow.getByRole("button", { name: "diskusia k položke" }).click();
+    await expect(page.getByText("Skús eshop X")).toBeVisible();
+    await page.getByText("Zatvoriť").click();
+
+    await expect(
+      chliebRow
+        .getByRole("button", { name: "diskusia k položke" })
+        .getByTestId("unread-dot"),
+    ).toHaveCount(0);
+
+    // Switch back to Bob to add a second note.
+    await openNav(page);
+    await page.getByRole("button", { name: /^alice/ }).click();
+    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    await page.waitForURL("**/");
+    await page.getByRole("link", { name: "Prihlásenie" }).click();
+    await page.getByPlaceholder("e-mailová adresa").fill(BOB.email);
+    await page.getByPlaceholder("heslo").fill(BOB.password);
+    await page.getByRole("button", { name: "Prihlásenie" }).click();
+    await page.waitForURL("**/list-editor");
+    await page.getByText("Moje zoznamy").waitFor();
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    chliebRow = page.locator("text=Chlieb").locator("xpath=../..");
+    await chliebRow.getByRole("button", { name: "diskusia k položke" }).click();
+    await page.getByPlaceholder("Napíšte poznámku...").fill("Radšej lacnejšie");
+    await page.getByText("Pridať poznámku").click();
+
+    // Switch back to Alice.
+    await openNav(page);
+    await page.getByRole("button", { name: /^bob/ }).click();
+    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    await page.waitForURL("**/");
+    await page.getByRole("link", { name: "Prihlásenie" }).click();
+    await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
+    await page.getByPlaceholder("heslo").fill(ALICE.password);
+    await page.getByRole("button", { name: "Prihlásenie" }).click();
+    await page.waitForURL("**/list-editor");
+    await page.getByText("Moje zoznamy").waitFor();
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    chliebRow = page.locator("text=Chlieb").locator("xpath=../..");
+    await expect(
+      chliebRow
+        .getByRole("button", { name: "diskusia k položke" })
+        .getByTestId("unread-dot"),
+    ).toBeVisible();
+
+    await chliebRow.getByRole("button", { name: "diskusia k položke" }).click();
+    await expect(page.getByText("Radšej lacnejšie")).toBeVisible();
+    await page.getByText("označiť ako neprečítané").click();
+
+    // markNotesUnreadAndClose closes the modal as a side effect.
+    await expect(
+      page.getByPlaceholder("Napíšte poznámku..."),
+    ).toHaveCount(0);
   });
 });
