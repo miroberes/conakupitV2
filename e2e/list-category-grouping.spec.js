@@ -19,8 +19,11 @@ test.describe("list view category grouping and reassignment", () => {
     await page.getByPlaceholder("Kategória").fill("Ovocie");
     await page.getByRole("button", { name: "Uložiť", exact: true }).click();
 
-    // the new "Ovocie" category heading appears, with "Jablká" grouped under it
-    await expect(page.getByText("Ovocie", { exact: true })).toBeVisible();
+    // the new "Ovocie" category heading appears, with "Jablká" grouped under it.
+    // Category headings render as a "Name (n)" toggle button, not plain text.
+    await expect(
+      page.getByRole("button", { name: /^Ovocie/ }),
+    ).toBeVisible();
     await expect(page.getByText("Jablká")).toBeVisible();
   });
 
@@ -40,7 +43,9 @@ test.describe("list view category grouping and reassignment", () => {
     await expect(page.getByText(/do katalógu\?/)).toBeVisible();
     await page.getByRole("button", { name: "Preskočiť" }).click();
 
-    await expect(page.getByText("Nezaradené", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^Nezaradené/ }).first(),
+    ).toBeVisible();
     await expect(page.getByText("Neznáma vec")).toBeVisible();
   });
 
@@ -65,19 +70,20 @@ test.describe("list view category grouping and reassignment", () => {
       page.locator("text=Mliečne").locator("xpath=..").getByText("Chlieb"),
     ).toBeVisible();
 
-    // opening the manage dialog reflects the same move
+    // saving the category move returns to the item edit view (it doesn't
+    // close the modal outright); dismiss it to get back to the list view.
+    await page.getByRole("button", { name: "Zrušiť" }).click();
+
+    // opening the manage dialog reflects the same move. The underlying
+    // (still-mounted) list view also has its own "Mliečne" category-heading
+    // button, so scope every subsequent query to the manage dialog itself.
     await page.getByLabel("Vybrať z katalógu").click();
     await page.getByText("Spravovať katalóg").click();
-    await page.getByText(/^Môj katalóg/).click();
-    // the underlying (still-mounted) list view also has a "Mliečne" group
-    // heading, so target the manage dialog's category-toggle button
-    // specifically, which is labeled "Mliečne (<count>)".
-    await page.getByRole("button", { name: /^Mliečne/ }).click();
-    // the underlying list view still shows its own "Chlieb" row behind the
-    // dialog, so scope the assertion to the manage-dialog container itself.
     const manageDialog = page
       .getByRole("heading", { name: "Spravovať katalóg" })
       .locator("xpath=..");
+    await manageDialog.getByText(/^Môj katalóg/).click();
+    await manageDialog.getByRole("button", { name: /^Mliečne/ }).click();
     await expect(manageDialog.getByText("Chlieb")).toBeVisible();
   });
 

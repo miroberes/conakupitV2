@@ -28,13 +28,16 @@ test.describe("categoryId on list items", () => {
     await expect(page.getByText("Mliečne")).toBeVisible();
     await expect(page.getByText("Jogurt")).toBeVisible();
 
-    // Verify catalog entry was created: open picker and navigate to Mliečne category
+    // Verify catalog entry was created: open picker and navigate to Mliečne
+    // category. Scope to the dialog, since the list view behind it also
+    // renders a "Mliečne (n)" category-heading button.
     await page.getByLabel("Vybrať z katalógu").click();
-    await page.getByText(/^Môj katalóg \(\d+\)$/).click();
-    await page.getByText(/^Mliečne \(\d+\)$/).click();
+    const picker = page.getByRole("dialog");
+    await picker.getByText(/^Môj katalóg \(\d+\)$/).click();
+    await picker.getByText(/^Mliečne \(\d+\)$/).click();
 
     // Assert "Jogurt" appears in the catalog picker (proving dual-write happened)
-    await expect(page.getByRole("button", { name: "Jogurt" })).toBeVisible();
+    await expect(picker.getByRole("button", { name: "Jogurt" })).toBeVisible();
   });
 
   test("skipping category assignment creates the item under Nezaradené with no catalog entry", async ({ page }) => {
@@ -44,15 +47,18 @@ test.describe("categoryId on list items", () => {
     await expect(page.getByText(/do katalógu\?/)).toBeVisible();
     await page.getByRole("button", { name: "Preskočiť" }).click();
 
-    await expect(page.getByText("Nezaradené")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^Nezaradené/ }).first(),
+    ).toBeVisible();
     await expect(page.getByText("Banán")).toBeVisible();
   });
 
   test("picking a catalog item from the picker skips the modal entirely", async ({ page }) => {
     await openList(page);
     await page.getByLabel("Vybrať z katalógu").click();
-    await page.getByText(/^Môj katalóg \(\d+\)$/).click();
-    await page.getByText(/^Mliečne \(\d+\)$/).click();
+    const picker = page.getByRole("dialog");
+    await picker.getByText(/^Môj katalóg \(\d+\)$/).click();
+    await picker.getByText(/^Mliečne \(\d+\)$/).click();
     await page.getByRole("button", { name: "Mlieko" }).click();
 
     await expect(page.getByText(/do katalógu\?/)).not.toBeVisible();

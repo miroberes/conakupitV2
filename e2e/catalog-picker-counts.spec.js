@@ -34,17 +34,20 @@ test.describe("catalog picker modal counts", () => {
     await page.click("text=Nákup");
     await page.waitForSelector("text=Chlieb");
 
-    // Open the "select item from catalog" modal
+    // Open the "select item from catalog" modal. Scope subsequent queries to
+    // the dialog itself, since the list view behind it renders its own
+    // category-heading buttons with the same "Name (n)" pattern.
     await page.getByLabel("Vybrať z katalógu").click();
+    const picker = page.getByRole("dialog");
 
     // Expand "Môj katalóg" section
-    await page.getByText(catalogSectionPattern("Môj katalóg")).click();
+    await picker.getByText(catalogSectionPattern("Môj katalóg")).click();
 
     // Each category should show a count, e.g., "Pekáreň (n items)"
     // "Pekáreň" has seeded items including "Chlieb"
-    await expect(page.getByText(categoryPattern("Pekáreň"))).toBeVisible();
+    await expect(picker.getByText(categoryPattern("Pekáreň"))).toBeVisible();
 
     // "Mliečne" is also a seeded category
-    await expect(page.getByText(categoryPattern("Mliečne"))).toBeVisible();
+    await expect(picker.getByText(categoryPattern("Mliečne"))).toBeVisible();
   });
 });
