@@ -11,7 +11,8 @@ export default function groupListItemsByCategory(
     const categoryName = category ? category.name : uncategorizedLabel;
     const categoryId = category ? category.id : undefined;
 
-    if (!groups.has(categoryName)) groups.set(categoryName, { categoryId, entries: [] });
+    if (!groups.has(categoryName))
+      groups.set(categoryName, { categoryId, entries: [] });
     groups.get(categoryName).entries.push({ id, item });
   });
 

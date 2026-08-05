@@ -12,7 +12,8 @@ export default function computeUnreadNoteItems({
 
   const entries = [];
   Object.entries(lists).forEach(([listId, list]) => {
-    const listItems = listId === currentListId ? items : otherListsItems[listId];
+    const listItems =
+      listId === currentListId ? items : otherListsItems[listId];
     if (!listItems) return;
 
     Object.entries(listItems).forEach(([itemId, item]) => {
@@ -29,5 +30,7 @@ export default function computeUnreadNoteItems({
     });
   });
 
-  return entries.sort((a, b) => toMillis(b.lastNoteAt) - toMillis(a.lastNoteAt));
+  return entries.sort(
+    (a, b) => toMillis(b.lastNoteAt) - toMillis(a.lastNoteAt),
+  );
 }

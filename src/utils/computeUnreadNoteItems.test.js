@@ -30,7 +30,9 @@ describe("computeUnreadNoteItems", () => {
 
   it("uses `items` (not `otherListsItems`) for the currently open list", () => {
     const result = computeUnreadNoteItems({
-      lists: { "list-1": { listName: "Nákup", ownerId: UID, listSlug: "nakup" } },
+      lists: {
+        "list-1": { listName: "Nákup", ownerId: UID, listSlug: "nakup" },
+      },
       items: {
         "item-1": { listItemText: "Chlieb", lastNoteAt: 100 },
       },
@@ -55,7 +57,11 @@ describe("computeUnreadNoteItems", () => {
     const result = computeUnreadNoteItems({
       lists: {
         "list-1": { listName: "Nákup", ownerId: UID, listSlug: "nakup" },
-        "list-2": { listName: "Drogéria", ownerId: "bob-uid", listSlug: "drogeria" },
+        "list-2": {
+          listName: "Drogéria",
+          ownerId: "bob-uid",
+          listSlug: "drogeria",
+        },
       },
       items: { "item-1": { listItemText: "Chlieb", lastNoteAt: 50 } },
       otherListsItems: {
@@ -80,7 +86,9 @@ describe("computeUnreadNoteItems", () => {
 
   it("excludes items with no unread notes for this user", () => {
     const result = computeUnreadNoteItems({
-      lists: { "list-1": { listName: "Nákup", ownerId: UID, listSlug: "nakup" } },
+      lists: {
+        "list-1": { listName: "Nákup", ownerId: UID, listSlug: "nakup" },
+      },
       items: {
         "item-1": {
           listItemText: "Chlieb",
@@ -118,11 +126,17 @@ describe("computeUnreadNoteItems", () => {
         "list-2": { listName: "Darčeky", ownerId: UID, listSlug: "darceky" },
       },
       items: {
-        "item-1": { listItemText: "Chlieb", lastNoteAt: { toMillis: () => 100 } },
+        "item-1": {
+          listItemText: "Chlieb",
+          lastNoteAt: { toMillis: () => 100 },
+        },
       },
       otherListsItems: {
         "list-2": {
-          "item-2": { listItemText: "Sviečka", lastNoteAt: { toMillis: () => 300 } },
+          "item-2": {
+            listItemText: "Sviečka",
+            lastNoteAt: { toMillis: () => 300 },
+          },
         },
       },
       currentListId: "list-1",
