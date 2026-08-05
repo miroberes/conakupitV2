@@ -8,13 +8,13 @@ function bodyBackground(page) {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 }
 
-async function openThemeMenu(page) {
+async function themeToggle(page) {
   await openNav(page);
-  await page.getByRole("button", { name: "Motív" }).click();
+  return page.getByRole("switch", { name: "Motív" });
 }
 
 test.describe("theme switch flow", () => {
-  test("follows the OS scheme by default, and an explicit override wins over it", async ({
+  test("follows the OS scheme by default, and toggling overrides it and persists", async ({
     page,
   }, testInfo) => {
     await page.emulateMedia({ colorScheme: "dark" });
@@ -27,9 +27,8 @@ test.describe("theme switch flow", () => {
       path: `e2e/screenshots/${testInfo.project.name}-theme-system-dark.png`,
     });
 
-    // override to light while the OS still prefers dark
-    await openThemeMenu(page);
-    await page.getByText(/^☀️ Svetlý/).click();
+    // toggle to light while the OS still prefers dark
+    await (await themeToggle(page)).click();
 
     expect(await bodyBackground(page)).toBe(LIGHT_BG);
 
@@ -42,9 +41,8 @@ test.describe("theme switch flow", () => {
     await expect(page.getByText("Pre prístup k zoznamom")).toBeVisible();
     expect(await bodyBackground(page)).toBe(LIGHT_BG);
 
-    // switching back to "System" re-applies the OS preference (dark)
-    await openThemeMenu(page);
-    await page.getByText(/^🖥️ Systém/).click();
+    // toggling again switches to dark
+    await (await themeToggle(page)).click();
 
     expect(await bodyBackground(page)).toBe(DARK_BG);
   });

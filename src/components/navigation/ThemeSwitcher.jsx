@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
-import Dropdown from "../ui/Dropdown";
 import { useColorScheme } from "../../contexts/ColorSchemeContext";
 
 const ThemeSwitcherLi = styled.li`
@@ -30,56 +29,24 @@ const Trigger = styled.button`
   }
 `;
 
-const OPTIONS = [
-  { value: "system", emoji: "🖥️", labelKey: "themeSwitcher.system" },
-  { value: "light", emoji: "☀️", labelKey: "themeSwitcher.light" },
-  { value: "dark", emoji: "🌙", labelKey: "themeSwitcher.dark" },
-];
-
 function ThemeSwitcher() {
   const { t } = useTranslation();
-  const { scheme, preference, setPreference } = useColorScheme();
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const { scheme, setPreference } = useColorScheme();
 
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const triggerEmoji = scheme === "dark" ? "🌙" : "☀️";
+  const isDark = scheme === "dark";
 
   return (
-    <ThemeSwitcherLi ref={ref}>
+    <ThemeSwitcherLi>
       <Trigger
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        role="switch"
+        aria-checked={isDark}
         aria-label={t("nav.theme")}
         title={t("nav.theme")}
+        onClick={() => setPreference(isDark ? "light" : "dark")}
       >
-        {triggerEmoji}
+        {isDark ? "🌙" : "☀️"}
       </Trigger>
-      {open && (
-        <Dropdown>
-          {OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-current={option.value === preference}
-              onClick={() => {
-                setPreference(option.value);
-                setOpen(false);
-              }}
-            >
-              {option.emoji} {t(option.labelKey)}
-              {option.value === preference ? " ✓" : ""}
-            </button>
-          ))}
-        </Dropdown>
-      )}
     </ThemeSwitcherLi>
   );
 }
