@@ -43,6 +43,7 @@ export function ListsProvider({ children }) {
   const [currentListId, setCurrentListId] = useState(null);
   const [currentListName, setCurrentListName] = useState(null);
   const [items, setItems] = useState(null);
+  const [itemsListId, setItemsListId] = useState(null);
   const [loadingItems, setLoadingItems] = useState(false);
   const [listsError, setListsError] = useState(null);
 
@@ -97,6 +98,7 @@ export function ListsProvider({ children }) {
       currentListId,
       (data) => {
         setItems(data);
+        setItemsListId(currentListId);
         setLoadingItems(false);
       },
       (err) => {
@@ -341,12 +343,18 @@ export function ListsProvider({ children }) {
     () =>
       computeUnreadNoteItems({
         lists,
-        items,
+        // `items` can transiently belong to a list other than
+        // `currentListId` while a list switch is in flight (Firestore's
+        // onSnapshot is async). Only treat it as the current list's items
+        // once `itemsListId` confirms it actually matches; otherwise pass
+        // through as "not yet loaded", which computeUnreadNoteItems already
+        // handles by skipping that list for this pass.
+        items: itemsListId === currentListId ? items : null,
         otherListsItems,
         currentListId,
         uid: user?.uid,
       }),
-    [lists, items, otherListsItems, currentListId, user],
+    [lists, items, itemsListId, otherListsItems, currentListId, user],
   );
 
   const value = {
@@ -355,6 +363,7 @@ export function ListsProvider({ children }) {
     currentListId,
     currentListName,
     items,
+    itemsListId,
     loadingItems,
     otherListsItems,
     unreadNoteItems,
