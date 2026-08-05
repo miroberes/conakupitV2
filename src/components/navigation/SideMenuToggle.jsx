@@ -2,8 +2,10 @@ import React from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { MenuIcon } from "../ui/icons";
+import NotificationDot from "../ui/NotificationDot";
 
 const StyledSideMenuToggle = styled.button`
+  position: relative;
   display: none;
   align-items: center;
   justify-content: center;
@@ -35,7 +37,7 @@ const StyledSideMenuToggle = styled.button`
   }
 `;
 
-function SideMenuToggle({ clicked }) {
+function SideMenuToggle({ clicked, hasUnreadNotes }) {
   const { t } = useTranslation();
   return (
     <StyledSideMenuToggle
@@ -45,6 +47,7 @@ function SideMenuToggle({ clicked }) {
       title={t("nav.menu")}
     >
       <MenuIcon />
+      {hasUnreadNotes && <NotificationDot data-testid="unread-dot" />}
     </StyledSideMenuToggle>
   );
 }
