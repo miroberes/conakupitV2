@@ -92,6 +92,7 @@
   "notes.placeholder": "Napíšte poznámku...",
   "notes.submit": "Pridať poznámku",
   "notes.delete": "zmazať poznámku",
+  "notes.markUnread": "označiť ako neprečítané",
 
   "userMenu.logout": "Odhlásiť",
 
