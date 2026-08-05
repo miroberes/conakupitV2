@@ -50,7 +50,51 @@ describe("ListModal", () => {
       listModalAction: "updateList",
     });
     expect(screen.getByText("Zmeňte názov zoznamu")).toBeInTheDocument();
-    expect(screen.getByText("Zmeniť názov zoznamu")).toBeInTheDocument();
+    expect(screen.getByText("Uložiť zmeny")).toBeInTheDocument();
+  });
+});
+
+describe("ListModal submit button disabled state", () => {
+  it("is enabled by default when isSubmitDisabled is omitted", () => {
+    renderModal({
+      isListModalVisible: true,
+      listModalInputChangeHandler: () => {},
+      listNameModalInputValue: "Nákup",
+      onListSubmit: () => {},
+      onListModalCancel: () => {},
+      listModalAction: "updateList",
+    });
+    expect(screen.getByText("Uložiť zmeny")).not.toBeDisabled();
+  });
+
+  it("is disabled when isSubmitDisabled is true", () => {
+    renderModal({
+      isListModalVisible: true,
+      listModalInputChangeHandler: () => {},
+      listNameModalInputValue: "Nákup",
+      onListSubmit: () => {},
+      onListModalCancel: () => {},
+      listModalAction: "updateList",
+      isSubmitDisabled: true,
+    });
+    expect(screen.getByText("Uložiť zmeny")).toBeDisabled();
+  });
+
+  it("does not call onListSubmit when clicked while disabled", async () => {
+    const onListSubmit = vi.fn();
+    renderModal({
+      isListModalVisible: true,
+      listModalInputChangeHandler: () => {},
+      listNameModalInputValue: "Nákup",
+      onListSubmit,
+      onListModalCancel: () => {},
+      listModalAction: "updateList",
+      isSubmitDisabled: true,
+    });
+
+    await userEvent.click(screen.getByText("Uložiť zmeny"));
+
+    expect(onListSubmit).not.toHaveBeenCalled();
   });
 });
 
