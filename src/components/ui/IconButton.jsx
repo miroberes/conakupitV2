@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import NotificationDot from "./NotificationDot";
 
 const StyledIconButton = styled.button`
   position: relative;
@@ -52,16 +53,6 @@ const StyledIconButton = styled.button`
   }
 `;
 
-const Badge = styled.span`
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: ${(props) => props.theme.colors.ink};
-`;
-
 const NotesDisabledStrike = styled.span`
   position: absolute;
   top: 50%;
@@ -93,7 +84,7 @@ function IconButton({
       $notesDisabled={notesDisabled}
     >
       <Icon />
-      {badge && <Badge data-testid="unread-dot" />}
+      {badge && <NotificationDot data-testid="unread-dot" />}
       {notesDisabled && (
         <NotesDisabledStrike data-testid="notes-disabled-strike" />
       )}

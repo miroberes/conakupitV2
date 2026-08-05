@@ -490,7 +490,12 @@ describe("mockStore notes", () => {
 
   it("rejects note creation when the list has notesEnabled: false", () => {
     const { alice, listId, itemId } = setupListWithItem();
-    store.updateListName(listId, "Zoznam s poznámkami", "zoznam-s-poznamkami", false);
+    store.updateListName(
+      listId,
+      "Zoznam s poznámkami",
+      "zoznam-s-poznamkami",
+      false,
+    );
 
     expect(() =>
       store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
@@ -508,8 +513,18 @@ describe("mockStore notes", () => {
 
   it("allows note creation again after re-enabling a disabled list", () => {
     const { alice, listId, itemId } = setupListWithItem();
-    store.updateListName(listId, "Zoznam s poznámkami", "zoznam-s-poznamkami", false);
-    store.updateListName(listId, "Zoznam s poznámkami", "zoznam-s-poznamkami", true);
+    store.updateListName(
+      listId,
+      "Zoznam s poznámkami",
+      "zoznam-s-poznamkami",
+      false,
+    );
+    store.updateListName(
+      listId,
+      "Zoznam s poznámkami",
+      "zoznam-s-poznamkami",
+      true,
+    );
 
     expect(() =>
       store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),

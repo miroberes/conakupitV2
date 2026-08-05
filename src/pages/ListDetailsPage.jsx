@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { useLists } from "../contexts/ListsContext";
@@ -78,6 +78,7 @@ function ListDetailsPage() {
     lists,
     loadingLists,
     items,
+    itemsListId,
     loadingItems,
     listsError,
     selectList,
@@ -169,6 +170,41 @@ function ListDetailsPage() {
     );
     return () => clearTimeout(timer);
   }, [loadingLists, list, navigate]);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    const openNotesItemIdParam = searchParams.get("openNotes");
+    if (!openNotesItemIdParam || !items || !list) return;
+    // `items` can transiently belong to a *previous* list for one or more
+    // renders after navigating here with a different list's slug in the
+    // URL — ListsContext's onSnapshot subscription for the new list hasn't
+    // delivered yet. If we trusted a "not found" result in that window,
+    // we'd strip the param before the correct items ever arrive, and the
+    // notes modal would never open. Bail out without touching the URL;
+    // once `itemsListId` catches up to `list.id`, `items`/`itemsListId`
+    // change and this effect naturally re-fires with the right data.
+    if (itemsListId !== list.id) return;
+    if (items[openNotesItemIdParam]) {
+      openNotes(openNotesItemIdParam);
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete("openNotes");
+    setSearchParams(next, { replace: true });
+    // Deliberately omits `openNotes`/`setSearchParams`/`list` from deps:
+    // `openNotes` is a plain function redefined every ListsContext render
+    // (not memoized), and including it here would re-run this effect (and
+    // re-subscribe notes) on every unrelated context update. `list` is a
+    // fresh object each render (from a useMemo keyed on lists/userId/slug)
+    // and its identity isn't what this effect cares about — only its `id`,
+    // which is compared inline against `itemsListId` above. The effect's
+    // own param-stripping re-triggers it safely once `searchParams`
+    // changes, at which point `openNotesItemIdParam` is gone and it
+    // no-ops. `items`/`itemsListId` ARE included: they're exactly the
+    // signal this effect needs to know when it's safe to trust a
+    // "not found" result instead of stale data from the previous list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, items, itemsListId]);
 
   const [listItemText, setListItemText] = useState("");
   const [isCreatingListItem, setIsCreatingListItem] = useState(false);

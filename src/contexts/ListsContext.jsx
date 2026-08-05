@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -28,6 +29,7 @@ import {
   updateItem as serviceUpdateItem,
   updateList as serviceUpdateList,
 } from "../services/lists";
+import computeUnreadNoteItems from "../utils/computeUnreadNoteItems";
 import { slugify } from "../utils/slug";
 import { useAuth } from "./AuthContext";
 
@@ -41,10 +43,13 @@ export function ListsProvider({ children }) {
   const [currentListId, setCurrentListId] = useState(null);
   const [currentListName, setCurrentListName] = useState(null);
   const [items, setItems] = useState(null);
+  const [itemsListId, setItemsListId] = useState(null);
   const [loadingItems, setLoadingItems] = useState(false);
   const [listsError, setListsError] = useState(null);
 
   const itemsUnsubRef = useRef(null);
+  const [otherListsItems, setOtherListsItems] = useState({});
+  const otherListsUnsubsRef = useRef({});
 
   const [openNotesItemId, setOpenNotesItemId] = useState(null);
   const [notes, setNotes] = useState(null);
@@ -93,6 +98,7 @@ export function ListsProvider({ children }) {
       currentListId,
       (data) => {
         setItems(data);
+        setItemsListId(currentListId);
         setLoadingItems(false);
       },
       (err) => {
@@ -110,6 +116,51 @@ export function ListsProvider({ children }) {
       }
     };
   }, [currentListId, user]);
+
+  useEffect(() => {
+    if (!user || !lists) {
+      Object.values(otherListsUnsubsRef.current).forEach((unsub) => unsub());
+      otherListsUnsubsRef.current = {};
+      setOtherListsItems((prev) =>
+        Object.keys(prev).length === 0 ? prev : {},
+      );
+      return undefined;
+    }
+
+    const desiredIds = new Set(
+      Object.keys(lists).filter((id) => id !== currentListId),
+    );
+
+    Object.keys(otherListsUnsubsRef.current).forEach((listId) => {
+      if (desiredIds.has(listId)) return;
+      otherListsUnsubsRef.current[listId]();
+      delete otherListsUnsubsRef.current[listId];
+      setOtherListsItems((prev) => {
+        const next = { ...prev };
+        delete next[listId];
+        return next;
+      });
+    });
+
+    desiredIds.forEach((listId) => {
+      if (otherListsUnsubsRef.current[listId]) return;
+      otherListsUnsubsRef.current[listId] = subscribeToItems(
+        listId,
+        (data) => setOtherListsItems((prev) => ({ ...prev, [listId]: data })),
+        (err) => setListsError(err.message),
+      );
+    });
+
+    return undefined;
+  }, [lists, currentListId, user]);
+
+  useEffect(
+    () => () => {
+      Object.values(otherListsUnsubsRef.current).forEach((unsub) => unsub());
+      otherListsUnsubsRef.current = {};
+    },
+    [],
+  );
 
   useEffect(
     () => () => {
@@ -288,13 +339,34 @@ export function ListsProvider({ children }) {
 
   const clearListsError = () => setListsError(null);
 
+  const unreadNoteItems = useMemo(
+    () =>
+      computeUnreadNoteItems({
+        lists,
+        // `items` can transiently belong to a list other than
+        // `currentListId` while a list switch is in flight (Firestore's
+        // onSnapshot is async). Only treat it as the current list's items
+        // once `itemsListId` confirms it actually matches; otherwise pass
+        // through as "not yet loaded", which computeUnreadNoteItems already
+        // handles by skipping that list for this pass.
+        items: itemsListId === currentListId ? items : null,
+        otherListsItems,
+        currentListId,
+        uid: user?.uid,
+      }),
+    [lists, items, itemsListId, otherListsItems, currentListId, user],
+  );
+
   const value = {
     lists,
     loadingLists,
     currentListId,
     currentListName,
     items,
+    itemsListId,
     loadingItems,
+    otherListsItems,
+    unreadNoteItems,
     listsError,
     selectList,
     createList,

@@ -180,6 +180,24 @@ function seed() {
   });
   itemsByListId.set(drogeriaId, drogeriaItems);
 
+  const darcekyId = nextId();
+  listsById.set(darcekyId, {
+    listName: "Darčeky",
+    listSlug: "darceky",
+    ownerId: aliceUid,
+    ownerEmail: "alice@example.com",
+    members: [aliceUid],
+    sharedWith: {},
+    createdAt: nextCreatedAt(),
+  });
+  const darcekyItems = new Map();
+  darcekyItems.set(nextId(), {
+    listItemText: "Sviečka",
+    listItemDone: false,
+    createdAt: nextCreatedAt(),
+  });
+  itemsByListId.set(darcekyId, darcekyItems);
+
   const mliecneId = nextId();
   catalogCategories.set(mliecneId, {
     name: "Mliečne",

@@ -1,6 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import "../i18n";
@@ -34,6 +40,7 @@ const baseLists = {
   lists: {},
   loadingLists: false,
   items: null,
+  itemsListId: null,
   loadingItems: false,
   listsError: null,
   selectList: vi.fn(),
@@ -91,6 +98,33 @@ function renderAt(path) {
           <Route
             path="/list-editor/:userId/:listSlug"
             element={<ListDetailsPage />}
+          />
+        </Routes>
+      </ThemeProvider>
+    </MemoryRouter>,
+  );
+}
+
+// Renders alongside a probe that exposes the current URL's search string, so
+// tests can assert whether the `openNotes` param was (or wasn't) stripped.
+function LocationSearchDisplay() {
+  const [searchParams] = useSearchParams();
+  return <div data-testid="url-search">{searchParams.toString()}</div>;
+}
+
+function renderAtWithSearchDisplay(path) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <ThemeProvider theme={theme}>
+        <Routes>
+          <Route
+            path="/list-editor/:userId/:listSlug"
+            element={
+              <>
+                <ListDetailsPage />
+                <LocationSearchDisplay />
+              </>
+            }
           />
         </Routes>
       </ThemeProvider>
@@ -1186,5 +1220,138 @@ describe("ListDetailsPage notes modal", () => {
     renderAt("/list-editor/user-1/nakup");
 
     expect(screen.queryByText(/^Diskusia:/)).not.toBeInTheDocument();
+  });
+});
+
+describe("ListDetailsPage openNotes query param", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  it("opens the item's notes when items are loaded and openNotes is set, then strips the param from the URL", async () => {
+    const openNotes = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      itemsListId: "list1",
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotes,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup?openNotes=item1");
+
+    expect(openNotes).toHaveBeenCalledTimes(1);
+    expect(openNotes).toHaveBeenCalledWith("item1");
+  });
+
+  it("does not call openNotes when the target item id is not in items", async () => {
+    const openNotes = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      itemsListId: "list1",
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotes,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup?openNotes=nonexistent-item");
+
+    expect(openNotes).not.toHaveBeenCalled();
+  });
+
+  it("does not call openNotes before items have loaded", () => {
+    const openNotes = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: null,
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotes,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup?openNotes=item1");
+
+    expect(openNotes).not.toHaveBeenCalled();
+  });
+
+  it("does not call openNotes and does not strip the param when items belong to a different (stale) list, then calls openNotes once the correct items arrive", async () => {
+    const openNotes = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    // Simulates the cross-list navigation race: ListsContext's `items` still
+    // holds the previously-selected list's snapshot (`itemsListId: "otherList"`)
+    // for one or more renders after the URL has already switched to `list1`.
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { itemFromOtherList: { listItemText: "Chlieb", listItemDone: false } },
+      itemsListId: "otherList",
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotes,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    const { rerender } = renderAtWithSearchDisplay(
+      "/list-editor/user-1/nakup?openNotes=item1",
+    );
+
+    expect(openNotes).not.toHaveBeenCalled();
+    // Critical: the param must survive so a later render with the right
+    // items can still succeed.
+    expect(screen.getByTestId("url-search")).toHaveTextContent("openNotes=item1");
+
+    // The correct list's items now arrive (itemsListId catches up to list1).
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      itemsListId: "list1",
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotes,
+    });
+
+    rerender(
+      <MemoryRouter initialEntries={["/list-editor/user-1/nakup?openNotes=item1"]}>
+        <ThemeProvider theme={theme}>
+          <Routes>
+            <Route
+              path="/list-editor/:userId/:listSlug"
+              element={
+                <>
+                  <ListDetailsPage />
+                  <LocationSearchDisplay />
+                </>
+              }
+            />
+          </Routes>
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+
+    expect(openNotes).toHaveBeenCalledTimes(1);
+    expect(openNotes).toHaveBeenCalledWith("item1");
+    expect(screen.getByTestId("url-search")).toHaveTextContent("");
   });
 });

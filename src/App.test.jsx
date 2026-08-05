@@ -16,6 +16,7 @@ vi.mock("./contexts/ListsContext", () => ({
     items: null,
     loadingItems: false,
     listsError: null,
+    unreadNoteItems: [],
     selectList: vi.fn(),
     findListBySlug: () => null,
     createList: vi.fn(),

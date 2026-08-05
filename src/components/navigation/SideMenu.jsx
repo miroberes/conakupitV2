@@ -1,6 +1,7 @@
 import React from "react";
 import styled from "styled-components";
 import NavigationItems from "./NavigationItems";
+import UnreadNotesList from "./UnreadNotesList";
 import Backdrop from "../ui/Backdrop";
 
 const StyledSideMenu = styled.div`
@@ -21,12 +22,31 @@ const StyledSideMenu = styled.div`
   }
 `;
 
-function SideMenu({ isAuthenticated, close }) {
+function SideMenu({
+  isAuthenticated,
+  close,
+  unreadNoteItems = [],
+  onSelectUnreadItem,
+}) {
+  const handleSelectUnreadItem = (entry) => {
+    onSelectUnreadItem(entry);
+    close();
+  };
+
   return (
     <>
       <Backdrop clicked={close} />
       <StyledSideMenu>
-        <NavigationItems close={close} isAuthenticated={isAuthenticated} />
+        <UnreadNotesList
+          items={unreadNoteItems}
+          onSelect={handleSelectUnreadItem}
+        />
+        <NavigationItems
+          close={close}
+          isAuthenticated={isAuthenticated}
+          unreadNoteItems={unreadNoteItems}
+          onSelectUnreadItem={onSelectUnreadItem}
+        />
       </StyledSideMenu>
     </>
   );

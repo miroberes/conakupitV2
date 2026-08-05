@@ -22,7 +22,12 @@ const NavigationItemsUl = styled.ul`
   }
 `;
 
-function NavigationItems({ isAuthenticated, close }) {
+function NavigationItems({
+  isAuthenticated,
+  close,
+  unreadNoteItems,
+  onSelectUnreadItem,
+}) {
   const { user } = useAuth();
   const { t } = useTranslation();
   return (
@@ -33,7 +38,12 @@ function NavigationItems({ isAuthenticated, close }) {
       <LanguageSwitcher />
       <ThemeSwitcher />
       {isAuthenticated && user ? (
-        <UserMenu user={user} close={close} />
+        <UserMenu
+          user={user}
+          close={close}
+          unreadNoteItems={unreadNoteItems}
+          onSelectUnreadItem={onSelectUnreadItem}
+        />
       ) : (
         <NavigationItem
           clicked={close}
