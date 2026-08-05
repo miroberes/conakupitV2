@@ -100,6 +100,7 @@ function ListDetailsPage() {
     closeNotes,
     addNote,
     removeNote,
+    setItemNotesEnabled,
     markNotesUnreadAndClose,
   } = useLists();
   const {
@@ -175,6 +176,7 @@ function ListDetailsPage() {
   const [isReassigningCategory, setIsReassigningCategory] = useState(false);
   const [deletingItemId, setDeletingItemId] = useState(null);
   const [newListName, setNewListName] = useState("");
+  const [newListNotesEnabled, setNewListNotesEnabled] = useState(true);
   const [isListModalVisible, setIsListModalVisible] = useState(false);
   const [isDeletingList, setIsDeletingList] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
@@ -379,6 +381,7 @@ function ListDetailsPage() {
 
   const listUpdateClickHandler = () => {
     setNewListName(list.listName);
+    setNewListNotesEnabled(list.notesEnabled !== false);
     setIsListModalVisible(true);
     setLocalError(null);
   };
@@ -405,7 +408,7 @@ function ListDetailsPage() {
       setLocalError(t("list.slugDuplicate"));
       return;
     }
-    await updateList(list.id, newListName, slug);
+    await updateList(list.id, newListName, slug, newListNotesEnabled);
     setIsListModalVisible(false);
     setLocalError(null);
     // the URL's slug segment is now stale; move to the new one so the page
@@ -519,6 +522,8 @@ function ListDetailsPage() {
         listModalInputChangeHandler={(e) => setNewListName(e.target.value)}
         listNameModalInputValue={newListName}
         onListSubmit={listUpdateSubmitHandler}
+        notesEnabled={newListNotesEnabled}
+        onNotesEnabledChange={setNewListNotesEnabled}
       />
 
       <AssignItemCategoryModal
@@ -586,6 +591,7 @@ function ListDetailsPage() {
         currentUserId={user.uid}
         isListOwner={isCurrentListOwner}
         isSharedList={list.members.length > 1}
+        listNotesEnabled={list.notesEnabled}
         loadingListItems={loadingItems}
         clicked={listItemClickHandler}
         markdone={listItemMarkDoneClickHandler}
@@ -661,9 +667,14 @@ function ListDetailsPage() {
           loadingNotes={loadingNotes}
           currentUserId={user.uid}
           isListOwner={isCurrentListOwner}
+          listNotesEnabled={list.notesEnabled}
+          itemNotesEnabled={items?.[openNotesItemId]?.notesEnabled}
           onAddNote={addNote}
           onDeleteNote={removeNote}
           onMarkUnread={markNotesUnreadAndClose}
+          onSetItemNotesEnabled={(enabled) =>
+            setItemNotesEnabled(openNotesItemId, enabled)
+          }
           onClose={closeNotes}
         />
       )}

@@ -56,6 +56,7 @@ const baseLists = {
   closeNotes: vi.fn(),
   addNote: vi.fn(),
   removeNote: vi.fn(),
+  setItemNotesEnabled: vi.fn(),
   markNotesUnreadAndClose: vi.fn(),
 };
 
@@ -271,7 +272,7 @@ describe("ListDetailsPage valid list", () => {
     expect(
       screen.queryByText("Chyba: Zoznam s názvom Nákup už existuje"),
     ).not.toBeInTheDocument();
-    expect(updateList).toHaveBeenCalledWith("list1", "Nákup", "nakup");
+    expect(updateList).toHaveBeenCalledWith("list1", "Nákup", "nakup", true);
     expect(navigate).toHaveBeenCalledWith("/list-editor/user-1/nakup", {
       replace: true,
     });
