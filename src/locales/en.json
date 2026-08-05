@@ -98,7 +98,7 @@
   "notes.markUnread": "mark as unread",
   "notes.disabledByList": "The owner has turned off notes for the whole list.",
   "notes.disabledByItem": "The owner has turned off notes for this item.",
-  "notes.disableForItem": "Disable notes for this item",
+  "notes.allowForItem": "Allow notes for this item",
 
   "userMenu.logout": "Log out",
 

@@ -95,7 +95,7 @@ test.describe("item notes owner disable-toggle", () => {
     // Disable notes for Chlieb only, via the per-item checkbox in the modal.
     await discussionButton(chliebRow).click();
     await page
-      .getByRole("checkbox", { name: "Zakázať poznámky pre túto položku" })
+      .getByRole("checkbox", { name: "Povoliť poznámky pre túto položku" })
       .click();
     await page.getByText("Zatvoriť").click();
 
@@ -109,7 +109,7 @@ test.describe("item notes owner disable-toggle", () => {
       page.getByText("Vlastník vypol poznámky pre túto položku."),
     ).toBeVisible();
     await page
-      .getByRole("checkbox", { name: "Zakázať poznámky pre túto položku" })
+      .getByRole("checkbox", { name: "Povoliť poznámky pre túto položku" })
       .click();
     await expect(page.getByPlaceholder("Napíšte poznámku...")).toBeVisible();
     await page.getByText("Zatvoriť").click();

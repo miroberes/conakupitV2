@@ -329,7 +329,7 @@ describe("NotesModal disabled state", () => {
 
     expect(
       screen.queryByRole("checkbox", {
-        name: "Zakázať poznámky pre túto položku",
+        name: "Povoliť poznámky pre túto položku",
       }),
     ).not.toBeInTheDocument();
   });
@@ -343,7 +343,7 @@ describe("NotesModal disabled state", () => {
 
     expect(
       screen.getByRole("checkbox", {
-        name: "Zakázať poznámky pre túto položku",
+        name: "Povoliť poznámky pre túto položku",
       }),
     ).toHaveAttribute("aria-checked", "true");
   });
@@ -357,7 +357,7 @@ describe("NotesModal disabled state", () => {
 
     expect(
       screen.getByRole("checkbox", {
-        name: "Zakázať poznámky pre túto položku",
+        name: "Povoliť poznámky pre túto položku",
       }),
     ).toHaveAttribute("aria-checked", "false");
   });
@@ -371,7 +371,7 @@ describe("NotesModal disabled state", () => {
 
     expect(
       screen.queryByRole("checkbox", {
-        name: "Zakázať poznámky pre túto položku",
+        name: "Povoliť poznámky pre túto položku",
       }),
     ).not.toBeInTheDocument();
   });
@@ -387,7 +387,7 @@ describe("NotesModal disabled state", () => {
 
     await userEvent.click(
       screen.getByRole("checkbox", {
-        name: "Zakázať poznámky pre túto položku",
+        name: "Povoliť poznámky pre túto položku",
       }),
     );
 

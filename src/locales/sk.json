@@ -98,7 +98,7 @@
   "notes.markUnread": "označiť ako neprečítané",
   "notes.disabledByList": "Vlastník vypol poznámky pre celý zoznam.",
   "notes.disabledByItem": "Vlastník vypol poznámky pre túto položku.",
-  "notes.disableForItem": "Zakázať poznámky pre túto položku",
+  "notes.allowForItem": "Povoliť poznámky pre túto položku",
 
   "userMenu.logout": "Odhlásiť",
 

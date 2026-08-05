@@ -223,9 +223,9 @@ function NotesModal({
           <Checkbox
             checked={itemNotesEnabled !== false}
             onChange={() => onSetItemNotesEnabled(itemNotesEnabled === false)}
-            label={t("notes.disableForItem")}
+            label={t("notes.allowForItem")}
           />
-          {t("notes.disableForItem")}
+          {t("notes.allowForItem")}
         </OwnerCheckboxRow>
       )}
 
