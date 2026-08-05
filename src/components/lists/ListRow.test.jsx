@@ -263,4 +263,78 @@ describe("ListRow discussion icon", () => {
 
     expect(container.querySelector('[data-testid="unread-dot"]')).toBeNull();
   });
+
+  it("uses the default discussion tooltip when notesDisabled is false or omitted", () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          onOpenNotes={vi.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "diskusia k položke" }),
+    ).toBeInTheDocument();
+  });
+
+  it("uses discussionTooltip and shows the strike-through visual when notesDisabled is true", () => {
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          onOpenNotes={vi.fn()}
+          notesDisabled
+          discussionTooltip="poznámky vypnuté vlastníkom zoznamu"
+        />
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "poznámky vypnuté vlastníkom zoznamu",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('[data-testid="notes-disabled-strike"]'),
+    ).toBeInTheDocument();
+  });
+
+  it("stays clickable and still calls onOpenNotes when notesDisabled is true", async () => {
+    const onOpenNotes = vi.fn();
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          onOpenNotes={onOpenNotes}
+          notesDisabled
+          discussionTooltip="poznámky vypnuté vlastníkom zoznamu"
+        />
+      </ThemeProvider>,
+    );
+
+    const button = screen.getByRole("button", {
+      name: "poznámky vypnuté vlastníkom zoznamu",
+    });
+    expect(button).not.toBeDisabled();
+    await userEvent.click(button);
+
+    expect(onOpenNotes).toHaveBeenCalledTimes(1);
+  });
 });
