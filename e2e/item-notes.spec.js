@@ -202,4 +202,57 @@ test.describe("item notes", () => {
       page.getByPlaceholder("Napíšte poznámku..."),
     ).toHaveCount(0);
   });
+
+  test("a cross-list unread-notes indicator appears on the burger/user menu, and clicking an entry jumps to and clears it", async ({
+    page,
+  }) => {
+    await login(page, BOB);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    const chliebRow = page.locator("text=Chlieb").locator("xpath=../..");
+    await chliebRow.getByRole("button", { name: "diskusia k položke" }).click();
+    await page.getByPlaceholder("Napíšte poznámku...").fill("Skús eshop X");
+    await page.getByText("Pridať poznámku").click();
+
+    // Switch to Alice, and have her open the unrelated "Darčeky" list.
+    await openNav(page);
+    await page.getByRole("button", { name: /^bob/ }).click();
+    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    await page.waitForURL("**/");
+    await page.getByRole("link", { name: "Prihlásenie" }).click();
+    await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
+    await page.getByPlaceholder("heslo").fill(ALICE.password);
+    await page.getByRole("button", { name: "Prihlásenie" }).click();
+    await page.waitForURL("**/list-editor");
+    await page.getByText("Moje zoznamy").waitFor();
+    await page.click("text=Darčeky");
+    await page.waitForSelector("text=Sviečka");
+
+    // Whichever trigger this viewport shows (burger on mobile, avatar on
+    // desktop) picks up the dot without a page reload.
+    const burgerTrigger = page.getByRole("button", { name: "Menu" });
+    const isMobile = await burgerTrigger.isVisible();
+    const trigger = isMobile
+      ? burgerTrigger
+      : page.getByRole("button", { name: /^alice/ });
+    await expect(trigger.getByTestId("unread-dot")).toBeVisible();
+
+    // Opening the trigger reveals the panel — directly in the slide-in
+    // side menu on mobile, inside the dropdown on desktop.
+    await trigger.click();
+    await expect(page.getByText("Nové poznámky")).toBeVisible();
+    await expect(page.getByText("Chlieb")).toBeVisible();
+    await expect(page.getByText("Nákup", { exact: true })).toBeVisible();
+
+    await page.getByText("Chlieb").click();
+
+    await page.waitForURL(/\/list-editor\/.+\/nakup/);
+    await expect(page.getByText("Diskusia: Chlieb")).toBeVisible();
+    await expect(page.getByText("Skús eshop X")).toBeVisible();
+
+    await page.getByText("Zatvoriť").click();
+
+    await expect(page.getByText("Nové poznámky")).toHaveCount(0);
+  });
 });
