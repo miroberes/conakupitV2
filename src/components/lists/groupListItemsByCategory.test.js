@@ -22,6 +22,7 @@ describe("groupListItemsByCategory", () => {
     expect(groups).toEqual([
       {
         categoryName: "Mliečne",
+        categoryId: "cat-1",
         entries: [{ id: "item1", item: items.item1 }],
       },
     ]);
@@ -37,6 +38,7 @@ describe("groupListItemsByCategory", () => {
     expect(groups).toEqual([
       {
         categoryName: "Nezaradené",
+        categoryId: undefined,
         entries: [{ id: "item1", item: items.item1 }],
       },
     ]);
@@ -56,6 +58,7 @@ describe("groupListItemsByCategory", () => {
     expect(groups).toEqual([
       {
         categoryName: "Nezaradené",
+        categoryId: undefined,
         entries: [{ id: "item1", item: items.item1 }],
       },
     ]);
@@ -75,6 +78,7 @@ describe("groupListItemsByCategory", () => {
     expect(groups).toEqual([
       {
         categoryName: "Novinky",
+        categoryId: "cat-3",
         entries: [{ id: "item1", item: items.item1 }],
       },
     ]);
@@ -122,8 +126,33 @@ describe("groupListItemsByCategory", () => {
     expect(groups).toEqual([
       {
         categoryName: "Mliečne",
+        categoryId: "cat-1",
         entries: [{ id: "item1", item: items.item1 }],
       },
     ]);
+  });
+
+  it("includes the resolved category's id in each group", () => {
+    const items = {
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
+    };
+
+    const groups = groupListItemsByCategory(items, CATEGORIES, "Nezaradené");
+
+    expect(groups[0].categoryId).toBe("cat-1");
+  });
+
+  it("returns undefined categoryId for the uncategorized bucket", () => {
+    const items = {
+      item1: { listItemText: "Banán", listItemDone: false },
+    };
+
+    const groups = groupListItemsByCategory(items, CATEGORIES, "Nezaradené");
+
+    expect(groups[0].categoryId).toBeUndefined();
   });
 });
