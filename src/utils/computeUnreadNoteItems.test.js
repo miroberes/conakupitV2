@@ -64,7 +64,7 @@ describe("computeUnreadNoteItems", () => {
       currentListId: "list-1",
       uid: UID,
     });
-    expect(result.map((r) => r.itemId)).toEqual(["item-2"]);
+    expect(result.map((r) => r.itemId)).toEqual(["item-2", "item-1"]);
   });
 
   it("falls back to a slugified list name when listSlug is absent", () => {

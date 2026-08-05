@@ -10,19 +10,8 @@ export default function computeUnreadNoteItems({
 }) {
   if (!lists || !uid) return [];
 
-  // Check if any non-current list is owned by a different user and has items available
-  let hasOtherOwnersItems = false;
-  Object.entries(lists).forEach(([listId, list]) => {
-    if (listId !== currentListId && list.ownerId !== uid && otherListsItems[listId]) {
-      hasOtherOwnersItems = true;
-    }
-  });
-
   const entries = [];
   Object.entries(lists).forEach(([listId, list]) => {
-    // Skip current list if there are items from other owners available
-    if (listId === currentListId && hasOtherOwnersItems) return;
-
     const listItems = listId === currentListId ? items : otherListsItems[listId];
     if (!listItems) return;
 
