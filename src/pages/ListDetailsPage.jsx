@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { useLists } from "../contexts/ListsContext";
@@ -169,6 +169,26 @@ function ListDetailsPage() {
     );
     return () => clearTimeout(timer);
   }, [loadingLists, list, navigate]);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    const openNotesItemIdParam = searchParams.get("openNotes");
+    if (!openNotesItemIdParam || !items) return;
+    if (items[openNotesItemIdParam]) {
+      openNotes(openNotesItemIdParam);
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete("openNotes");
+    setSearchParams(next, { replace: true });
+    // Deliberately omits `openNotes`/`setSearchParams` from deps: `openNotes`
+    // is a plain function redefined every ListsContext render (not memoized),
+    // and including it here would re-run this effect (and re-subscribe notes)
+    // on every unrelated context update. The effect's own param-stripping
+    // re-triggers it safely once `searchParams` changes, at which point
+    // `openNotesItemIdParam` is gone and it no-ops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, items]);
 
   const [listItemText, setListItemText] = useState("");
   const [isCreatingListItem, setIsCreatingListItem] = useState(false);

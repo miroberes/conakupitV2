@@ -1188,3 +1188,73 @@ describe("ListDetailsPage notes modal", () => {
     expect(screen.queryByText(/^Diskusia:/)).not.toBeInTheDocument();
   });
 });
+
+describe("ListDetailsPage openNotes query param", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  it("opens the item's notes when items are loaded and openNotes is set, then strips the param from the URL", async () => {
+    const openNotes = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotes,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup?openNotes=item1");
+
+    expect(openNotes).toHaveBeenCalledTimes(1);
+    expect(openNotes).toHaveBeenCalledWith("item1");
+  });
+
+  it("does not call openNotes when the target item id is not in items", async () => {
+    const openNotes = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: { item1: { listItemText: "Mlieko", listItemDone: false } },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotes,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup?openNotes=nonexistent-item");
+
+    expect(openNotes).not.toHaveBeenCalled();
+  });
+
+  it("does not call openNotes before items have loaded", () => {
+    const openNotes = vi.fn();
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: null,
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      openNotes,
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup?openNotes=item1");
+
+    expect(openNotes).not.toHaveBeenCalled();
+  });
+});
