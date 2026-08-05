@@ -67,3 +67,11 @@ export async function shareList(listId, inviteeUid, inviteeEmail) {
 export async function removeShare(listId, uid) {
   store.removeShare(listId, uid);
 }
+
+export async function markNotesViewed(listId, itemId, uid) {
+  store.markNotesViewed(listId, itemId, uid);
+}
+
+export async function markNotesUnread(listId, itemId, uid) {
+  store.markNotesUnread(listId, itemId, uid);
+}

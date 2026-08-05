@@ -80,6 +80,12 @@ const ButtonRow = styled.div`
   align-items: center;
 `;
 
+const ButtonGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
 const ErrorText = styled.p`
   font-size: 0.85rem;
   font-weight: 600;
@@ -102,6 +108,7 @@ function NotesModal({
   isListOwner,
   onAddNote,
   onDeleteNote,
+  onMarkUnread,
   onClose,
 }) {
   const { t, i18n } = useTranslation();
@@ -124,6 +131,7 @@ function NotesModal({
     try {
       await onAddNote(text.trim());
       setText("");
+      onClose();
     } catch (err) {
       setLocalError(err.message);
     } finally {
@@ -181,9 +189,14 @@ function NotesModal({
         <Button visible clicked={handleSubmit} disabled={submitting}>
           {t("notes.submit")}
         </Button>
-        <Button visible btnType="ghost" clicked={onClose}>
-          {t("common.close")}
-        </Button>
+        <ButtonGroup>
+          <Button visible btnType="ghost" clicked={onMarkUnread}>
+            {t("notes.markUnread")}
+          </Button>
+          <Button visible btnType="ghost" clicked={onClose}>
+            {t("common.close")}
+          </Button>
+        </ButtonGroup>
       </ButtonRow>
 
       <DeleteModal

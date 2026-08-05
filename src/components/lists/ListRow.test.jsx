@@ -224,4 +224,43 @@ describe("ListRow discussion icon", () => {
       screen.queryByRole("button", { name: "diskusia k položke" }),
     ).not.toBeInTheDocument();
   });
+
+  it("shows the unread-dot badge on the discussion icon when hasUnreadNotes is true", () => {
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          onOpenNotes={vi.fn()}
+          hasUnreadNotes
+        />
+      </ThemeProvider>,
+    );
+
+    expect(
+      container.querySelector('[data-testid="unread-dot"]'),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the unread-dot badge on the discussion icon when hasUnreadNotes is false or omitted", () => {
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          onOpenNotes={vi.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(container.querySelector('[data-testid="unread-dot"]')).toBeNull();
+  });
 });

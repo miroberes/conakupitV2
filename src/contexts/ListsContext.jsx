@@ -18,6 +18,8 @@ import {
   hasItems,
   markItemDone as serviceMarkItemDone,
   markItemUndone as serviceMarkItemUndone,
+  markNotesUnread as serviceMarkNotesUnread,
+  markNotesViewed as serviceMarkNotesViewed,
   removeShare as serviceRemoveShare,
   shareList as serviceShareList,
   subscribeToItems,
@@ -217,6 +219,17 @@ export function ListsProvider({ children }) {
   };
 
   const closeNotes = () => {
+    if (
+      currentListId &&
+      openNotesItemId &&
+      user &&
+      notes &&
+      Object.keys(notes).length > 0
+    ) {
+      serviceMarkNotesViewed(currentListId, openNotesItemId, user.uid).catch(
+        (err) => setListsError(err.message),
+      );
+    }
     if (notesUnsubRef.current) {
       notesUnsubRef.current();
       notesUnsubRef.current = null;
@@ -240,6 +253,20 @@ export function ListsProvider({ children }) {
   const removeNote = async (noteId) => {
     if (!currentListId || !openNotesItemId) return;
     await serviceDeleteNote(currentListId, openNotesItemId, noteId);
+  };
+
+  const markNotesUnreadAndClose = () => {
+    if (!currentListId || !openNotesItemId || !user) return;
+    serviceMarkNotesUnread(currentListId, openNotesItemId, user.uid).catch(
+      (err) => setListsError(err.message),
+    );
+    if (notesUnsubRef.current) {
+      notesUnsubRef.current();
+      notesUnsubRef.current = null;
+    }
+    setOpenNotesItemId(null);
+    setNotes(null);
+    setLoadingNotes(false);
   };
 
   const shareList = async (listId, email) => {
@@ -286,6 +313,7 @@ export function ListsProvider({ children }) {
     closeNotes,
     addNote,
     removeNote,
+    markNotesUnreadAndClose,
   };
 
   return (

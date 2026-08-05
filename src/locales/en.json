@@ -92,6 +92,7 @@
   "notes.placeholder": "Write a note...",
   "notes.submit": "Add note",
   "notes.delete": "delete note",
+  "notes.markUnread": "mark as unread",
 
   "userMenu.logout": "Log out",
 

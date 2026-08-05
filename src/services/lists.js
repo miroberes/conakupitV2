@@ -18,6 +18,8 @@ export const {
   subscribeToNotes,
   createNote,
   deleteNote,
+  markNotesUnread,
+  markNotesViewed,
   findUserByEmail,
   shareList,
   removeShare,

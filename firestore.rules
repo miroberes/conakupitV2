@@ -41,6 +41,11 @@ service cloud.firestore {
           return (newDone.size() == oldDone.size() + 1 && newUndone.size() == oldUndone.size())
               || (newUndone.size() == oldUndone.size() + 1 && newDone.size() == oldDone.size());
         }
+        function isOwnNotesViewedByKeyOnly() {
+          return request.resource.data.get('notesViewedBy', {})
+            .diff(resource.data.get('notesViewedBy', {}))
+            .affectedKeys().hasOnly([request.auth.uid]);
+        }
 
         allow read: if request.auth != null && isMember();
 
@@ -56,6 +61,11 @@ service cloud.firestore {
                         )
                         || isListOwner()
                         || isCreator()
+                        || (
+                          request.resource.data.diff(resource.data)
+                            .affectedKeys().hasOnly(['lastNoteAt', 'notesViewedBy'])
+                          && isOwnNotesViewedByKeyOnly()
+                        )
                       );
 
         allow delete: if request.auth != null && isMember()

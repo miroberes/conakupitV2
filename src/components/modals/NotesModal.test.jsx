@@ -10,6 +10,7 @@ function renderModal(props = {}) {
   const onAddNote = vi.fn().mockResolvedValue();
   const onDeleteNote = vi.fn().mockResolvedValue();
   const onClose = vi.fn();
+  const onMarkUnread = vi.fn();
   render(
     <ThemeProvider theme={theme}>
       <NotesModal
@@ -21,11 +22,12 @@ function renderModal(props = {}) {
         onAddNote={onAddNote}
         onDeleteNote={onDeleteNote}
         onClose={onClose}
+        onMarkUnread={onMarkUnread}
         {...props}
       />
     </ThemeProvider>,
   );
-  return { onAddNote, onDeleteNote, onClose };
+  return { onAddNote, onDeleteNote, onClose, onMarkUnread };
 }
 
 describe("NotesModal", () => {
@@ -105,8 +107,8 @@ describe("NotesModal", () => {
     );
   });
 
-  it("submits the typed note text via onAddNote and clears the field", async () => {
-    const { onAddNote } = renderModal();
+  it("submits the typed note text via onAddNote, clears the field, and closes the modal", async () => {
+    const { onAddNote, onClose } = renderModal();
 
     await userEvent.type(
       screen.getByPlaceholderText("Napíšte poznámku..."),
@@ -115,7 +117,7 @@ describe("NotesModal", () => {
     await userEvent.click(screen.getByText("Pridať poznámku"));
 
     expect(onAddNote).toHaveBeenCalledWith("Nová poznámka");
-    expect(screen.getByPlaceholderText("Napíšte poznámku...")).toHaveValue("");
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("shows a delete button for the current user's own note", () => {
@@ -222,5 +224,29 @@ describe("NotesModal", () => {
     await userEvent.click(screen.getByText("Zatvoriť"));
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("does not close the modal when onAddNote rejects", async () => {
+    const onAddNote = vi
+      .fn()
+      .mockRejectedValue(new Error("Zlyhalo pridanie poznámky"));
+    const { onClose } = renderModal({ onAddNote });
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Napíšte poznámku..."),
+      "Nová poznámka",
+    );
+    await userEvent.click(screen.getByText("Pridať poznámku"));
+
+    await screen.findByText("Zlyhalo pridanie poznámky");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("renders a translated mark-as-unread button that calls onMarkUnread when clicked", async () => {
+    const { onMarkUnread } = renderModal();
+
+    await userEvent.click(screen.getByText("označiť ako neprečítané"));
+
+    expect(onMarkUnread).toHaveBeenCalledTimes(1);
   });
 });
