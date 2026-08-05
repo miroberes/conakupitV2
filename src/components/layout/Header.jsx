@@ -33,15 +33,25 @@ const HidingNavigation = styled.div`
   }
 `;
 
-function Header({ isAuthenticated, toggleSideMenu }) {
+function Header({
+  isAuthenticated,
+  toggleSideMenu,
+  hasUnreadNotes,
+  unreadNoteItems,
+  onSelectUnreadItem,
+}) {
   const { t } = useTranslation();
   return (
     <StyledHeader>
       <AppName to="/">{t("app.name")}</AppName>
       <HidingNavigation>
-        <NavigationItems isAuthenticated={isAuthenticated} />
+        <NavigationItems
+          isAuthenticated={isAuthenticated}
+          unreadNoteItems={unreadNoteItems}
+          onSelectUnreadItem={onSelectUnreadItem}
+        />
       </HidingNavigation>
-      <SideMenuToggle clicked={toggleSideMenu} />
+      <SideMenuToggle clicked={toggleSideMenu} hasUnreadNotes={hasUnreadNotes} />
     </StyledHeader>
   );
 }

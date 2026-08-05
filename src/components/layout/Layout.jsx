@@ -5,9 +5,12 @@ import "@fontsource/manrope/600.css";
 import "@fontsource/manrope/700.css";
 import React, { useEffect, useState } from "react";
 import styled, { ThemeProvider, createGlobalStyle } from "styled-components";
+import { useNavigate } from "react-router-dom";
 import { buildTheme } from "../../theme";
 import { useAuth } from "../../contexts/AuthContext";
 import { useColorScheme } from "../../contexts/ColorSchemeContext";
+import { useLists } from "../../contexts/ListsContext";
+import unreadNoteItemUrl from "../../utils/unreadNoteItemUrl";
 import {
   autoemail,
   autologin,
@@ -53,6 +56,9 @@ const Main = styled.main``;
 
 function Layout({ children }) {
   const { user, login } = useAuth();
+  const { unreadNoteItems } = useLists();
+  const navigate = useNavigate();
+  const handleSelectUnreadItem = (entry) => navigate(unreadNoteItemUrl(entry));
   const [isSideMenuShown, setIsSideMenuShown] = useState(false);
   const { scheme } = useColorScheme();
   const theme = buildTheme(scheme);
@@ -71,11 +77,16 @@ function Layout({ children }) {
           <Header
             isAuthenticated={!!user}
             toggleSideMenu={() => setIsSideMenuShown((prev) => !prev)}
+            hasUnreadNotes={unreadNoteItems.length > 0}
+            unreadNoteItems={unreadNoteItems}
+            onSelectUnreadItem={handleSelectUnreadItem}
           />
           {isSideMenuShown && (
             <SideMenu
               isAuthenticated={!!user}
               close={() => setIsSideMenuShown(false)}
+              unreadNoteItems={unreadNoteItems}
+              onSelectUnreadItem={handleSelectUnreadItem}
             />
           )}
           <Main>{children}</Main>
