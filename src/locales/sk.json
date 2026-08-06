@@ -26,7 +26,7 @@
   "item.textRequired": "Položka zoznamu neobsahuje žiadny text",
   "item.textTooShort": "Položka zoznamu musí mať aspoň 3 znaky",
   "item.duplicate": "Táto položka sa už v zozname nachádza",
-  "item.editSubmit": "Upraviť",
+  "item.editSubmit": "Uložiť",
   "item.addSubmit": "Pridať",
   "item.historyToggle": "zobraziť históriu položky",
   "item.discussionToggle": "diskusia k položke",

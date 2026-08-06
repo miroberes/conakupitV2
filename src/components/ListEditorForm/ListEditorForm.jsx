@@ -90,6 +90,7 @@ function ListEditorForm({
   updating,
   onChange,
   submitButtonCaption,
+  isSubmitDisabled,
   onCancel,
   catalogItems = [],
   onPickCatalogItem,
@@ -149,7 +150,7 @@ function ListEditorForm({
           <Button visible btnType="ghost" clicked={onCancel} type="button">
             {t("common.cancel")}
           </Button>
-          <Button visible type="submit">
+          <Button visible type="submit" disabled={isSubmitDisabled}>
             {submitButtonCaption}
           </Button>
         </SubmitButtonGroup>

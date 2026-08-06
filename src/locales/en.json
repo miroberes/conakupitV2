@@ -26,7 +26,7 @@
   "item.textRequired": "The list item has no text",
   "item.textTooShort": "The list item must be at least 3 characters long",
   "item.duplicate": "This item is already on the list",
-  "item.editSubmit": "Edit",
+  "item.editSubmit": "Save",
   "item.addSubmit": "Add",
   "item.historyToggle": "show item history",
   "item.discussionToggle": "item discussion",

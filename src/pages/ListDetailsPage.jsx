@@ -526,6 +526,10 @@ function ListDetailsPage() {
   const submitButtonCaption = isUpdating
     ? t("item.editSubmit")
     : t("item.addSubmit");
+  const isSubmitDisabled =
+    isUpdating &&
+    editingItem.listItemText.trim() ===
+      (items[editingItem.id]?.listItemText ?? "").trim();
   return (
     <div>
       <HeaderRow>
@@ -634,6 +638,7 @@ function ListDetailsPage() {
                 }
               }}
               submitButtonCaption={submitButtonCaption}
+              isSubmitDisabled={isSubmitDisabled}
               onCancel={cancelListItemEditingHandler}
               catalogItems={presetCategory ? [] : catalogItems}
               onPickCatalogItem={
