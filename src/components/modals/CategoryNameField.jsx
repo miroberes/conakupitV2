@@ -24,14 +24,21 @@ const SuggestionChip = styled.button`
   }
 `;
 
-function CategoryNameField({ value, onChange, categories, placeholder }) {
+function CategoryNameField({
+  value,
+  onChange,
+  categories,
+  placeholder,
+  excludeCategory,
+}) {
   const trimmedValue = value.trim();
+  const pool = excludeCategory
+    ? categories.filter((c) => c !== excludeCategory)
+    : categories;
   const suggestions = (
     trimmedValue
-      ? categories.filter((c) =>
-          c.toLowerCase().includes(trimmedValue.toLowerCase()),
-        )
-      : categories
+      ? pool.filter((c) => c.toLowerCase().includes(trimmedValue.toLowerCase()))
+      : pool
   )
     .slice()
     .sort((a, b) => a.localeCompare(b));

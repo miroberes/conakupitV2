@@ -616,6 +616,9 @@ function ListDetailsPage() {
             <MoveItemCategoryForm
               itemText={editingItem.listItemText}
               categories={categorySuggestionNames}
+              currentCategory={
+                categories.find((c) => c.id === editingItem.categoryId)?.name
+              }
               onSave={(categoryName) =>
                 handleReassignItemCategory(
                   editingItem.id,

@@ -279,6 +279,26 @@ describe("CatalogManageModal", () => {
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
+  it("excludes the item's own category from the move-to suggestion chips", async () => {
+    const ZELENINA = {
+      id: "cat-4",
+      name: "Zelenina",
+      createdBy: "alice",
+      isSystem: false,
+    };
+    renderModal({ categories: [...CATEGORIES, ZELENINA] });
+    await expandMyCatalog();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Mliečne" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zelenina" })).toBeInTheDocument();
+  });
+
   it("moves an item to a new (existing) category and calls onMoveItemToCategory", async () => {
     const { onMoveItemToCategory } = renderModal();
     await expandMyCatalog();

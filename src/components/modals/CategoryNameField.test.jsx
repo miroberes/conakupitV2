@@ -67,6 +67,12 @@ describe("CategoryNameField", () => {
     ]);
   });
 
+  it("excludes the given excludeCategory from the suggestions", () => {
+    renderField({ excludeCategory: "Mliečne" });
+    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
+    expect(screen.getByText("Pekáreň")).toBeInTheDocument();
+  });
+
   it("calls onChange with a suggestion's name when clicked", async () => {
     const { onChange } = renderField();
     await userEvent.click(screen.getByText("Mliečne"));
