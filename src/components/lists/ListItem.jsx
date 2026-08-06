@@ -13,9 +13,9 @@ const StyledListItem = styled.span`
     props.$done ? props.theme.colors.textMuted : props.theme.colors.text};
 `;
 
-function ListItem({ done, clicked, content }) {
+function ListItem({ done, clickable, content }) {
   return (
-    <StyledListItem $done={done} $clickable={!!clicked} onClick={clicked}>
+    <StyledListItem $done={done} $clickable={clickable}>
       {content}
     </StyledListItem>
   );

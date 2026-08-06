@@ -17,6 +17,7 @@ const StyledListRow = styled.div`
   gap: 10px;
   padding: 9px 12px;
   box-sizing: border-box;
+  cursor: ${(props) => (props.$clickable ? "pointer" : "default")};
 
   .row-actions {
     opacity: 0.5;
@@ -70,24 +71,30 @@ function ListRow({
   ].sort((a, b) => b.at - a.at);
 
   const showHistoryToggle = isSharedList && historyEntries.length > 0;
+  const isRowClickable = !!itemKey && canEditOrDelete;
 
   return (
     <StyledListRowContainer>
-      <StyledListRow>
+      <StyledListRow
+        $clickable={isRowClickable}
+        onClick={isRowClickable ? clicked : undefined}
+      >
         {itemKey && (
           <Checkbox
             checked={!!done}
-            onChange={() => markdone(itemKey)}
+            onChange={(event) => {
+              event.stopPropagation();
+              markdone(itemKey);
+            }}
             label={t("item.markDone")}
           />
         )}
-        <ListItem
-          content={content}
-          done={done}
-          clicked={canEditOrDelete ? clicked : undefined}
-        />
+        <ListItem content={content} done={done} clickable={isRowClickable} />
         {itemKey ? (
-          <div className="row-actions">
+          <div
+            className="row-actions"
+            onClick={(event) => event.stopPropagation()}
+          >
             {showHistoryToggle && (
               <IconButton
                 icon={HistoryIcon}
