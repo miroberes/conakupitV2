@@ -796,7 +796,7 @@ describe("ListDetailsPage add item from category header", () => {
       screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
     );
     expect(screen.getByText("Nová položka – Nezaradené")).toBeInTheDocument();
-    await userEvent.type(screen.getByRole("textbox"), "Hruška");
+    await userEvent.type(screen.getAllByRole("textbox")[0], "Hruška");
     await userEvent.click(screen.getByText("Pridať"));
 
     expect(saveToCatalog).not.toHaveBeenCalled();
@@ -939,6 +939,153 @@ describe("ListDetailsPage add item from category header", () => {
 
     expect(createItem).not.toHaveBeenCalled();
     expect(screen.getByText("Chyba: Položka zoznamu musí mať aspoň 3 znaky")).toBeInTheDocument();
+  });
+
+  it("named category, checkbox unchecked (default): creates the item and saves it to the catalog", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-1");
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      { isInCatalog: () => false, saveToCatalog, categories },
+      {
+        createItem,
+        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Neukladať položku aj do katalógu" }),
+    ).toHaveAttribute("aria-checked", "false");
+    await userEvent.type(screen.getByRole("textbox"), "Maslo");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(saveToCatalog).toHaveBeenCalledWith("Maslo", "Mliečne");
+    expect(createItem).toHaveBeenCalledWith("Maslo", "cat-1");
+  });
+
+  it("named category, checkbox checked: creates the item in the category only, no catalog write", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn();
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      { isInCatalog: () => false, saveToCatalog, categories },
+      {
+        createItem,
+        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+    );
+    await userEvent.type(screen.getByRole("textbox"), "Maslo");
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Neukladať položku aj do katalógu" }),
+    );
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(createItem).toHaveBeenCalledWith("Maslo", "cat-1");
+  });
+
+  it("Nezaradené with a category name filled in: saves to the catalog under that category and categorizes the item", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    setup(
+      { isInCatalog: () => false, saveToCatalog },
+      {
+        createItem,
+        items: { item1: { listItemText: "Banán", listItemDone: false } },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+    );
+    await userEvent.type(screen.getAllByRole("textbox")[0], "Hruška");
+    await userEvent.type(
+      screen.getByPlaceholderText("Kategória pre katalóg (voliteľné)"),
+      "Ovocie",
+    );
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(saveToCatalog).toHaveBeenCalledWith("Hruška", "Ovocie");
+    expect(createItem).toHaveBeenCalledWith("Hruška", "cat-new");
+  });
+
+  it("Nezaradené left blank: creates the item with no category and does not touch the catalog", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn();
+    setup(
+      { isInCatalog: () => false, saveToCatalog },
+      {
+        createItem,
+        items: { item1: { listItemText: "Banán", listItemDone: false } },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+    );
+    expect(
+      screen.getByPlaceholderText("Kategória pre katalóg (voliteľné)"),
+    ).toHaveValue("");
+    await userEvent.type(screen.getAllByRole("textbox")[0], "Hruška");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(createItem).toHaveBeenCalledWith("Hruška", undefined);
+  });
+
+  it("named category, item already in catalog: no checkbox is rendered", async () => {
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      { isInCatalog: () => true, categories },
+      { items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } } },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+    );
+    await userEvent.type(screen.getByRole("textbox"), "Maslo");
+
+    expect(
+      screen.queryByRole("checkbox", { name: "Neukladať položku aj do katalógu" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("leaves the form open and does not create the item if saveToCatalog fails for Nezaradené with a category filled in", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue(null);
+    setup(
+      { isInCatalog: () => false, saveToCatalog },
+      {
+        createItem,
+        items: { item1: { listItemText: "Banán", listItemDone: false } },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+    );
+    await userEvent.type(screen.getAllByRole("textbox")[0], "Hruška");
+    await userEvent.type(
+      screen.getByPlaceholderText("Kategória pre katalóg (voliteľné)"),
+      "Ovocie",
+    );
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("textbox")[0]).toBeInTheDocument();
   });
 });
 
