@@ -87,6 +87,7 @@
   "catalog.moveItem": "move item to another category",
   "catalog.uncategorized": "Uncategorized",
   "catalog.categoryNotEmpty": "The category \"{{name}}\" is not empty. Remove its items before deleting the category.",
+  "catalog.reservedCategoryName": "\"{{name}}\" is a reserved name",
   "catalog.addItemToCategory": "add item to category",
   "catalog.newCategory": "+ New category",
   "catalog.createCategorySubmit": "Create category",
