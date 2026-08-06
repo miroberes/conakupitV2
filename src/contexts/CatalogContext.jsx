@@ -163,7 +163,7 @@ export function CatalogProvider({ children }) {
       const trimmedName = categoryName.trim();
       const manageable = categories.filter((c) => canManageCategory(c));
       const existing = manageable.find(
-        (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+        (c) => normalizeForComparison(c.name) === normalizeForComparison(trimmedName),
       );
       const categoryId =
         existing?.id ??
@@ -181,7 +181,7 @@ export function CatalogProvider({ children }) {
       assertNotReserved(categoryName);
       const trimmedName = categoryName.trim();
       const existing = ownAndSystemCategories.find(
-        (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+        (c) => normalizeForComparison(c.name) === normalizeForComparison(trimmedName),
       );
       if (existing) {
         setCatalogError(null);

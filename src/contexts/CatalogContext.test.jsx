@@ -821,6 +821,24 @@ describe("CatalogContext resolveOwnCategoryId", () => {
     expect(screen.getByTestId("result")).toHaveTextContent("null");
     expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
   });
+
+  it("reuses the user's own category when the typed name differs only by diacritics", async () => {
+    render(
+      <CatalogProvider>
+        <ResolveOwnCategoryIdNameProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      { id: "cat-1", name: "Čaj", createdBy: "test-uid", isSystem: false },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.type(screen.getByRole("textbox"), "caj");
+    await userEvent.click(screen.getByText("resolve-own"));
+
+    expect(createCategory).not.toHaveBeenCalled();
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-1");
+  });
 });
 
 function ResolveCategoryIdProbe() {
