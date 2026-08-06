@@ -517,6 +517,44 @@ describe("ListDetailsPage valid list", () => {
     expect(updateItem).toHaveBeenCalledWith("item1", { listItemText: "Chlieb" });
   });
 
+  it("excludes the item's current category from the move-to suggestion chips", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: false,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+      },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      categories: [
+        { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+        { id: "cat-2", name: "Zelenina", createdBy: "user-1", isSystem: false },
+      ],
+      categorySuggestionNames: ["Mliečne", "Zelenina"],
+    });
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Mlieko"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+
+    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
+    expect(screen.getByText("Zelenina")).toBeInTheDocument();
+  });
+
   it("disables the save button until the item text is actually changed", async () => {
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
@@ -735,6 +773,7 @@ describe("ListDetailsPage add item from category header", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
     );
+    expect(screen.getByText("Nová položka – Mliečne")).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
     await userEvent.click(screen.getByText("Pridať"));
 
@@ -756,6 +795,7 @@ describe("ListDetailsPage add item from category header", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
     );
+    expect(screen.getByText("Nová položka – Nezaradené")).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox"), "Hruška");
     await userEvent.click(screen.getByText("Pridať"));
 

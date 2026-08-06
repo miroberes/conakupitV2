@@ -616,6 +616,9 @@ function ListDetailsPage() {
             <MoveItemCategoryForm
               itemText={editingItem.listItemText}
               categories={categorySuggestionNames}
+              currentCategory={
+                categories.find((c) => c.id === editingItem.categoryId)?.name
+              }
               onSave={(categoryName) =>
                 handleReassignItemCategory(
                   editingItem.id,
@@ -631,7 +634,13 @@ function ListDetailsPage() {
           ) : (
             <>
               <ItemFormTitle>
-                {t(isUpdating ? "item.editTitle" : "item.addTitle")}
+                {isUpdating
+                  ? t("item.editTitle")
+                  : presetCategory
+                    ? t("item.addTitleInCategory", {
+                        category: presetCategory.categoryName,
+                      })
+                    : t("item.addTitle")}
               </ItemFormTitle>
               <ListEditorForm
                 onSubmit={listItemFormSubmitHandler}

@@ -31,6 +31,16 @@ describe("MoveItemCategoryForm", () => {
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
+  it("excludes the item's current category from the suggestion chips", () => {
+    renderForm({
+      categories: ["Mliečne", "Zelenina"],
+      currentCategory: "Mliečne",
+    });
+
+    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
+    expect(screen.getByText("Zelenina")).toBeInTheDocument();
+  });
+
   it("calls onSave with the trimmed typed category name", async () => {
     const onSave = vi.fn().mockResolvedValue(true);
     renderForm({ onSave });

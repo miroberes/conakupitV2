@@ -37,7 +37,13 @@ const Prompt = styled.p`
   margin: 0;
 `;
 
-function MoveItemCategoryForm({ itemText, categories, onSave, onCancel }) {
+function MoveItemCategoryForm({
+  itemText,
+  categories,
+  currentCategory,
+  onSave,
+  onCancel,
+}) {
   const { t } = useTranslation();
   const [categoryName, setCategoryName] = useState("");
   const [error, setError] = useState(null);
@@ -66,6 +72,7 @@ function MoveItemCategoryForm({ itemText, categories, onSave, onCancel }) {
         value={categoryName}
         onChange={setCategoryName}
         categories={categories}
+        excludeCategory={currentCategory}
         placeholder={t("catalog.categoryPlaceholder")}
       />
       {error && <Error>{error}</Error>}

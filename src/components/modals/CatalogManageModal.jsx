@@ -275,6 +275,7 @@ function CatalogManageModal({
                 value={moveCategoryName}
                 onChange={setMoveCategoryName}
                 categories={manageableCategoryNames}
+                excludeCategory={category.name}
                 placeholder={t("catalog.categoryPlaceholder")}
               />
               <EditButtonRow>
