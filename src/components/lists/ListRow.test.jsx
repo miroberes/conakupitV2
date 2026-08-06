@@ -84,7 +84,7 @@ describe("ListRow edit/delete gating", () => {
 });
 
 describe("ListRow click target", () => {
-  it("opens edit when clicking empty row space, not just the text", async () => {
+  it("opens edit when clicking the text area, even off the text itself", async () => {
     const clicked = vi.fn();
     render(
       <ThemeProvider theme={theme}>
@@ -100,6 +100,7 @@ describe("ListRow click target", () => {
       </ThemeProvider>,
     );
 
+    // click the wrapping div, not the text node itself
     await userEvent.click(screen.getByText("Mlieko").parentElement);
 
     expect(clicked).toHaveBeenCalledTimes(1);
@@ -171,6 +172,28 @@ describe("ListRow click target", () => {
     await userEvent.click(screen.getByRole("button", { name: "delete list item" }));
 
     expect(onDelete).toHaveBeenCalledWith("item-1");
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it("does not open edit when clicking the row's own padding, outside the text area", async () => {
+    const clicked = vi.fn();
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={clicked}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          canEditOrDelete
+        />
+      </ThemeProvider>,
+    );
+
+    const row = screen.getByText("Mlieko").parentElement.parentElement;
+    await userEvent.click(row);
+
     expect(clicked).not.toHaveBeenCalled();
   });
 });
