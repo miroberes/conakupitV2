@@ -510,9 +510,42 @@ describe("ListDetailsPage valid list", () => {
 
     await userEvent.clear(textbox);
     await userEvent.type(textbox, "Chlieb");
-    await userEvent.click(screen.getByText("Upraviť"));
+    await userEvent.click(screen.getByText("Uložiť"));
 
     expect(updateItem).toHaveBeenCalledWith("item1", { listItemText: "Chlieb" });
+  });
+
+  it("disables the save button until the item text is actually changed", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {
+        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+      },
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Mlieko"));
+
+    const saveButton = screen.getByText("Uložiť");
+    const textbox = screen.getByRole("textbox");
+
+    expect(saveButton).toBeDisabled();
+
+    await userEvent.clear(textbox);
+    await userEvent.type(textbox, "Chlieb");
+    expect(saveButton).toBeEnabled();
+
+    await userEvent.clear(textbox);
+    await userEvent.type(textbox, "Mlieko");
+    expect(saveButton).toBeDisabled();
   });
 
   it("closes the item edit form when clicking outside the dialog, without saving", async () => {

@@ -192,6 +192,18 @@ describe("ListEditorForm textarea sizing", () => {
   });
 });
 
+describe("ListEditorForm submit button disabled state", () => {
+  it("is enabled by default", () => {
+    renderForm();
+    expect(screen.getByRole("button", { name: "Pridať" })).toBeEnabled();
+  });
+
+  it("is disabled when isSubmitDisabled is true", () => {
+    renderForm({ isSubmitDisabled: true });
+    expect(screen.getByRole("button", { name: "Pridať" })).toBeDisabled();
+  });
+});
+
 describe("ListEditorForm errorMessage", () => {
   it("renders nothing when errorMessage is not set", () => {
     renderForm();
