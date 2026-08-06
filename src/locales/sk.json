@@ -87,6 +87,7 @@
   "catalog.moveItem": "presunúť položku do inej kategórie",
   "catalog.uncategorized": "Nezaradené",
   "catalog.categoryNotEmpty": "Kategória \"{{name}}\" nie je prázdna. Pred zmazaním kategórie z nej odstráňte položky.",
+  "catalog.reservedCategoryName": "Názov \"{{name}}\" je vyhradený systémom",
   "catalog.addItemToCategory": "pridať položku do kategórie",
   "catalog.newCategory": "+ Nová kategória",
   "catalog.createCategorySubmit": "Vytvoriť kategóriu",

@@ -19,8 +19,26 @@ import {
   updateCatalogItem as serviceUpdateCatalogItem,
 } from "../services/catalog";
 import { useAuth } from "./AuthContext";
+import en from "../locales/en.json";
+import sk from "../locales/sk.json";
 
 const CatalogContext = createContext(null);
+
+// Cross-script homoglyphs (e.g. Cyrillic look-alikes) and non-decomposable
+// Latin-extended letters (ø, đ, ß, ł) are not caught by this normalization —
+// out of scope for this guard, see issue #139.
+const normalizeForComparison = (s) =>
+  s
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+
+const RESERVED_CATEGORY_NAMES = new Set(
+  [sk["catalog.uncategorized"], en["catalog.uncategorized"]].map(
+    normalizeForComparison,
+  ),
+);
 
 export function CatalogProvider({ children }) {
   const { t } = useTranslation();
@@ -29,6 +47,14 @@ export function CatalogProvider({ children }) {
   const [categories, setCategories] = useState([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [catalogError, setCatalogError] = useState(null);
+
+  const assertNotReserved = (name) => {
+    if (RESERVED_CATEGORY_NAMES.has(normalizeForComparison(name))) {
+      throw new Error(
+        t("catalog.reservedCategoryName", { name: name.trim() }),
+      );
+    }
+  };
 
   useEffect(() => {
     if (!user) {
@@ -133,6 +159,7 @@ export function CatalogProvider({ children }) {
 
   const resolveOwnCategoryId = async (categoryName) => {
     try {
+      assertNotReserved(categoryName);
       const trimmedName = categoryName.trim();
       const manageable = categories.filter((c) => canManageCategory(c));
       const existing = manageable.find(
@@ -151,6 +178,7 @@ export function CatalogProvider({ children }) {
 
   const resolveCategoryId = async (categoryName) => {
     try {
+      assertNotReserved(categoryName);
       const trimmedName = categoryName.trim();
       const existing = ownAndSystemCategories.find(
         (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase(),
@@ -224,6 +252,7 @@ export function CatalogProvider({ children }) {
 
   const renameCategory = async (categoryId, newName) => {
     try {
+      assertNotReserved(newName);
       await serviceRenameCategory(categoryId, newName);
       setCatalogError(null);
       return true;

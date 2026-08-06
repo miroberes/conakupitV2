@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import "../i18n";
+import i18n from "../i18n";
 import {
   createCategory,
   deleteCatalogItem,
@@ -935,6 +935,146 @@ describe("CatalogContext resolveCategoryId", () => {
     expect(screen.getByTestId("result")).toHaveTextContent("null");
     expect(screen.getByTestId("error")).toHaveTextContent("permission denied");
   });
+});
+
+const RESERVED_NAME_VARIANTS = [
+  "Nezaradené",
+  "nezaradene",
+  "  NEZARADENÉ  ",
+  "Uncategorized",
+  "uncategorized",
+];
+
+function ResolveOwnCategoryIdNameProbe() {
+  const { resolveOwnCategoryId, catalogError } = useCatalog();
+  const [name, setName] = useState("");
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <input value={name} onChange={(e) => setName(e.target.value)} />
+      <button
+        type="button"
+        onClick={async () => setResult(await resolveOwnCategoryId(name))}
+      >
+        resolve-own
+      </button>
+      <span data-testid="result">{result ?? "null"}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
+    </div>
+  );
+}
+
+describe("CatalogContext resolveOwnCategoryId reserved name guard", () => {
+  it.each(RESERVED_NAME_VARIANTS)(
+    "rejects %j without creating a category",
+    async (name) => {
+      render(
+        <CatalogProvider>
+          <ResolveOwnCategoryIdNameProbe />
+        </CatalogProvider>,
+      );
+      emitCategories([]);
+      emitCatalog([]);
+
+      await userEvent.type(screen.getByRole("textbox"), name);
+      await userEvent.click(screen.getByText("resolve-own"));
+
+      expect(createCategory).not.toHaveBeenCalled();
+      expect(screen.getByTestId("result")).toHaveTextContent("null");
+      expect(screen.getByTestId("error")).toHaveTextContent(
+        i18n.t("catalog.reservedCategoryName", { name: name.trim() }),
+      );
+    },
+  );
+});
+
+function ResolveCategoryIdNameProbe() {
+  const { resolveCategoryId, catalogError } = useCatalog();
+  const [name, setName] = useState("");
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <input value={name} onChange={(e) => setName(e.target.value)} />
+      <button
+        type="button"
+        onClick={async () => setResult(await resolveCategoryId(name))}
+      >
+        resolve
+      </button>
+      <span data-testid="result">{result ?? "null"}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
+    </div>
+  );
+}
+
+describe("CatalogContext resolveCategoryId reserved name guard", () => {
+  it.each(RESERVED_NAME_VARIANTS)(
+    "rejects %j without creating a category",
+    async (name) => {
+      render(
+        <CatalogProvider>
+          <ResolveCategoryIdNameProbe />
+        </CatalogProvider>,
+      );
+      emitCategories([]);
+      emitCatalog([]);
+
+      await userEvent.type(screen.getByRole("textbox"), name);
+      await userEvent.click(screen.getByText("resolve"));
+
+      expect(createCategory).not.toHaveBeenCalled();
+      expect(screen.getByTestId("result")).toHaveTextContent("null");
+      expect(screen.getByTestId("error")).toHaveTextContent(
+        i18n.t("catalog.reservedCategoryName", { name: name.trim() }),
+      );
+    },
+  );
+});
+
+function RenameCategoryNameProbe() {
+  const { renameCategory: contextRenameCategory, catalogError } =
+    useCatalog();
+  const [newName, setNewName] = useState("");
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <input value={newName} onChange={(e) => setNewName(e.target.value)} />
+      <button
+        type="button"
+        onClick={async () =>
+          setResult(await contextRenameCategory("cat-1", newName))
+        }
+      >
+        rename
+      </button>
+      <span data-testid="result">{String(result)}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
+    </div>
+  );
+}
+
+describe("CatalogContext renameCategory reserved name guard", () => {
+  it.each(RESERVED_NAME_VARIANTS)(
+    "rejects %j without calling the rename service",
+    async (newName) => {
+      render(
+        <CatalogProvider>
+          <RenameCategoryNameProbe />
+        </CatalogProvider>,
+      );
+      emitCategories([]);
+      emitCatalog([]);
+
+      await userEvent.type(screen.getByRole("textbox"), newName);
+      await userEvent.click(screen.getByText("rename"));
+
+      expect(renameCategory).not.toHaveBeenCalled();
+      expect(screen.getByTestId("result")).toHaveTextContent("false");
+      expect(screen.getByTestId("error")).toHaveTextContent(
+        i18n.t("catalog.reservedCategoryName", { name: newName.trim() }),
+      );
+    },
+  );
 });
 
 function FindOwnCatalogItemProbe({ text }) {
