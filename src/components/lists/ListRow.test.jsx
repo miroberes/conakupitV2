@@ -53,6 +53,9 @@ describe("ListRow edit/delete gating", () => {
     expect(
       screen.getByRole("checkbox", { name: "mark list item as done" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Mlieko").parentElement).toHaveStyle({
+      cursor: "default",
+    });
   });
 
   it("shows the delete button and a clickable item when canEditOrDelete is true", () => {
@@ -74,6 +77,9 @@ describe("ListRow edit/delete gating", () => {
       screen.getByRole("button", { name: "delete list item" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Mlieko")).toHaveStyle({ cursor: "pointer" });
+    expect(screen.getByText("Mlieko").parentElement).toHaveStyle({
+      cursor: "pointer",
+    });
   });
 });
 

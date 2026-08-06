@@ -17,6 +17,7 @@ const StyledListRow = styled.div`
   gap: 10px;
   padding: 9px 12px;
   box-sizing: border-box;
+  cursor: ${(props) => (props.$clickable ? "pointer" : "default")};
 
   .row-actions {
     opacity: 0.5;
@@ -70,10 +71,11 @@ function ListRow({
   ].sort((a, b) => b.at - a.at);
 
   const showHistoryToggle = isSharedList && historyEntries.length > 0;
+  const isRowClickable = !!itemKey && canEditOrDelete;
 
   return (
     <StyledListRowContainer>
-      <StyledListRow>
+      <StyledListRow $clickable={isRowClickable}>
         {itemKey && (
           <Checkbox
             checked={!!done}
