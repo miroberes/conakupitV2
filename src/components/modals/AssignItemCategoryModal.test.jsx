@@ -99,6 +99,16 @@ describe("AssignItemCategoryModal", () => {
     expect(screen.getByText(/do kategórie:/)).toBeInTheDocument();
   });
 
+  it("shows the save-to-catalog title when alsoSaveToCatalog is true", () => {
+    renderModal({ alsoSaveToCatalog: true });
+    expect(screen.getByText("Uložiť do katalógu")).toBeInTheDocument();
+  });
+
+  it("shows the assign-only title when alsoSaveToCatalog is false", () => {
+    renderModal({ alsoSaveToCatalog: false });
+    expect(screen.getByText("Priradiť ku kategórii")).toBeInTheDocument();
+  });
+
   it("re-enables the Save button after onConfirm rejects", async () => {
     // handleConfirm intentionally lets a throwing onConfirm keep propagating
     // (belt-and-suspenders for future consumers) after clearing submitting

@@ -26,9 +26,15 @@ const SuggestionChip = styled.button`
 
 function CategoryNameField({ value, onChange, categories, placeholder }) {
   const trimmedValue = value.trim();
-  const suggestions = trimmedValue
-    ? categories.filter((c) => c.toLowerCase().includes(trimmedValue.toLowerCase()))
-    : categories;
+  const suggestions = (
+    trimmedValue
+      ? categories.filter((c) =>
+          c.toLowerCase().includes(trimmedValue.toLowerCase()),
+        )
+      : categories
+  )
+    .slice()
+    .sort((a, b) => a.localeCompare(b));
 
   return (
     <>

@@ -24,6 +24,13 @@ const Error = styled.p`
   margin: 0;
 `;
 
+const Title = styled.h3`
+  font-family: ${(props) => props.theme.font.display};
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  color: ${(props) => props.theme.colors.text};
+`;
+
 const Prompt = styled.p`
   font-size: 0.9rem;
   color: ${(props) => props.theme.colors.text};
@@ -49,6 +56,7 @@ function MoveItemCategoryForm({ itemText, categories, onSave, onCancel }) {
 
   return (
     <Form>
+      <Title>{t("catalog.moveModalTitle")}</Title>
       <Prompt>
         <Trans i18nKey="catalog.moveModalPrompt" values={{ itemText }}>
           Presunúť <strong>{{ itemText }}</strong> do kategórie:

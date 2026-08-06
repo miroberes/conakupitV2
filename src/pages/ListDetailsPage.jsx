@@ -63,6 +63,13 @@ const OwnerTag = styled.span`
   margin-left: 4px;
 `;
 
+const ItemFormTitle = styled.h3`
+  font-family: ${(props) => props.theme.font.display};
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  color: ${(props) => props.theme.colors.text};
+`;
+
 const NotFoundMessage = styled.div`
   padding: 40px 20px;
   text-align: center;
@@ -622,40 +629,49 @@ function ListDetailsPage() {
               onCancel={() => setIsReassigningCategory(false)}
             />
           ) : (
-            <ListEditorForm
-              onSubmit={listItemFormSubmitHandler}
-              updating={isUpdating}
-              listItemUpdating={editingItem}
-              listItemText={listItemText}
-              onChange={(e) => {
-                if (isUpdating) {
-                  setEditingItem((prev) => ({
-                    ...prev,
-                    listItemText: e.target.value,
-                  }));
-                } else {
-                  setListItemText(e.target.value);
+            <>
+              <ItemFormTitle>
+                {t(isUpdating ? "item.editTitle" : "item.addTitle")}
+              </ItemFormTitle>
+              <ListEditorForm
+                onSubmit={listItemFormSubmitHandler}
+                updating={isUpdating}
+                listItemUpdating={editingItem}
+                listItemText={listItemText}
+                onChange={(e) => {
+                  if (isUpdating) {
+                    setEditingItem((prev) => ({
+                      ...prev,
+                      listItemText: e.target.value,
+                    }));
+                  } else {
+                    setListItemText(e.target.value);
+                  }
+                }}
+                submitButtonCaption={submitButtonCaption}
+                isSubmitDisabled={isSubmitDisabled}
+                onCancel={cancelListItemEditingHandler}
+                catalogItems={presetCategory ? [] : catalogItems}
+                onPickCatalogItem={
+                  isUpdating || presetCategory
+                    ? undefined
+                    : handlePickCatalogItemFromAutocomplete
                 }
-              }}
-              submitButtonCaption={submitButtonCaption}
-              isSubmitDisabled={isSubmitDisabled}
-              onCancel={cancelListItemEditingHandler}
-              catalogItems={presetCategory ? [] : catalogItems}
-              onPickCatalogItem={
-                isUpdating || presetCategory ? undefined : handlePickCatalogItemFromAutocomplete
-              }
-              onOpenCatalogPicker={
-                isUpdating || presetCategory ? undefined : handleOpenCatalogPicker
-              }
-              onOpenMoveCategory={
-                isUpdating ? () => setIsReassigningCategory(true) : undefined
-              }
-              errorMessage={
-                isCatalogPickerVisible
-                  ? null
-                  : error || (presetCategory ? catalogError : null)
-              }
-            />
+                onOpenCatalogPicker={
+                  isUpdating || presetCategory
+                    ? undefined
+                    : handleOpenCatalogPicker
+                }
+                onOpenMoveCategory={
+                  isUpdating ? () => setIsReassigningCategory(true) : undefined
+                }
+                errorMessage={
+                  isCatalogPickerVisible
+                    ? null
+                    : error || (presetCategory ? catalogError : null)
+                }
+              />
+            </>
           )}
         </Modal>
       )}

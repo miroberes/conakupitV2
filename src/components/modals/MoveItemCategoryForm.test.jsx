@@ -21,6 +21,11 @@ function renderForm(props = {}) {
 }
 
 describe("MoveItemCategoryForm", () => {
+  it("renders the move title", () => {
+    renderForm();
+    expect(screen.getByText("Presunúť do kategórie")).toBeInTheDocument();
+  });
+
   it("shows the item's own name in the prompt", () => {
     renderForm();
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
