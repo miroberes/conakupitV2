@@ -1125,15 +1125,17 @@ describe("ListDetailsPage item reassignment", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
     );
-    const moveDialog = screen.getAllByRole("dialog").at(-1);
+    const moveGroup = screen.getByRole("group", {
+      name: "Presunúť do kategórie",
+    });
     await userEvent.type(
-      within(moveDialog).getByPlaceholderText("Kategória"),
+      within(moveGroup).getByPlaceholderText("Kategória"),
       categoryName,
     );
-    await userEvent.click(within(moveDialog).getByText("Uložiť"));
+    await userEvent.click(within(moveGroup).getByText("Uložiť"));
   }
 
-  it("keeps the item edit dialog visible, stacked underneath the reassign-category dialog", async () => {
+  it("keeps the item edit dialog visible alongside the reassign-category form, in the same dialog", async () => {
     setup();
 
     await userEvent.click(screen.getByText("Mlieko"));
@@ -1141,7 +1143,7 @@ describe("ListDetailsPage item reassignment", () => {
       screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
     );
 
-    expect(screen.getAllByRole("dialog")).toHaveLength(2);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(screen.getByText("Upraviť položku")).toBeInTheDocument();
     expect(screen.getByText("Presunúť do kategórie")).toBeInTheDocument();
   });

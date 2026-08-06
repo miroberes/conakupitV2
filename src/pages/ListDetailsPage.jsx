@@ -659,29 +659,27 @@ function ListDetailsPage() {
                 : error || (presetCategory ? catalogError : null)
             }
           />
+          {isUpdating && isReassigningCategory && (
+            <MoveItemCategoryForm
+              itemText={editingItem.listItemText}
+              categories={categorySuggestionNames}
+              currentCategory={
+                categories.find((c) => c.id === editingItem.categoryId)?.name
+              }
+              onSave={(categoryName) =>
+                handleReassignItemCategory(
+                  editingItem.id,
+                  editingItem.listItemText,
+                  categoryName,
+                ).then((success) => {
+                  if (success) setIsReassigningCategory(false);
+                  return success;
+                })
+              }
+              onCancel={() => setIsReassigningCategory(false)}
+            />
+          )}
         </Modal>
-      )}
-
-      {isUpdating && (
-        <MoveItemCategoryForm
-          visible={isReassigningCategory}
-          itemText={editingItem.listItemText}
-          categories={categorySuggestionNames}
-          currentCategory={
-            categories.find((c) => c.id === editingItem.categoryId)?.name
-          }
-          onSave={(categoryName) =>
-            handleReassignItemCategory(
-              editingItem.id,
-              editingItem.listItemText,
-              categoryName,
-            ).then((success) => {
-              if (success) setIsReassigningCategory(false);
-              return success;
-            })
-          }
-          onCancel={() => setIsReassigningCategory(false)}
-        />
       )}
 
       <ListOfItems

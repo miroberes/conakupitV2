@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
-import Modal from "../ui/Modal";
 import CategoryNameField from "./CategoryNameField";
 
 const Form = styled.div`
@@ -10,6 +9,9 @@ const Form = styled.div`
   flex-direction: column;
   gap: 8px;
   width: 100%;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid ${(props) => props.theme.colors.border};
 `;
 
 const ButtonRow = styled.div`
@@ -39,7 +41,6 @@ const Prompt = styled.p`
 `;
 
 function MoveItemCategoryForm({
-  visible,
   itemText,
   categories,
   currentCategory,
@@ -49,8 +50,6 @@ function MoveItemCategoryForm({
   const { t } = useTranslation();
   const [categoryName, setCategoryName] = useState("");
   const [error, setError] = useState(null);
-
-  if (!visible) return null;
 
   const save = async () => {
     const trimmed = categoryName.trim();
@@ -65,32 +64,30 @@ function MoveItemCategoryForm({
   };
 
   return (
-    <Modal onClose={onCancel}>
-      <Form>
-        <Title>{t("catalog.moveModalTitle")}</Title>
-        <Prompt>
-          <Trans i18nKey="catalog.moveModalPrompt" values={{ itemText }}>
-            Presunúť <strong>{{ itemText }}</strong> do kategórie:
-          </Trans>
-        </Prompt>
-        <CategoryNameField
-          value={categoryName}
-          onChange={setCategoryName}
-          categories={categories}
-          excludeCategory={currentCategory}
-          placeholder={t("catalog.categoryPlaceholder")}
-        />
-        {error && <Error>{error}</Error>}
-        <ButtonRow>
-          <Button visible btnType="ghost" clicked={onCancel}>
-            {t("common.cancel")}
-          </Button>
-          <Button visible clicked={save}>
-            {t("catalog.save")}
-          </Button>
-        </ButtonRow>
-      </Form>
-    </Modal>
+    <Form role="group" aria-label={t("catalog.moveModalTitle")}>
+      <Title>{t("catalog.moveModalTitle")}</Title>
+      <Prompt>
+        <Trans i18nKey="catalog.moveModalPrompt" values={{ itemText }}>
+          Presunúť <strong>{{ itemText }}</strong> do kategórie:
+        </Trans>
+      </Prompt>
+      <CategoryNameField
+        value={categoryName}
+        onChange={setCategoryName}
+        categories={categories}
+        excludeCategory={currentCategory}
+        placeholder={t("catalog.categoryPlaceholder")}
+      />
+      {error && <Error>{error}</Error>}
+      <ButtonRow>
+        <Button visible btnType="ghost" clicked={onCancel}>
+          {t("common.cancel")}
+        </Button>
+        <Button visible clicked={save}>
+          {t("catalog.save")}
+        </Button>
+      </ButtonRow>
+    </Form>
   );
 }
 
