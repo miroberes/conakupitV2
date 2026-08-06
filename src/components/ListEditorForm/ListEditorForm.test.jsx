@@ -153,6 +153,68 @@ describe("ListEditorForm move-category button", () => {
   });
 });
 
+describe("ListEditorForm catalog checkbox", () => {
+  it("renders the checkbox with its label when catalogCheckbox is provided", () => {
+    renderForm({ catalogCheckbox: { checked: false, onChange: () => {} } });
+    expect(
+      screen.getByRole("checkbox", { name: "Neukladať položku aj do katalógu" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not render the checkbox when catalogCheckbox is null", () => {
+    renderForm({ catalogCheckbox: null });
+    expect(
+      screen.queryByRole("checkbox", { name: "Neukladať položku aj do katalógu" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("reflects the checked state and calls onChange when clicked", async () => {
+    const onChange = vi.fn();
+    renderForm({ catalogCheckbox: { checked: true, onChange } });
+
+    const checkbox = screen.getByRole("checkbox", {
+      name: "Neukladať položku aj do katalógu",
+    });
+    expect(checkbox).toHaveAttribute("aria-checked", "true");
+
+    await userEvent.click(checkbox);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ListEditorForm catalog category field", () => {
+  it("renders the category field with its placeholder when catalogCategoryField is provided", () => {
+    renderForm({
+      catalogCategoryField: { value: "", onChange: () => {}, categories: [] },
+    });
+    expect(
+      screen.getByPlaceholderText("Kategória pre katalóg (voliteľné)"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not render the category field when catalogCategoryField is null", () => {
+    renderForm({ catalogCategoryField: null });
+    expect(
+      screen.queryByPlaceholderText("Kategória pre katalóg (voliteľné)"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows category suggestion chips and calls onChange when one is tapped", async () => {
+    const onChange = vi.fn();
+    renderForm({
+      catalogCategoryField: {
+        value: "",
+        onChange,
+        categories: ["Ovocie", "Mliečne"],
+      },
+    });
+
+    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Ovocie"));
+    expect(onChange).toHaveBeenCalledWith("Ovocie");
+  });
+});
+
 describe("ListEditorForm textarea font size", () => {
   // jsdom doesn't correctly resolve `font: inherit;` followed by a later
   // `font-size: <rem>` override (it resolves to the inherited value

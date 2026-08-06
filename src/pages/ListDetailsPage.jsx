@@ -226,6 +226,8 @@ function ListDetailsPage() {
   const [localError, setLocalError] = useState(null);
   const [pendingCategoryAssignment, setPendingCategoryAssignment] = useState(null);
   const [presetCategory, setPresetCategory] = useState(null);
+  const [skipCatalogSave, setSkipCatalogSave] = useState(false);
+  const [catalogCategoryName, setCatalogCategoryName] = useState("");
   const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
   const [isCatalogManageVisible, setIsCatalogManageVisible] = useState(false);
 
@@ -272,13 +274,26 @@ function ListDetailsPage() {
       }
       if (presetCategory) {
         const { categoryId: presetCategoryId, categoryName } = presetCategory;
-        const categoryId =
-          presetCategoryId && !isInCatalog(listItemText)
-            ? await saveToCatalog(listItemText, categoryName)
-            : presetCategoryId;
-        if (presetCategoryId && !categoryId) return;
+        let categoryId = presetCategoryId;
+        if (presetCategoryId) {
+          if (!isInCatalog(listItemText) && !skipCatalogSave) {
+            categoryId = await saveToCatalog(listItemText, categoryName);
+            if (!categoryId) return;
+          }
+        } else {
+          const trimmedCatalogCategoryName = catalogCategoryName.trim();
+          if (trimmedCatalogCategoryName) {
+            categoryId = await saveToCatalog(
+              listItemText,
+              trimmedCatalogCategoryName,
+            );
+            if (!categoryId) return;
+          }
+        }
         await createItem(listItemText, categoryId);
         setPresetCategory(null);
+        setSkipCatalogSave(false);
+        setCatalogCategoryName("");
         setListItemText("");
         setIsCreatingListItem(false);
         return;
@@ -300,11 +315,15 @@ function ListDetailsPage() {
     setEditingItem(null);
     setIsReassigningCategory(false);
     setPresetCategory(null);
+    setSkipCatalogSave(false);
+    setCatalogCategoryName("");
     setLocalError(null);
   };
 
   const handleAddItemToCategoryClick = (categoryId, categoryName) => {
     setPresetCategory({ categoryId, categoryName });
+    setSkipCatalogSave(false);
+    setCatalogCategoryName("");
     setIsCreatingListItem(true);
     setEditingItem(null);
     setDeletingItemId(null);
@@ -652,6 +671,20 @@ function ListDetailsPage() {
             }
             onOpenMoveCategory={
               isUpdating ? () => setIsReassigningCategory(true) : undefined
+            }
+            catalogCheckbox={
+              presetCategory?.categoryId && !isInCatalog(listItemText)
+                ? { checked: skipCatalogSave, onChange: () => setSkipCatalogSave((v) => !v) }
+                : null
+            }
+            catalogCategoryField={
+              presetCategory && !presetCategory.categoryId
+                ? {
+                    value: catalogCategoryName,
+                    onChange: setCatalogCategoryName,
+                    categories: categorySuggestionNames,
+                  }
+                : null
             }
             errorMessage={
               isCatalogPickerVisible
