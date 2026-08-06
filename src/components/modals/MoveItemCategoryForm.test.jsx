@@ -10,6 +10,7 @@ function renderForm(props = {}) {
   return render(
     <ThemeProvider theme={theme}>
       <MoveItemCategoryForm
+        visible
         itemText="Mlieko"
         categories={["Mliečne"]}
         onSave={vi.fn().mockResolvedValue(true)}
@@ -21,6 +22,16 @@ function renderForm(props = {}) {
 }
 
 describe("MoveItemCategoryForm", () => {
+  it("renders nothing when not visible", () => {
+    renderForm({ visible: false });
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+  });
+
+  it("renders as a dialog on its own, separate from any parent modal", () => {
+    renderForm();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("renders the move title", () => {
     renderForm();
     expect(screen.getByText("Presunúť do kategórie")).toBeInTheDocument();
