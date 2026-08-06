@@ -75,21 +75,26 @@ function ListRow({
 
   return (
     <StyledListRowContainer>
-      <StyledListRow $clickable={isRowClickable}>
+      <StyledListRow
+        $clickable={isRowClickable}
+        onClick={isRowClickable ? clicked : undefined}
+      >
         {itemKey && (
           <Checkbox
             checked={!!done}
-            onChange={() => markdone(itemKey)}
+            onChange={(event) => {
+              event.stopPropagation();
+              markdone(itemKey);
+            }}
             label={t("item.markDone")}
           />
         )}
-        <ListItem
-          content={content}
-          done={done}
-          clicked={canEditOrDelete ? clicked : undefined}
-        />
+        <ListItem content={content} done={done} clickable={isRowClickable} />
         {itemKey ? (
-          <div className="row-actions">
+          <div
+            className="row-actions"
+            onClick={(event) => event.stopPropagation()}
+          >
             {showHistoryToggle && (
               <IconButton
                 icon={HistoryIcon}

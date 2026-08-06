@@ -83,6 +83,98 @@ describe("ListRow edit/delete gating", () => {
   });
 });
 
+describe("ListRow click target", () => {
+  it("opens edit when clicking empty row space, not just the text", async () => {
+    const clicked = vi.fn();
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={clicked}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          canEditOrDelete
+        />
+      </ThemeProvider>,
+    );
+
+    await userEvent.click(screen.getByText("Mlieko").parentElement);
+
+    expect(clicked).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not open edit when the row is not clickable", async () => {
+    const clicked = vi.fn();
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={clicked}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          canEditOrDelete={false}
+        />
+      </ThemeProvider>,
+    );
+
+    await userEvent.click(screen.getByText("Mlieko").parentElement);
+
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it("marks the item done without opening edit when the checkbox is clicked", async () => {
+    const clicked = vi.fn();
+    const markdone = vi.fn();
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={clicked}
+          markdone={markdone}
+          onDelete={vi.fn()}
+          canEditOrDelete
+        />
+      </ThemeProvider>,
+    );
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "mark list item as done" }),
+    );
+
+    expect(markdone).toHaveBeenCalledWith("item-1");
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it("deletes the item without opening edit when the delete button is clicked", async () => {
+    const clicked = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done={false}
+          clicked={clicked}
+          markdone={vi.fn()}
+          onDelete={onDelete}
+          canEditOrDelete
+        />
+      </ThemeProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "delete list item" }));
+
+    expect(onDelete).toHaveBeenCalledWith("item-1");
+    expect(clicked).not.toHaveBeenCalled();
+  });
+});
+
 describe("ListRow done/undone history", () => {
   const DONE_BY = [{ uid: "u1", email: "bob@example.com", at: 1000 }];
 
