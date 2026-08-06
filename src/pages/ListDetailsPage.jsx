@@ -612,77 +612,76 @@ function ListDetailsPage() {
 
       {(isCreatingListItem || isUpdating) && (
         <Modal onClose={cancelListItemEditingHandler}>
-          {isUpdating && isReassigningCategory ? (
-            <MoveItemCategoryForm
-              itemText={editingItem.listItemText}
-              categories={categorySuggestionNames}
-              currentCategory={
-                categories.find((c) => c.id === editingItem.categoryId)?.name
+          <ItemFormTitle>
+            {isUpdating
+              ? t("item.editTitle")
+              : presetCategory
+                ? t("item.addTitleInCategory", {
+                    category: presetCategory.categoryName,
+                  })
+                : t("item.addTitle")}
+          </ItemFormTitle>
+          <ListEditorForm
+            onSubmit={listItemFormSubmitHandler}
+            updating={isUpdating}
+            listItemUpdating={editingItem}
+            listItemText={listItemText}
+            onChange={(e) => {
+              if (isUpdating) {
+                setEditingItem((prev) => ({
+                  ...prev,
+                  listItemText: e.target.value,
+                }));
+              } else {
+                setListItemText(e.target.value);
               }
-              onSave={(categoryName) =>
-                handleReassignItemCategory(
-                  editingItem.id,
-                  editingItem.listItemText,
-                  categoryName,
-                ).then((success) => {
-                  if (success) setIsReassigningCategory(false);
-                  return success;
-                })
-              }
-              onCancel={() => setIsReassigningCategory(false)}
-            />
-          ) : (
-            <>
-              <ItemFormTitle>
-                {isUpdating
-                  ? t("item.editTitle")
-                  : presetCategory
-                    ? t("item.addTitleInCategory", {
-                        category: presetCategory.categoryName,
-                      })
-                    : t("item.addTitle")}
-              </ItemFormTitle>
-              <ListEditorForm
-                onSubmit={listItemFormSubmitHandler}
-                updating={isUpdating}
-                listItemUpdating={editingItem}
-                listItemText={listItemText}
-                onChange={(e) => {
-                  if (isUpdating) {
-                    setEditingItem((prev) => ({
-                      ...prev,
-                      listItemText: e.target.value,
-                    }));
-                  } else {
-                    setListItemText(e.target.value);
-                  }
-                }}
-                submitButtonCaption={submitButtonCaption}
-                isSubmitDisabled={isSubmitDisabled}
-                onCancel={cancelListItemEditingHandler}
-                catalogItems={presetCategory ? [] : catalogItems}
-                onPickCatalogItem={
-                  isUpdating || presetCategory
-                    ? undefined
-                    : handlePickCatalogItemFromAutocomplete
-                }
-                onOpenCatalogPicker={
-                  isUpdating || presetCategory
-                    ? undefined
-                    : handleOpenCatalogPicker
-                }
-                onOpenMoveCategory={
-                  isUpdating ? () => setIsReassigningCategory(true) : undefined
-                }
-                errorMessage={
-                  isCatalogPickerVisible
-                    ? null
-                    : error || (presetCategory ? catalogError : null)
-                }
-              />
-            </>
-          )}
+            }}
+            submitButtonCaption={submitButtonCaption}
+            isSubmitDisabled={isSubmitDisabled}
+            onCancel={cancelListItemEditingHandler}
+            catalogItems={presetCategory ? [] : catalogItems}
+            onPickCatalogItem={
+              isUpdating || presetCategory
+                ? undefined
+                : handlePickCatalogItemFromAutocomplete
+            }
+            onOpenCatalogPicker={
+              isUpdating || presetCategory
+                ? undefined
+                : handleOpenCatalogPicker
+            }
+            onOpenMoveCategory={
+              isUpdating ? () => setIsReassigningCategory(true) : undefined
+            }
+            errorMessage={
+              isCatalogPickerVisible
+                ? null
+                : error || (presetCategory ? catalogError : null)
+            }
+          />
         </Modal>
+      )}
+
+      {isUpdating && (
+        <MoveItemCategoryForm
+          visible={isReassigningCategory}
+          itemText={editingItem.listItemText}
+          categories={categorySuggestionNames}
+          currentCategory={
+            categories.find((c) => c.id === editingItem.categoryId)?.name
+          }
+          onSave={(categoryName) =>
+            handleReassignItemCategory(
+              editingItem.id,
+              editingItem.listItemText,
+              categoryName,
+            ).then((success) => {
+              if (success) setIsReassigningCategory(false);
+              return success;
+            })
+          }
+          onCancel={() => setIsReassigningCategory(false)}
+        />
       )}
 
       <ListOfItems

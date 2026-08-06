@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   MemoryRouter,
@@ -1125,9 +1125,26 @@ describe("ListDetailsPage item reassignment", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
     );
-    await userEvent.type(screen.getByPlaceholderText("Kategória"), categoryName);
-    await userEvent.click(screen.getByText("Uložiť"));
+    const moveDialog = screen.getAllByRole("dialog").at(-1);
+    await userEvent.type(
+      within(moveDialog).getByPlaceholderText("Kategória"),
+      categoryName,
+    );
+    await userEvent.click(within(moveDialog).getByText("Uložiť"));
   }
+
+  it("keeps the item edit dialog visible, stacked underneath the reassign-category dialog", async () => {
+    setup();
+
+    await userEvent.click(screen.getByText("Mlieko"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    );
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(2);
+    expect(screen.getByText("Upraviť položku")).toBeInTheDocument();
+    expect(screen.getByText("Presunúť do kategórie")).toBeInTheDocument();
+  });
 
   it("does not call updateItem (or touch the catalog) when the category name cannot be resolved", async () => {
     const updateItem = vi.fn();
@@ -1140,8 +1157,8 @@ describe("ListDetailsPage item reassignment", () => {
     expect(resolveOwnCategoryId).toHaveBeenCalledWith("Mliečne");
     expect(updateItem).not.toHaveBeenCalled();
     expect(moveCatalogItemToCategory).not.toHaveBeenCalled();
-    // the reassign form stays open on failure - the save/cancel buttons for
-    // it are still present instead of the plain reassign trigger button.
+    // the reassign dialog stays open on failure - its category input is
+    // still present, stacked on top of the item edit dialog.
     expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
   });
 
@@ -1188,8 +1205,8 @@ describe("ListDetailsPage item reassignment", () => {
 
     expect(updateItem).toHaveBeenCalledWith("item1", { categoryId: "cat-1" });
     expect(moveCatalogItemToCategory).not.toHaveBeenCalled();
-    // form closed on success: the reassign trigger button is back, and the
-    // category input is gone.
+    // reassign dialog closed on success: back to just the item edit dialog,
+    // whose reassign trigger button was there the whole time.
     expect(
       screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
     ).toBeInTheDocument();
