@@ -272,6 +272,7 @@ describe("ListDetailsPage valid list", () => {
     renderAt("/list-editor/user-1/nakup");
 
     await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+    expect(screen.getByText("Nová položka")).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
     await userEvent.click(screen.getByText("Pridať"));
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
@@ -507,6 +508,7 @@ describe("ListDetailsPage valid list", () => {
     const dialog = screen.getByRole("dialog");
     const textbox = screen.getByRole("textbox");
     expect(dialog).toContainElement(textbox);
+    expect(screen.getByText("Upraviť položku")).toBeInTheDocument();
 
     await userEvent.clear(textbox);
     await userEvent.type(textbox, "Chlieb");

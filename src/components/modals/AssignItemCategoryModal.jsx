@@ -5,6 +5,13 @@ import Button from "../ui/Button";
 import Modal from "../ui/Modal";
 import CategoryNameField from "./CategoryNameField";
 
+const Title = styled.h3`
+  font-family: ${(props) => props.theme.font.display};
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  color: ${(props) => props.theme.colors.text};
+`;
+
 const Message = styled.div`
   color: ${(props) => props.theme.colors.text};
   font-size: 0.95rem;
@@ -74,6 +81,13 @@ function AssignItemCategoryModal({
 
   return (
     <Modal onClose={handleSkip}>
+      <Title>
+        {t(
+          alsoSaveToCatalog
+            ? "catalog.saveModalTitle"
+            : "catalog.assignModalTitle",
+        )}
+      </Title>
       <Message>
         <Trans
           i18nKey={

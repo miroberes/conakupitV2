@@ -65,6 +65,7 @@ describe("LoginPage", () => {
     renderLoginPage();
     await userEvent.click(screen.getByText("Zabudnuté heslo?"));
 
+    expect(screen.getByText("Obnovenie hesla")).toBeInTheDocument();
     expect(
       screen.getByText(/Skontrolujte alebo vypíšte prihlasovaciu/),
     ).toBeInTheDocument();

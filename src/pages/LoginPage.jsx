@@ -40,6 +40,14 @@ const StyledPasswordResetModal = styled.div`
   color: ${(props) => props.theme.colors.text};
 `;
 
+const Title = styled.h3`
+  font-family: ${(props) => props.theme.font.display};
+  margin: 0;
+  font-size: 1.05rem;
+  color: ${(props) => props.theme.colors.text};
+  text-align: center;
+`;
+
 const Prompt = styled.p`
   font-size: 0.9rem;
   color: ${(props) => props.theme.colors.textMuted};
@@ -121,6 +129,7 @@ function LoginPage() {
   if (isShownPasswordResetModal) {
     return (
       <StyledPasswordResetModal>
+        <Title>{t("auth.resetTitle")}</Title>
         {!passwordResetSent ? (
           <>
             {errorEl}

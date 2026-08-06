@@ -51,6 +51,22 @@ describe("CategoryNameField", () => {
     expect(onChange).toHaveBeenCalledWith("M");
   });
 
+  it("sorts suggestions alphabetically regardless of the given order", () => {
+    renderField({
+      categories: ["Zelenina", "Akcie týždňa", "Mliečne", "Domácnosť"],
+    });
+
+    const chips = screen
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+    expect(chips).toEqual([
+      "Akcie týždňa",
+      "Domácnosť",
+      "Mliečne",
+      "Zelenina",
+    ]);
+  });
+
   it("calls onChange with a suggestion's name when clicked", async () => {
     const { onChange } = renderField();
     await userEvent.click(screen.getByText("Mliečne"));

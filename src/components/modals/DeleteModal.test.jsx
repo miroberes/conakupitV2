@@ -25,6 +25,17 @@ describe("DeleteModal", () => {
     expect(screen.queryByText(/Naozaj chcete zmazať/)).not.toBeInTheDocument();
   });
 
+  it("renders the confirmation title", () => {
+    renderModal({
+      visible: true,
+      confirm: () => {},
+      cancel: () => {},
+      listDeleting: "Nákup",
+    });
+
+    expect(screen.getByText("Potvrdiť zmazanie")).toBeInTheDocument();
+  });
+
   it("renders the list name in bold within the translated confirm message", () => {
     renderModal({
       visible: true,
