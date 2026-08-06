@@ -5,33 +5,33 @@ import theme from "../../theme";
 import ListItem from "./ListItem";
 
 describe("ListItem", () => {
-  it("shows a pointer cursor when clickable", () => {
+  it("renders the item text", () => {
     render(
       <ThemeProvider theme={theme}>
-        <ListItem content="Mlieko" done={false} clickable />
+        <ListItem content="Mlieko" done={false} />
       </ThemeProvider>,
     );
 
-    expect(screen.getByText("Mlieko")).toHaveStyle({ cursor: "pointer" });
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
-  it("shows the default cursor when not clickable", () => {
+  it("shows a strikethrough when done", () => {
     render(
       <ThemeProvider theme={theme}>
-        <ListItem content="Mlieko" done={false} clickable={false} />
+        <ListItem content="Mlieko" done />
       </ThemeProvider>,
     );
 
-    const el = screen.getByText("Mlieko");
-    expect(el).not.toHaveAttribute("onclick");
-    expect(el).toHaveStyle({ cursor: "default" });
+    expect(screen.getByText("Mlieko")).toHaveStyle({
+      textDecoration: "line-through",
+    });
   });
 
   it("wraps long unbreakable text instead of overflowing its row", () => {
     const longWord = "a".repeat(80);
     render(
       <ThemeProvider theme={theme}>
-        <ListItem content={longWord} done={false} clickable={false} />
+        <ListItem content={longWord} done={false} />
       </ThemeProvider>,
     );
 

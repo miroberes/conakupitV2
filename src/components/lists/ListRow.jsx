@@ -17,7 +17,6 @@ const StyledListRow = styled.div`
   gap: 10px;
   padding: 9px 12px;
   box-sizing: border-box;
-  cursor: ${(props) => (props.$clickable ? "pointer" : "default")};
 
   .row-actions {
     opacity: 0.5;
@@ -33,6 +32,12 @@ const StyledListRow = styled.div`
       opacity: 1;
     }
   }
+`;
+
+const ItemTextArea = styled.div`
+  flex: 1;
+  min-width: 0;
+  cursor: ${(props) => (props.$clickable ? "pointer" : "default")};
 `;
 
 const HistoryPanel = styled.ul`
@@ -75,26 +80,22 @@ function ListRow({
 
   return (
     <StyledListRowContainer>
-      <StyledListRow
-        $clickable={isRowClickable}
-        onClick={isRowClickable ? clicked : undefined}
-      >
+      <StyledListRow>
         {itemKey && (
           <Checkbox
             checked={!!done}
-            onChange={(event) => {
-              event.stopPropagation();
-              markdone(itemKey);
-            }}
+            onChange={() => markdone(itemKey)}
             label={t("item.markDone")}
           />
         )}
-        <ListItem content={content} done={done} clickable={isRowClickable} />
+        <ItemTextArea
+          $clickable={isRowClickable}
+          onClick={isRowClickable ? clicked : undefined}
+        >
+          <ListItem content={content} done={done} />
+        </ItemTextArea>
         {itemKey ? (
-          <div
-            className="row-actions"
-            onClick={(event) => event.stopPropagation()}
-          >
+          <div className="row-actions">
             {showHistoryToggle && (
               <IconButton
                 icon={HistoryIcon}
