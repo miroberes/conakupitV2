@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
 import { CatalogIcon, MoveToCategoryIcon } from "../ui/icons";
+import Checkbox from "../ui/Checkbox";
+import CategoryNameField from "../modals/CategoryNameField";
 
 const StyledForm = styled.form`
   display: flex;
@@ -75,6 +77,14 @@ const ErrorText = styled.p`
   margin: 0;
 `;
 
+const CheckboxRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: ${(props) => props.theme.colors.text};
+`;
+
 export function filterCatalogItems(catalogItems, inputValue) {
   const trimmed = inputValue.trim().toLowerCase();
   if (!trimmed) return [];
@@ -96,6 +106,8 @@ function ListEditorForm({
   onPickCatalogItem,
   onOpenCatalogPicker,
   onOpenMoveCategory,
+  catalogCheckbox = null,
+  catalogCategoryField = null,
   errorMessage,
 }) {
   const { t } = useTranslation();
@@ -128,6 +140,24 @@ function ListEditorForm({
             </SuggestionChip>
           ))}
         </SuggestionList>
+      )}
+      {catalogCheckbox && (
+        <CheckboxRow>
+          <Checkbox
+            checked={catalogCheckbox.checked}
+            onChange={catalogCheckbox.onChange}
+            label={t("item.dontSaveToCatalog")}
+          />
+          {t("item.dontSaveToCatalog")}
+        </CheckboxRow>
+      )}
+      {catalogCategoryField && (
+        <CategoryNameField
+          value={catalogCategoryField.value}
+          onChange={catalogCategoryField.onChange}
+          categories={catalogCategoryField.categories}
+          placeholder={t("catalog.optionalCategoryPlaceholder")}
+        />
       )}
       <ButtonRow $hasLeadingButtons={!!onOpenCatalogPicker || !!onOpenMoveCategory}>
         <LeadingButtonGroup>
