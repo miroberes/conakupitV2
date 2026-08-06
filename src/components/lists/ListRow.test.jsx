@@ -1,3 +1,6 @@
+import { readFileSync } from "fs";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
@@ -195,6 +198,22 @@ describe("ListRow click target", () => {
     await userEvent.click(row);
 
     expect(clicked).not.toHaveBeenCalled();
+  });
+
+  // jsdom doesn't run layout, so it can't verify the text wrapper actually
+  // fills the row's height (align-items: center on the row would otherwise
+  // shrink it to the text's line-height, leaving the row's own top/bottom
+  // padding un-clickable) - assert on source instead, same approach as
+  // ListEditorForm.test.jsx's font-size/textarea-sizing checks.
+  it("stretches the text wrapper to the row's full height, not just the text's line-height", () => {
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = dirname(__filename);
+    const source = readFileSync(join(__dirname, "./ListRow.jsx"), "utf-8");
+
+    const itemTextAreaBlock = source.match(
+      /const ItemTextArea = styled\.div`[^`]*`/,
+    )[0];
+    expect(itemTextAreaBlock).toMatch(/align-self:\s*stretch/);
   });
 });
 

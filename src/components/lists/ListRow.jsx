@@ -37,6 +37,9 @@ const StyledListRow = styled.div`
 const ItemTextArea = styled.div`
   flex: 1;
   min-width: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
   cursor: ${(props) => (props.$clickable ? "pointer" : "default")};
 `;
 
