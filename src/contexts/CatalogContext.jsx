@@ -122,9 +122,7 @@ export function CatalogProvider({ children }) {
       const key = c.name.trim().toLowerCase();
       if (!byName.has(key)) byName.set(key, c);
     });
-    return [...byName.values()]
-      .map((c) => c.name)
-      .sort((a, b) => a.localeCompare(b, "sk"));
+    return [...byName.values()].map((c) => c.name);
   }, [ownAndSystemCategories]);
 
   const canManageCategory = useCallback(
