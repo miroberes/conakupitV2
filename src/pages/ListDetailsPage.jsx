@@ -634,7 +634,13 @@ function ListDetailsPage() {
           ) : (
             <>
               <ItemFormTitle>
-                {t(isUpdating ? "item.editTitle" : "item.addTitle")}
+                {isUpdating
+                  ? t("item.editTitle")
+                  : presetCategory
+                    ? t("item.addTitleInCategory", {
+                        category: presetCategory.categoryName,
+                      })
+                    : t("item.addTitle")}
               </ItemFormTitle>
               <ListEditorForm
                 onSubmit={listItemFormSubmitHandler}

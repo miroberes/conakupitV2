@@ -30,6 +30,7 @@
   "item.addSubmit": "Pridať",
   "item.editTitle": "Upraviť položku",
   "item.addTitle": "Nová položka",
+  "item.addTitleInCategory": "Nová položka – {{category}}",
   "item.historyToggle": "zobraziť históriu položky",
   "item.discussionToggle": "diskusia k položke",
   "item.discussionDisabledByList": "poznámky vypnuté vlastníkom zoznamu",

@@ -773,6 +773,7 @@ describe("ListDetailsPage add item from category header", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
     );
+    expect(screen.getByText("Nová položka – Mliečne")).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
     await userEvent.click(screen.getByText("Pridať"));
 
@@ -794,6 +795,7 @@ describe("ListDetailsPage add item from category header", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
     );
+    expect(screen.getByText("Nová položka – Nezaradené")).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox"), "Hruška");
     await userEvent.click(screen.getByText("Pridať"));
 

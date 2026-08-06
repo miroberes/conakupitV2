@@ -30,6 +30,7 @@
   "item.addSubmit": "Add",
   "item.editTitle": "Edit item",
   "item.addTitle": "New item",
+  "item.addTitleInCategory": "New item – {{category}}",
   "item.historyToggle": "show item history",
   "item.discussionToggle": "item discussion",
   "item.discussionDisabledByList": "notes disabled by list owner",
