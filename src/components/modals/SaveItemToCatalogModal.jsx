@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import styled from "styled-components";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
+import CategoryNameField from "./CategoryNameField";
 
 const Title = styled.h3`
   margin: 0 0 8px;
@@ -24,8 +25,17 @@ const ButtonRow = styled.div`
   margin-top: 16px;
 `;
 
-function SaveItemToCatalogModal({ visible, itemText, onSave, onSkip }) {
+function SaveItemToCatalogModal({
+  visible,
+  itemText,
+  categoryName: initialCategoryName = "",
+  categories = [],
+  onSave,
+  onSkip,
+}) {
   const { t } = useTranslation();
+  const [categoryName, setCategoryName] = useState(initialCategoryName);
+  useEffect(() => setCategoryName(initialCategoryName), [initialCategoryName]);
   if (!visible) return null;
 
   return (
@@ -36,11 +46,21 @@ function SaveItemToCatalogModal({ visible, itemText, onSave, onSkip }) {
           Uložiť položku <strong>{{ itemText }}</strong> aj do katalógu?
         </Trans>
       </Prompt>
+      <CategoryNameField
+        value={categoryName}
+        onChange={setCategoryName}
+        categories={categories}
+        placeholder={t("catalog.categoryPlaceholder")}
+      />
       <ButtonRow>
         <Button visible btnType="ghost" clicked={onSkip}>
           {t("catalog.skip")}
         </Button>
-        <Button visible clicked={onSave}>
+        <Button
+          visible
+          clicked={() => onSave(categoryName)}
+          disabled={!categoryName.trim()}
+        >
           {t("catalog.save")}
         </Button>
       </ButtonRow>
