@@ -91,9 +91,10 @@ describe("AssignItemCategoryModal", () => {
     expect(screen.getByText(/do kategórie:/)).toBeInTheDocument();
   });
 
-  it("shows the optional catalog checkbox when alsoSaveToCatalog is true", () => {
+  it("shows prominent add-destination choices when alsoSaveToCatalog is true", () => {
     renderModal({ alsoSaveToCatalog: true });
-    expect(screen.getByRole("checkbox", { name: "Uložiť položku aj do katalógu" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Pridať iba do zoznamu" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Pridať do zoznamu aj do katalógu" })).toBeInTheDocument();
   });
 
   it("shows the assign-only prompt when alsoSaveToCatalog is false", () => {
@@ -103,12 +104,12 @@ describe("AssignItemCategoryModal", () => {
 
   it("shows the assignment title when alsoSaveToCatalog is true", () => {
     renderModal({ alsoSaveToCatalog: true });
-    expect(screen.getByText("Priradiť ku kategórii")).toBeInTheDocument();
+    expect(screen.getByText("Priradiť do kategórie")).toBeInTheDocument();
   });
 
   it("shows the assign-only title when alsoSaveToCatalog is false", () => {
     renderModal({ alsoSaveToCatalog: false });
-    expect(screen.getByText("Priradiť ku kategórii")).toBeInTheDocument();
+    expect(screen.getByText("Priradiť do kategórie")).toBeInTheDocument();
   });
 
   it("re-enables the Save button after onConfirm rejects", async () => {
