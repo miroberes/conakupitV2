@@ -346,7 +346,7 @@ function ListDetailsPage() {
       await markItemUndone(id);
     } else {
       await markItemDone(id);
-      if (!item.categoryId && !isInCatalog(item.listItemText)) {
+      if (!isCataloguedInCategory(item)) {
         setPendingCategoryAssignment({
           text: item.listItemText,
           alsoSaveToCatalog: true,
@@ -372,8 +372,7 @@ function ListDetailsPage() {
       await deleteItem(deletingItemId);
       if (
         deletedItem &&
-        !deletedItem.categoryId &&
-        !isInCatalog(deletedItem.listItemText)
+        !isCataloguedInCategory(deletedItem)
       ) {
         setPendingCategoryAssignment({
           text: deletedItem.listItemText,
@@ -389,6 +388,11 @@ function ListDetailsPage() {
 
   const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
 
+  const isCataloguedInCategory = (item) => {
+    const catalogItem = findOwnCatalogItemByText(item.listItemText);
+    return Boolean(catalogItem && catalogItem.categoryId === item.categoryId);
+  };
+
   const handleConfirmCategoryAssignment = async (text, categoryName) => {
     const { alsoSaveToCatalog: canSaveToCatalog, mode, itemId } =
       pendingCategoryAssignment;
@@ -396,11 +400,16 @@ function ListDetailsPage() {
     if (!categoryId) return false;
     if (mode === "markDone") {
       await updateItem(itemId, { categoryId });
+      if (canSaveToCatalog) {
+        setPendingCatalogSave({ text, categoryName, categoryId });
+      }
     } else if (mode === "create") {
       await createItem(text, categoryId);
       if (canSaveToCatalog) {
-        setPendingCatalogSave({ text, categoryName });
+        setPendingCatalogSave({ text, categoryName, categoryId });
       }
+    } else if (mode === "delete" && canSaveToCatalog) {
+      setPendingCatalogSave({ text, categoryName, categoryId });
     }
     setPendingCategoryAssignment(null);
     return true;
@@ -652,8 +661,13 @@ function ListDetailsPage() {
         visible={!!pendingCatalogSave}
         itemText={pendingCatalogSave?.text}
         onSave={async () => {
-          const { text, categoryName } = pendingCatalogSave;
-          await saveToCatalog(text, categoryName);
+          const { text, categoryName, categoryId } = pendingCatalogSave;
+          const existingCatalogItem = findOwnCatalogItemByText(text);
+          if (existingCatalogItem) {
+            await moveCatalogItemToCategory(existingCatalogItem.id, categoryId);
+          } else {
+            await saveToCatalog(text, categoryName);
+          }
           setPendingCatalogSave(null);
         }}
         onSkip={() => setPendingCatalogSave(null)}

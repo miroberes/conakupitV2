@@ -362,6 +362,7 @@ describe("ListDetailsPage valid list", () => {
     await userEvent.click(screen.getByText("Pridať"));
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
     await userEvent.click(screen.getByText("Uložiť"));
+    await userEvent.click(screen.getByText("Uložiť"));
 
     expect(saveToCatalog).toHaveBeenCalledWith("Maslo", "Mliečne");
     expect(createItem).toHaveBeenCalledWith("Maslo", "cat-new");
@@ -802,6 +803,7 @@ describe("ListDetailsPage item creation flows", () => {
     expect(createItem).not.toHaveBeenCalled();
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
     await userEvent.click(screen.getByText("Uložiť"));
+    await userEvent.click(screen.getByText("Uložiť"));
 
     expect(saveToCatalog).not.toHaveBeenCalled();
     expect(resolveCategoryId).toHaveBeenCalledWith("Mliečne");
@@ -1239,6 +1241,7 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
     await clickMarkDone();
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
     await userEvent.click(screen.getByText("Uložiť"));
+    await userEvent.click(screen.getByText("Uložiť"));
 
     expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
     expect(updateItem).toHaveBeenCalledWith("item1", { categoryId: "cat-new" });
@@ -1317,6 +1320,7 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
 
     await deleteItem();
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
     await userEvent.click(screen.getByText("Uložiť"));
 
     expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
