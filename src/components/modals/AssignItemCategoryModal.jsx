@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
-import Checkbox from "../ui/Checkbox";
 import Modal from "../ui/Modal";
 import CategoryNameField from "./CategoryNameField";
 
@@ -25,12 +24,28 @@ const Field = styled.div`
   gap: 10px;
 `;
 
-const CatalogOption = styled.label`
+const CatalogOptions = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const CatalogOption = styled.button`
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid
+    ${(props) =>
+      props.$selected ? props.theme.colors.fresh : props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.sm};
+  background: ${(props) =>
+    props.$selected ? props.theme.colors.freshTint : props.theme.colors.surface};
   color: ${(props) => props.theme.colors.text};
   font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
 `;
 
 const ErrorText = styled.p`
@@ -127,14 +142,28 @@ function AssignItemCategoryModal({
           placeholder={t("catalog.categoryPlaceholder")}
         />
         {alsoSaveToCatalog && (
-          <CatalogOption>
-            <Checkbox
-              checked={saveToCatalog}
-              onChange={() => setSaveToCatalog((checked) => !checked)}
-              label={t("catalog.saveItemOption")}
-            />
-            {t("catalog.saveItemOption")}
-          </CatalogOption>
+          <CatalogOptions role="radiogroup" aria-label={t("catalog.addOptions")}>
+            <CatalogOption
+              type="button"
+              role="radio"
+              aria-checked={!saveToCatalog}
+              $selected={!saveToCatalog}
+              onClick={() => setSaveToCatalog(false)}
+            >
+              <span aria-hidden="true">{!saveToCatalog ? "●" : "○"}</span>
+              {t("catalog.addOnlyToList")}
+            </CatalogOption>
+            <CatalogOption
+              type="button"
+              role="radio"
+              aria-checked={saveToCatalog}
+              $selected={saveToCatalog}
+              onClick={() => setSaveToCatalog(true)}
+            >
+              <span aria-hidden="true">{saveToCatalog ? "●" : "○"}</span>
+              {t("catalog.addToListAndCatalog")}
+            </CatalogOption>
+          </CatalogOptions>
         )}
         {(catalogError || localError) && (
           <ErrorText>
