@@ -1095,6 +1095,50 @@ describe("CatalogContext renameCategory reserved name guard", () => {
   );
 });
 
+function CreateCategoryNameProbe() {
+  const { createCategory: contextCreateCategory, catalogError } =
+    useCatalog();
+  const [name, setName] = useState("");
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <input value={name} onChange={(e) => setName(e.target.value)} />
+      <button
+        type="button"
+        onClick={async () => setResult(await contextCreateCategory(name, false))}
+      >
+        create
+      </button>
+      <span data-testid="result">{String(result)}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
+    </div>
+  );
+}
+
+describe("CatalogContext createCategory reserved name guard", () => {
+  it.each(RESERVED_NAME_VARIANTS)(
+    "rejects %j without calling the create service",
+    async (name) => {
+      render(
+        <CatalogProvider>
+          <CreateCategoryNameProbe />
+        </CatalogProvider>,
+      );
+      emitCategories([]);
+      emitCatalog([]);
+
+      await userEvent.type(screen.getByRole("textbox"), name);
+      await userEvent.click(screen.getByText("create"));
+
+      expect(createCategory).not.toHaveBeenCalled();
+      expect(screen.getByTestId("result")).toHaveTextContent("false");
+      expect(screen.getByTestId("error")).toHaveTextContent(
+        i18n.t("catalog.reservedCategoryName", { name: name.trim() }),
+      );
+    },
+  );
+});
+
 function FindOwnCatalogItemProbe({ text }) {
   const { findOwnCatalogItemByText } = useCatalog();
   const found = findOwnCatalogItemByText(text);

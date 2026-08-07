@@ -241,6 +241,7 @@ export function CatalogProvider({ children }) {
 
   const createCategory = async (name, isSystem) => {
     try {
+      assertNotReserved(name);
       await serviceCreateCategory(name, user.uid, !!isSystem && isAdmin);
       setCatalogError(null);
       return true;
