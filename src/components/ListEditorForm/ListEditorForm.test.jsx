@@ -151,6 +151,38 @@ describe("ListEditorForm move-category button", () => {
 
     expect(onOpenMoveCategory).toHaveBeenCalledTimes(1);
   });
+
+  it("shows the current category chip next to the move button", () => {
+    renderForm({
+      updating: true,
+      listItemUpdating: { listItemText: "Mlieko", id: "x" },
+      onOpenMoveCategory: () => {},
+      currentCategory: "Mliečne",
+    });
+
+    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+  });
+
+  it("falls back to the uncategorized label when there is no current category", () => {
+    renderForm({
+      updating: true,
+      listItemUpdating: { listItemText: "Mlieko", id: "x" },
+      onOpenMoveCategory: () => {},
+      currentCategory: undefined,
+    });
+
+    expect(screen.getByText("Nezaradené")).toBeInTheDocument();
+  });
+
+  it("does not render the chip when onOpenMoveCategory is not provided", () => {
+    renderForm({
+      updating: true,
+      listItemUpdating: { listItemText: "Mlieko", id: "x" },
+      currentCategory: "Mliečne",
+    });
+
+    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
+  });
 });
 
 describe("ListEditorForm catalog checkbox", () => {
