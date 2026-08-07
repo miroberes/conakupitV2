@@ -15,6 +15,7 @@ const Message = styled.div`
   color: ${(props) => props.theme.colors.text};
   font-size: 0.95rem;
   margin-bottom: 16px;
+  white-space: pre-line;
 `;
 
 const ButtonRow = styled.div`
