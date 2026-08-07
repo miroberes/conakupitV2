@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
+import Checkbox from "../ui/Checkbox";
 import Modal from "../ui/Modal";
 import CategoryNameField from "./CategoryNameField";
 
@@ -22,6 +23,14 @@ const Field = styled.div`
   display: flex;
   flex-direction: column;
   gap: 10px;
+`;
+
+const CatalogOption = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: ${(props) => props.theme.colors.text};
+  font-size: 0.9rem;
 `;
 
 const ErrorText = styled.p`
@@ -50,6 +59,7 @@ function AssignItemCategoryModal({
 }) {
   const { t } = useTranslation();
   const [category, setCategory] = useState("");
+  const [saveToCatalog, setSaveToCatalog] = useState(alsoSaveToCatalog);
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState(null);
 
@@ -66,7 +76,7 @@ function AssignItemCategoryModal({
     }
     setSubmitting(true);
     try {
-      const success = await onConfirm(itemText, category);
+      const success = await onConfirm(itemText, category, saveToCatalog);
       if (success) {
         setCategory("");
       }
@@ -80,7 +90,7 @@ function AssignItemCategoryModal({
     setSubmitting(true);
     setLocalError(null);
     try {
-      const success = await onConfirm(itemText, selectedCategory);
+      const success = await onConfirm(itemText, selectedCategory, saveToCatalog);
       if (success) {
         setCategory("");
         onClose?.();
@@ -98,22 +108,14 @@ function AssignItemCategoryModal({
   return (
     <Modal onClose={handleSkip}>
       <Title>
-        {t(
-          alsoSaveToCatalog
-            ? "catalog.saveModalTitle"
-            : "catalog.assignModalTitle",
-        )}
+        {t("catalog.assignModalTitle")}
       </Title>
       <Message>
         <Trans
-          i18nKey={
-            alsoSaveToCatalog
-              ? "catalog.saveModalPrompt"
-              : "catalog.assignModalPrompt"
-          }
+          i18nKey="catalog.assignModalPrompt"
           values={{ itemText }}
         >
-          Uložiť <strong>{{ itemText }}</strong> do katalógu?
+          Priradiť <strong>{{ itemText }}</strong> do kategórie:
         </Trans>
       </Message>
       <Field>
@@ -124,6 +126,16 @@ function AssignItemCategoryModal({
           onSelect={handleCategorySelect}
           placeholder={t("catalog.categoryPlaceholder")}
         />
+        {alsoSaveToCatalog && (
+          <CatalogOption>
+            <Checkbox
+              checked={saveToCatalog}
+              onChange={() => setSaveToCatalog((checked) => !checked)}
+              label={t("catalog.saveItemOption")}
+            />
+            {t("catalog.saveItemOption")}
+          </CatalogOption>
+        )}
         {(catalogError || localError) && (
           <ErrorText>
             {t("common.errorPrefix", { message: catalogError || localError })}

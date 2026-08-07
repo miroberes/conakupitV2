@@ -74,6 +74,8 @@
   "catalog.assignModalTitle": "Priradiť ku kategórii",
   "catalog.saveModalPrompt": "Uložiť <1>{{itemText}}</1> do katalógu?",
   "catalog.assignModalPrompt": "Priradiť <1>{{itemText}}</1> do kategórie:",
+  "catalog.saveItemOption": "Uložiť položku aj do katalógu",
+  "catalog.assign": "Priradiť",
   "catalog.moveModalTitle": "Presunúť do kategórie",
   "catalog.moveModalPrompt": "Presunúť <1>{{itemText}}</1> do kategórie:",
   "catalog.categoryPlaceholder": "Kategória",

@@ -43,7 +43,7 @@ describe("AssignItemCategoryModal", () => {
 
     await userEvent.click(screen.getByText("Mliečne"));
 
-    expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Mliečne");
+    expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Mliečne", true);
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -54,7 +54,7 @@ describe("AssignItemCategoryModal", () => {
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Ovocie");
+    expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Ovocie", true);
   });
 
   it("closes without calling onConfirm when Skip is clicked", async () => {
@@ -83,17 +83,17 @@ describe("AssignItemCategoryModal", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it("renders the item text in bold within the translated save prompt", () => {
+  it("renders the item text in bold within the translated assignment prompt", () => {
     renderModal();
     expect(
       screen.getByText("Mlieko", { selector: "strong" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/do katalógu\?/)).toBeInTheDocument();
+    expect(screen.getByText(/do kategórie:/)).toBeInTheDocument();
   });
 
-  it("shows the save-to-catalog prompt when alsoSaveToCatalog is true", () => {
+  it("shows the optional catalog checkbox when alsoSaveToCatalog is true", () => {
     renderModal({ alsoSaveToCatalog: true });
-    expect(screen.getByText(/do katalógu\?/)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Uložiť položku aj do katalógu" })).toBeInTheDocument();
   });
 
   it("shows the assign-only prompt when alsoSaveToCatalog is false", () => {
@@ -101,9 +101,9 @@ describe("AssignItemCategoryModal", () => {
     expect(screen.getByText(/do kategórie:/)).toBeInTheDocument();
   });
 
-  it("shows the save-to-catalog title when alsoSaveToCatalog is true", () => {
+  it("shows the assignment title when alsoSaveToCatalog is true", () => {
     renderModal({ alsoSaveToCatalog: true });
-    expect(screen.getByText("Uložiť do katalógu")).toBeInTheDocument();
+    expect(screen.getByText("Priradiť ku kategórii")).toBeInTheDocument();
   });
 
   it("shows the assign-only title when alsoSaveToCatalog is false", () => {

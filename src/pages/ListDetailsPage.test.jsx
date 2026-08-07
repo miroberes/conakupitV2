@@ -642,7 +642,7 @@ describe("ListDetailsPage valid list", () => {
     expect(screen.getByText("Zelenina")).toBeInTheDocument();
   });
 
-  it("disables the save button until the item text is actually changed", async () => {
+  it("keeps the save button enabled when the item text is unchanged", async () => {
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
     });
@@ -664,7 +664,7 @@ describe("ListDetailsPage valid list", () => {
     const saveButton = screen.getByText("Uložiť");
     const textbox = screen.getByRole("textbox");
 
-    expect(saveButton).toBeDisabled();
+    expect(saveButton).toBeEnabled();
 
     await userEvent.clear(textbox);
     await userEvent.type(textbox, "Chlieb");
@@ -672,7 +672,7 @@ describe("ListDetailsPage valid list", () => {
 
     await userEvent.clear(textbox);
     await userEvent.type(textbox, "Mlieko");
-    expect(saveButton).toBeDisabled();
+    expect(saveButton).toBeEnabled();
   });
 
   it("closes the item edit form when clicking outside the dialog, without saving", async () => {
@@ -761,6 +761,11 @@ describe("ListDetailsPage item creation flows", () => {
 
     expect(createItem).not.toHaveBeenCalled();
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Uložiť položku aj do katalógu",
+      }),
+    );
     await userEvent.click(screen.getByText("Uložiť"));
 
     expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");

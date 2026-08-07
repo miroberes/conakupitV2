@@ -387,9 +387,14 @@ function ListDetailsPage() {
 
   const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
 
-  const handleConfirmCategoryAssignment = async (text, categoryName) => {
-    const { alsoSaveToCatalog, mode, itemId } = pendingCategoryAssignment;
-    const categoryId = alsoSaveToCatalog
+  const handleConfirmCategoryAssignment = async (
+    text,
+    categoryName,
+    shouldSaveToCatalog,
+  ) => {
+    const { alsoSaveToCatalog: canSaveToCatalog, mode, itemId } =
+      pendingCategoryAssignment;
+    const categoryId = canSaveToCatalog && shouldSaveToCatalog
       ? await saveToCatalog(text, categoryName)
       : await resolveCategoryId(categoryName);
     if (!categoryId) return false;
@@ -556,10 +561,7 @@ function ListDetailsPage() {
   const submitButtonCaption = isUpdating
     ? t("item.editSubmit")
     : t("item.addSubmit");
-  const isSubmitDisabled =
-    isUpdating &&
-    editingItem.listItemText.trim() ===
-      (items[editingItem.id]?.listItemText ?? "").trim();
+  const isSubmitDisabled = false;
   const listItemsArray = items ? Object.values(items) : [];
   const listDoneCount = listItemsArray.filter((i) => i.listItemDone).length;
   const listUndoneCount = listItemsArray.length - listDoneCount;
