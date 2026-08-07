@@ -347,12 +347,21 @@ function ListDetailsPage() {
     } else {
       await markItemDone(id);
       if (!isCataloguedInCategory(item)) {
-        setPendingCategoryAssignment({
-          text: item.listItemText,
-          alsoSaveToCatalog: true,
-          mode: "markDone",
-          itemId: id,
-        });
+        const categoryName = categories.find((c) => c.id === item.categoryId)?.name;
+        if (item.categoryId) {
+          setPendingCatalogSave({
+            text: item.listItemText,
+            categoryId: item.categoryId,
+            categoryName,
+          });
+        } else {
+          setPendingCategoryAssignment({
+            text: item.listItemText,
+            alsoSaveToCatalog: true,
+            mode: "markDone",
+            itemId: id,
+          });
+        }
       }
     }
     setDeletingItemId(null);
@@ -370,14 +379,11 @@ function ListDetailsPage() {
     const deletedItem = items[deletingItemId];
     try {
       await deleteItem(deletingItemId);
-      if (
-        deletedItem &&
-        !isCataloguedInCategory(deletedItem)
-      ) {
-        setPendingCategoryAssignment({
+      if (deletedItem && !isCataloguedInCategory(deletedItem)) {
+        setPendingCatalogSave({
           text: deletedItem.listItemText,
-          alsoSaveToCatalog: true,
-          mode: "delete",
+          categoryId: deletedItem.categoryId,
+          categoryName: categories.find((c) => c.id === deletedItem.categoryId)?.name,
         });
       }
     } catch (err) {
@@ -660,8 +666,11 @@ function ListDetailsPage() {
       <SaveItemToCatalogModal
         visible={!!pendingCatalogSave}
         itemText={pendingCatalogSave?.text}
-        onSave={async () => {
-          const { text, categoryName, categoryId } = pendingCatalogSave;
+        categoryName={pendingCatalogSave?.categoryName}
+        categories={categorySuggestionNames}
+        onSave={async (categoryName) => {
+          const { text } = pendingCatalogSave;
+          const categoryId = await resolveCategoryId(categoryName);
           const existingCatalogItem = findOwnCatalogItemByText(text);
           if (existingCatalogItem) {
             await moveCatalogItemToCategory(existingCatalogItem.id, categoryId);
