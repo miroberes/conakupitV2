@@ -46,6 +46,7 @@ function AssignItemCategoryModal({
   catalogError,
   onConfirm,
   onSkip,
+  onClose,
 }) {
   const { t } = useTranslation();
   const [category, setCategory] = useState("");
@@ -80,7 +81,10 @@ function AssignItemCategoryModal({
     setLocalError(null);
     try {
       const success = await onConfirm(itemText, selectedCategory);
-      if (success) setCategory("");
+      if (success) {
+        setCategory("");
+        onClose?.();
+      }
     } finally {
       setSubmitting(false);
     }

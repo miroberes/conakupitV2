@@ -38,12 +38,14 @@ describe("AssignItemCategoryModal", () => {
   });
 
   it("confirms immediately when an existing category chip is picked", async () => {
-    const { onConfirm } = renderModal();
+    const onClose = vi.fn();
+    const { onConfirm } = renderModal({ onClose });
 
     await userEvent.click(screen.getByText("Mliečne"));
 
     expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Mliečne");
     expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("calls onConfirm with a newly typed category", async () => {

@@ -641,6 +641,7 @@ function ListDetailsPage() {
         catalogError={catalogError}
         onConfirm={handleConfirmCategoryAssignment}
         onSkip={handleSkipCategoryAssignment}
+        onClose={() => setPendingCategoryAssignment(null)}
       />
 
       {(isCreatingListItem || isUpdating) && (
