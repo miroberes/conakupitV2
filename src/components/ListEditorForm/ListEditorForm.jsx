@@ -181,14 +181,14 @@ function ListEditorForm({
           )}
           {onOpenMoveCategory && (
             <>
+              <CurrentCategoryChip>
+                {currentCategory || t("catalog.uncategorized")}
+              </CurrentCategoryChip>
               <IconButton
                 icon={MoveToCategoryIcon}
                 altName={t("catalog.moveItem")}
                 clicked={onOpenMoveCategory}
               />
-              <CurrentCategoryChip>
-                {currentCategory || t("catalog.uncategorized")}
-              </CurrentCategoryChip>
             </>
           )}
         </LeadingButtonGroup>

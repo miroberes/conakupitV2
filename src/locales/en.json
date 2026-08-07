@@ -76,7 +76,6 @@
   "catalog.assignModalPrompt": "Assign <1>{{itemText}}</1> to a category:",
   "catalog.moveModalTitle": "Move to category",
   "catalog.moveModalPrompt": "Move <1>{{itemText}}</1> to category:",
-  "catalog.moveModalFromCategory": "From category:",
   "catalog.categoryPlaceholder": "Category",
   "catalog.optionalCategoryPlaceholder": "Category for catalog (optional)",
   "catalog.save": "Save",
