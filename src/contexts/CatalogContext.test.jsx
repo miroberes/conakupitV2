@@ -1139,6 +1139,55 @@ describe("CatalogContext createCategory reserved name guard", () => {
   );
 });
 
+function SaveToCatalogNameProbe() {
+  const { saveToCatalog: contextSaveToCatalog, catalogError } = useCatalog();
+  const [categoryName, setCategoryName] = useState("");
+  const [result, setResult] = useState(null);
+  return (
+    <div>
+      <input
+        value={categoryName}
+        onChange={(e) => setCategoryName(e.target.value)}
+      />
+      <button
+        type="button"
+        onClick={async () =>
+          setResult(await contextSaveToCatalog("Maslo", categoryName))
+        }
+      >
+        save
+      </button>
+      <span data-testid="result">{result ?? "null"}</span>
+      <span data-testid="error">{catalogError ?? ""}</span>
+    </div>
+  );
+}
+
+describe("CatalogContext saveToCatalog reserved name guard", () => {
+  it.each(RESERVED_NAME_VARIANTS)(
+    "rejects %j, keeps the error visible, and does not save the item",
+    async (categoryName) => {
+      render(
+        <CatalogProvider>
+          <SaveToCatalogNameProbe />
+        </CatalogProvider>,
+      );
+      emitCategories([]);
+      emitCatalog([]);
+
+      await userEvent.type(screen.getByRole("textbox"), categoryName);
+      await userEvent.click(screen.getByText("save"));
+
+      expect(createCategory).not.toHaveBeenCalled();
+      expect(saveToCatalog).not.toHaveBeenCalled();
+      expect(screen.getByTestId("result")).toHaveTextContent("null");
+      expect(screen.getByTestId("error")).toHaveTextContent(
+        i18n.t("catalog.reservedCategoryName", { name: categoryName.trim() }),
+      );
+    },
+  );
+});
+
 function FindOwnCatalogItemProbe({ text }) {
   const { findOwnCatalogItemByText } = useCatalog();
   const found = findOwnCatalogItemByText(text);
