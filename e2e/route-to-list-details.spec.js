@@ -124,7 +124,8 @@ test.describe("route to list details view", () => {
 
     const warningDialog = page.getByText("Zoznam obsahuje položky");
     await expect(warningDialog).toBeVisible();
-    await expect(page.getByText(/hotovo: 1, nehotovo: 1/)).toBeVisible();
+    await expect(page.getByText(/Ukončené: 1/)).toBeVisible();
+    await expect(page.getByText(/Neukončené: 1/)).toBeVisible();
 
     await page.getByRole("button", { name: "Pokračovať" }).click();
     await expect(warningDialog).toHaveCount(0);

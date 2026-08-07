@@ -37,9 +37,11 @@ describe("DeleteListWarningModal", () => {
 
     expect(screen.getByText("Zoznam obsahuje položky")).toBeInTheDocument();
     expect(
-      screen.getByText(/Zoznam "Nákup" obsahuje 5 položiek/),
+      screen.getByText(/Zoznam "Nákup" obsahuje:/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/hotovo: 2, nehotovo: 3/)).toBeInTheDocument();
+    expect(screen.getByText(/Počet položiek: 5/)).toBeInTheDocument();
+    expect(screen.getByText(/Ukončené: 2/)).toBeInTheDocument();
+    expect(screen.getByText(/Neukončené: 3/)).toBeInTheDocument();
   });
 
   it("calls onContinue and cancel handlers", async () => {
