@@ -74,6 +74,18 @@ function AssignItemCategoryModal({
     }
   };
 
+  const handleCategorySelect = async (selectedCategory) => {
+    if (submitting) return;
+    setSubmitting(true);
+    setLocalError(null);
+    try {
+      const success = await onConfirm(itemText, selectedCategory);
+      if (success) setCategory("");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSkip = () => {
     setCategory("");
     onSkip();
@@ -105,6 +117,7 @@ function AssignItemCategoryModal({
           value={category}
           onChange={setCategory}
           categories={categories}
+          onSelect={handleCategorySelect}
           placeholder={t("catalog.categoryPlaceholder")}
         />
         {(catalogError || localError) && (

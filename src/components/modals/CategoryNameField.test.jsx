@@ -124,4 +124,11 @@ describe("CategoryNameField", () => {
     await userEvent.click(screen.getByText("Mliečne"));
     expect(onChange).toHaveBeenCalledWith("Mliečne");
   });
+
+  it("calls onSelect when a suggestion chip is clicked", async () => {
+    const onSelect = vi.fn();
+    renderField({ onSelect });
+    await userEvent.click(screen.getByText("Mliečne"));
+    expect(onSelect).toHaveBeenCalledWith("Mliečne");
+  });
 });

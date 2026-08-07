@@ -37,13 +37,13 @@ describe("AssignItemCategoryModal", () => {
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
   });
 
-  it("calls onConfirm with the picked existing category", async () => {
+  it("confirms immediately when an existing category chip is picked", async () => {
     const { onConfirm } = renderModal();
 
     await userEvent.click(screen.getByText("Mliečne"));
-    await userEvent.click(screen.getByText("Uložiť"));
 
     expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Mliečne");
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it("calls onConfirm with a newly typed category", async () => {

@@ -39,6 +39,7 @@ function CategoryNameField({
   categories,
   placeholder,
   excludeCategory,
+  onSelect,
 }) {
   const trimmedValue = value.trim();
   const pool = excludeCategory
@@ -59,7 +60,14 @@ function CategoryNameField({
 
   const renderChips = (list) =>
     list.map((c) => (
-      <SuggestionChip key={c} type="button" onClick={() => onChange(c)}>
+      <SuggestionChip
+        key={c}
+        type="button"
+        onClick={() => {
+          onChange(c);
+          onSelect?.(c);
+        }}
+      >
         {c}
       </SuggestionChip>
     ));
