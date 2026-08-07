@@ -22,7 +22,6 @@ vi.mock("./contexts/ListsContext", () => ({
     createList: vi.fn(),
     updateList: vi.fn(),
     deleteList: vi.fn(),
-    canDeleteList: vi.fn(),
     createItem: vi.fn(),
     updateItem: vi.fn(),
     deleteItem: vi.fn(),

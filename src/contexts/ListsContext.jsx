@@ -16,7 +16,6 @@ import {
   deleteList as serviceDeleteList,
   deleteNote as serviceDeleteNote,
   findUserByEmail,
-  hasItems,
   markItemDone as serviceMarkItemDone,
   markItemUndone as serviceMarkItemUndone,
   markNotesUnread as serviceMarkNotesUnread,
@@ -200,13 +199,6 @@ export function ListsProvider({ children }) {
   };
 
   const deleteList = async (listId) => {
-    const listHasItems = await hasItems(listId);
-    if (listHasItems) {
-      const listName = lists?.[listId]?.listName || listId;
-      setListsError(t("list.notEmpty", { name: listName }));
-      return;
-    }
-
     await serviceDeleteList(listId);
 
     if (currentListId === listId) {
@@ -214,16 +206,6 @@ export function ListsProvider({ children }) {
       setCurrentListName(null);
       setItems(null);
     }
-  };
-
-  const canDeleteList = (listId) => {
-    const listHasItems = !!items && Object.keys(items).length > 0;
-    if (listHasItems) {
-      const listName = lists?.[listId]?.listName || listId;
-      setListsError(t("list.notEmpty", { name: listName }));
-      return false;
-    }
-    return true;
   };
 
   const createItem = async (text, categoryId) => {
@@ -373,7 +355,6 @@ export function ListsProvider({ children }) {
     updateList,
     findListBySlug,
     deleteList,
-    canDeleteList,
     createItem,
     updateItem,
     setItemNotesEnabled,

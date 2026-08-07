@@ -16,10 +16,6 @@ export async function updateList(listId, name, listSlug, notesEnabled) {
   store.updateListName(listId, name, listSlug, notesEnabled);
 }
 
-export async function hasItems(listId) {
-  return store.hasItems(listId);
-}
-
 export async function deleteList(listId) {
   store.deleteList(listId);
 }

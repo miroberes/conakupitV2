@@ -47,7 +47,6 @@ const baseLists = {
   findListBySlug: findListBySlugFor({}),
   updateList: vi.fn(),
   deleteList: vi.fn(),
-  canDeleteList: vi.fn(() => true),
   createItem: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
@@ -251,6 +250,93 @@ describe("ListDetailsPage valid list", () => {
     expect(screen.getByLabelText("Zdieľať zoznam")).toBeInTheDocument();
     expect(screen.getByLabelText("Zmazať zoznam")).toBeInTheDocument();
     expect(screen.getByLabelText("Upraviť názov zoznamu")).toBeInTheDocument();
+  });
+
+  describe("ListDetailsPage list deletion", () => {
+    const ownerLists = { list1: LIST };
+
+    it("opens the confirm-delete modal directly for an empty list", async () => {
+      useAuth.mockReturnValue({
+        user: { uid: "user-1", email: "alice@example.com" },
+      });
+      useLists.mockReturnValue({
+        ...baseLists,
+        lists: ownerLists,
+        items: {},
+        findListBySlug: findListBySlugFor(ownerLists),
+      });
+      useCatalog.mockReturnValue(baseCatalog);
+      useNavigate.mockReturnValue(vi.fn());
+
+      renderAt("/list-editor/user-1/nakup");
+
+      await userEvent.click(screen.getByLabelText("Zmazať zoznam"));
+
+      expect(screen.getByText("Potvrdiť zmazanie")).toBeInTheDocument();
+      expect(
+        screen.queryByText("Zoznam obsahuje položky"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("opens the warning modal first for a list with items, then the confirm modal on Continue", async () => {
+      useAuth.mockReturnValue({
+        user: { uid: "user-1", email: "alice@example.com" },
+      });
+      useLists.mockReturnValue({
+        ...baseLists,
+        lists: ownerLists,
+        items: {
+          "item-1": { listItemText: "Mlieko", listItemDone: true },
+          "item-2": { listItemText: "Chlieb", listItemDone: false },
+        },
+        findListBySlug: findListBySlugFor(ownerLists),
+      });
+      useCatalog.mockReturnValue(baseCatalog);
+      useNavigate.mockReturnValue(vi.fn());
+
+      renderAt("/list-editor/user-1/nakup");
+
+      await userEvent.click(screen.getByLabelText("Zmazať zoznam"));
+
+      expect(screen.getByText("Zoznam obsahuje položky")).toBeInTheDocument();
+      expect(
+        screen.getByText(/hotovo: 1, nehotovo: 1/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Potvrdiť zmazanie")).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByText("Pokračovať"));
+
+      expect(screen.getByText("Potvrdiť zmazanie")).toBeInTheDocument();
+      expect(
+        screen.queryByText("Zoznam obsahuje položky"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("calls deleteList and navigates away after confirming, for a list with items", async () => {
+      const deleteList = vi.fn().mockResolvedValue(undefined);
+      const navigate = vi.fn();
+      useAuth.mockReturnValue({
+        user: { uid: "user-1", email: "alice@example.com" },
+      });
+      useLists.mockReturnValue({
+        ...baseLists,
+        lists: ownerLists,
+        items: { "item-1": { listItemText: "Mlieko", listItemDone: false } },
+        deleteList,
+        findListBySlug: findListBySlugFor(ownerLists),
+      });
+      useCatalog.mockReturnValue(baseCatalog);
+      useNavigate.mockReturnValue(navigate);
+
+      renderAt("/list-editor/user-1/nakup");
+
+      await userEvent.click(screen.getByLabelText("Zmazať zoznam"));
+      await userEvent.click(screen.getByText("Pokračovať"));
+      await userEvent.click(screen.getByRole("button", { name: "Zmazať", exact: true }));
+
+      expect(deleteList).toHaveBeenCalledWith("list1");
+      expect(navigate).toHaveBeenCalledWith("/list-editor");
+    });
   });
 
   it("creates a new item through the add-item form, after confirming its category", async () => {

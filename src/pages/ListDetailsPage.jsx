@@ -16,6 +16,7 @@ import CatalogPickerModal from "../components/modals/CatalogPickerModal";
 import CatalogManageModal from "../components/modals/CatalogManageModal";
 import NotesModal from "../components/modals/NotesModal";
 import DeleteModal from "../components/modals/DeleteModal";
+import DeleteListWarningModal from "../components/modals/DeleteListWarningModal";
 import IconButton from "../components/ui/IconButton";
 import Spinner from "../components/ui/Spinner";
 import {
@@ -92,7 +93,6 @@ function ListDetailsPage() {
     findListBySlug,
     updateList,
     deleteList,
-    canDeleteList,
     createItem,
     updateItem,
     deleteItem,
@@ -221,7 +221,7 @@ function ListDetailsPage() {
   const [newListName, setNewListName] = useState("");
   const [newListNotesEnabled, setNewListNotesEnabled] = useState(true);
   const [isListModalVisible, setIsListModalVisible] = useState(false);
-  const [isDeletingList, setIsDeletingList] = useState(false);
+  const [listDeleteStep, setListDeleteStep] = useState(null); // null | "warning" | "confirm"
   const [isSharing, setIsSharing] = useState(false);
   const [localError, setLocalError] = useState(null);
   const [pendingCategoryAssignment, setPendingCategoryAssignment] = useState(null);
@@ -511,10 +511,11 @@ function ListDetailsPage() {
   const listDeleteClickHandler = () => {
     setLocalError(null);
     clearListsError();
-    if (canDeleteList(list.id)) {
-      setIsDeletingList(true);
-    }
+    const itemCount = items ? Object.keys(items).length : 0;
+    setListDeleteStep(itemCount > 0 ? "warning" : "confirm");
   };
+
+  const listDeleteWarningContinueHandler = () => setListDeleteStep("confirm");
 
   const listDeleteConfirmedHandler = async () => {
     try {
@@ -523,10 +524,10 @@ function ListDetailsPage() {
     } catch (err) {
       setLocalError(err.message);
     }
-    setIsDeletingList(false);
+    setListDeleteStep(null);
   };
 
-  const listDeleteCanceledHandler = () => setIsDeletingList(false);
+  const listDeleteCanceledHandler = () => setListDeleteStep(null);
 
   const handleShare = async (listId, email) => {
     try {
@@ -556,6 +557,9 @@ function ListDetailsPage() {
     isUpdating &&
     editingItem.listItemText.trim() ===
       (items[editingItem.id]?.listItemText ?? "").trim();
+  const listItemsArray = items ? Object.values(items) : [];
+  const listDoneCount = listItemsArray.filter((i) => i.listItemDone).length;
+  const listUndoneCount = listItemsArray.length - listDoneCount;
   return (
     <div>
       <HeaderRow>
@@ -597,8 +601,18 @@ function ListDetailsPage() {
         <ErrorText>{t("common.errorPrefix", { message: error })}</ErrorText>
       )}
 
+      <DeleteListWarningModal
+        visible={listDeleteStep === "warning"}
+        listName={list.listName}
+        itemCount={listItemsArray.length}
+        doneCount={listDoneCount}
+        undoneCount={listUndoneCount}
+        cancel={listDeleteCanceledHandler}
+        onContinue={listDeleteWarningContinueHandler}
+      />
+
       <DeleteModal
-        visible={isDeletingList}
+        visible={listDeleteStep === "confirm"}
         confirm={listDeleteConfirmedHandler}
         cancel={listDeleteCanceledHandler}
         listDeleting={list.listName}
