@@ -1402,13 +1402,19 @@ describe("ListDetailsPage item reassignment", () => {
     const updateItem = vi.fn();
     const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
     setup(
-      { resolveOwnCategoryId, findOwnCatalogItemByText: () => null },
+      {
+        resolveOwnCategoryId,
+        findOwnCatalogItemByText: () => null,
+        categories: [{ id: "cat-1", name: "Mliečne" }],
+        categorySuggestionNames: ["Mliečne"],
+      },
       { updateItem },
     );
 
     await triggerReassign("Mliečne");
 
     expect(updateItem).toHaveBeenCalledWith("item1", { categoryId: "cat-1" });
+    expect(screen.getByText("Mliečne", { selector: "span" })).toBeInTheDocument();
   });
 
   it("also moves the matching own catalog item to the resolved category, when one exists", async () => {
