@@ -35,13 +35,14 @@ function CategoryNameField({
   const pool = excludeCategory
     ? categories.filter((c) => c !== excludeCategory)
     : categories;
-  const suggestions = (
-    trimmedValue
-      ? pool.filter((c) => c.toLowerCase().includes(trimmedValue.toLowerCase()))
-      : pool
-  )
-    .slice()
-    .sort((a, b) => a.localeCompare(b));
+  const lowerTrimmedValue = trimmedValue.toLowerCase();
+  const suggestions = pool.slice().sort((a, b) => {
+    if (!lowerTrimmedValue) return a.localeCompare(b);
+    const aMatches = a.toLowerCase().includes(lowerTrimmedValue);
+    const bMatches = b.toLowerCase().includes(lowerTrimmedValue);
+    if (aMatches !== bMatches) return aMatches ? -1 : 1;
+    return a.localeCompare(b);
+  });
 
   return (
     <>
