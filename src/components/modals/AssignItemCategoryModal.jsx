@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
+import Spinner from "../ui/Spinner";
 import CategoryNameField from "./CategoryNameField";
 
 const Title = styled.h3`
@@ -109,13 +110,17 @@ function AssignItemCategoryModal({
         </Trans>
       </Message>
       <Field>
-        <CategoryNameField
-          value={category}
-          onChange={setCategory}
-          categories={categories}
-          onSelect={handleCategorySelect}
-          placeholder={t("catalog.categoryPlaceholder")}
-        />
+        {submitting ? (
+          <Spinner />
+        ) : (
+          <CategoryNameField
+            value={category}
+            onChange={setCategory}
+            categories={categories}
+            onSelect={handleCategorySelect}
+            placeholder={t("catalog.categoryPlaceholder")}
+          />
+        )}
         {(catalogError || localError) && (
           <ErrorText>
             {t("common.errorPrefix", { message: catalogError || localError })}

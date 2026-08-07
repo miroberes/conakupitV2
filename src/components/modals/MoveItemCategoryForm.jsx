@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import CategoryNameField from "./CategoryNameField";
+import Spinner from "../ui/Spinner";
 
 const Form = styled.div`
   display: flex;
@@ -51,6 +52,7 @@ function MoveItemCategoryForm({
   const { t } = useTranslation();
   const [categoryName, setCategoryName] = useState("");
   const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const save = async () => {
     const trimmed = categoryName.trim();
@@ -65,8 +67,13 @@ function MoveItemCategoryForm({
   };
 
   const selectCategory = async (selectedCategory) => {
-    const success = await onSave(selectedCategory);
-    if (success) onCancel();
+    setSubmitting(true);
+    try {
+      const success = await onSave(selectedCategory);
+      if (success) onCancel();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -77,14 +84,18 @@ function MoveItemCategoryForm({
           Presunúť <strong>{{ itemText }}</strong> do kategórie:
         </Trans>
       </Prompt>
-      <CategoryNameField
-        value={categoryName}
-        onChange={setCategoryName}
-        onSelect={selectCategory}
-        categories={categories}
-        excludeCategory={currentCategory}
-        placeholder={t("catalog.categoryPlaceholder")}
-      />
+      {submitting ? (
+        <Spinner />
+      ) : (
+        <CategoryNameField
+          value={categoryName}
+          onChange={setCategoryName}
+          onSelect={selectCategory}
+          categories={categories}
+          excludeCategory={currentCategory}
+          placeholder={t("catalog.categoryPlaceholder")}
+        />
+      )}
       {(catalogError || error) && (
         <Error>
           {catalogError
