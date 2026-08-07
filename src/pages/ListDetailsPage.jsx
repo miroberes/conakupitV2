@@ -699,6 +699,7 @@ function ListDetailsPage() {
               currentCategory={
                 categories.find((c) => c.id === editingItem.categoryId)?.name
               }
+              catalogError={catalogError}
               onSave={(categoryName) =>
                 handleReassignItemCategory(
                   editingItem.id,
