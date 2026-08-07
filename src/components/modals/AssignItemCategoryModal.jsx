@@ -46,6 +46,7 @@ function AssignItemCategoryModal({
   catalogError,
   onConfirm,
   onSkip,
+  onClose,
 }) {
   const { t } = useTranslation();
   const [category, setCategory] = useState("");
@@ -68,6 +69,21 @@ function AssignItemCategoryModal({
       const success = await onConfirm(itemText, category);
       if (success) {
         setCategory("");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCategorySelect = async (selectedCategory) => {
+    if (submitting) return;
+    setSubmitting(true);
+    setLocalError(null);
+    try {
+      const success = await onConfirm(itemText, selectedCategory);
+      if (success) {
+        setCategory("");
+        onClose?.();
       }
     } finally {
       setSubmitting(false);
@@ -105,6 +121,7 @@ function AssignItemCategoryModal({
           value={category}
           onChange={setCategory}
           categories={categories}
+          onSelect={handleCategorySelect}
           placeholder={t("catalog.categoryPlaceholder")}
         />
         {(catalogError || localError) && (
