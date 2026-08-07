@@ -551,7 +551,9 @@ describe("ListDetailsPage valid list", () => {
       screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
     );
 
-    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Mliečne" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Zelenina")).toBeInTheDocument();
   });
 

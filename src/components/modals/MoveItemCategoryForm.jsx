@@ -40,6 +40,23 @@ const Prompt = styled.p`
   margin: 0;
 `;
 
+const CurrentCategoryRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: ${(props) => props.theme.colors.text};
+`;
+
+const CurrentCategoryChip = styled.span`
+  background: ${(props) => props.theme.colors.surfaceSunken};
+  border-radius: ${(props) => props.theme.radius.sm};
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.text};
+`;
+
 function MoveItemCategoryForm({
   itemText,
   categories,
@@ -72,6 +89,12 @@ function MoveItemCategoryForm({
           Presunúť <strong>{{ itemText }}</strong> do kategórie:
         </Trans>
       </Prompt>
+      <CurrentCategoryRow>
+        {t("catalog.moveModalFromCategory")}
+        <CurrentCategoryChip>
+          {currentCategory || t("catalog.uncategorized")}
+        </CurrentCategoryChip>
+      </CurrentCategoryRow>
       <CategoryNameField
         value={categoryName}
         onChange={setCategoryName}
