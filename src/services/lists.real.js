@@ -101,15 +101,43 @@ export async function updateList(listId, name, listSlug, notesEnabled) {
   await updateDoc(doc(getFirebaseDb(), "lists", listId), fields);
 }
 
-export async function hasItems(listId) {
-  const itemsSnap = await getDocs(
-    collection(getFirebaseDb(), "lists", listId, "items"),
-  );
-  return !itemsSnap.empty;
+const FIRESTORE_BATCH_LIMIT = 500;
+
+async function deleteRefsInChunks(db, refs) {
+  for (let i = 0; i < refs.length; i += FIRESTORE_BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    refs
+      .slice(i, i + FIRESTORE_BATCH_LIMIT)
+      .forEach((ref) => batch.delete(ref));
+    // eslint-disable-next-line no-await-in-loop
+    await batch.commit();
+  }
 }
 
 export async function deleteList(listId) {
-  await deleteDoc(doc(getFirebaseDb(), "lists", listId));
+  const db = getFirebaseDb();
+  const itemsSnap = await getDocs(collection(db, "lists", listId, "items"));
+
+  const itemRefs = [];
+  const itemIds = [];
+  itemsSnap.forEach((itemDoc) => {
+    itemRefs.push(itemDoc.ref);
+    itemIds.push(itemDoc.id);
+  });
+
+  const noteRefs = [];
+  await Promise.all(
+    itemIds.map(async (itemId) => {
+      const notesSnap = await getDocs(
+        collection(db, "lists", listId, "items", itemId, "notes"),
+      );
+      notesSnap.forEach((noteDoc) => noteRefs.push(noteDoc.ref));
+    }),
+  );
+
+  await deleteRefsInChunks(db, noteRefs);
+  await deleteRefsInChunks(db, itemRefs);
+  await deleteDoc(doc(db, "lists", listId));
 }
 
 export async function createItem(listId, text, createdBy, categoryId) {
