@@ -299,9 +299,8 @@ describe("ListDetailsPage valid list", () => {
       await userEvent.click(screen.getByLabelText("Zmazať zoznam"));
 
       expect(screen.getByText("Zoznam obsahuje položky")).toBeInTheDocument();
-      expect(
-        screen.getByText(/hotovo: 1, nehotovo: 1/),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Ukončené: 1/)).toBeInTheDocument();
+      expect(screen.getByText(/Neukončené: 1/)).toBeInTheDocument();
       expect(screen.queryByText("Potvrdiť zmazanie")).not.toBeInTheDocument();
 
       await userEvent.click(screen.getByText("Pokračovať"));
