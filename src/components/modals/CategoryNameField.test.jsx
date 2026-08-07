@@ -33,16 +33,18 @@ describe("CategoryNameField", () => {
     expect(screen.getByText("Pekáreň")).toBeInTheDocument();
   });
 
-  it("filters suggestions to those matching the typed text, case-insensitively", () => {
+  it("sorts suggestions matching the typed text first, case-insensitively, without hiding the rest", () => {
     renderField({ value: "pek" });
-    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
-    expect(screen.getByText("Pekáreň")).toBeInTheDocument();
+    const chips = screen
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+    expect(chips).toEqual(["Pekáreň", "Mliečne"]);
   });
 
-  it("shows no suggestions when nothing matches", () => {
+  it("keeps showing every category, alphabetically, when nothing matches", () => {
     renderField({ value: "zzz" });
-    expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
-    expect(screen.queryByText("Pekáreň")).not.toBeInTheDocument();
+    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+    expect(screen.getByText("Pekáreň")).toBeInTheDocument();
   });
 
   it("calls onChange with the typed text", async () => {
@@ -65,6 +67,18 @@ describe("CategoryNameField", () => {
       "Mliečne",
       "Zelenina",
     ]);
+  });
+
+  it("sorts all matching chips alphabetically before all non-matching chips", () => {
+    renderField({
+      categories: ["Zelenina", "Pečivo", "Mliečne", "Pekáreň"],
+      value: "pe",
+    });
+
+    const chips = screen
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+    expect(chips).toEqual(["Pečivo", "Pekáreň", "Mliečne", "Zelenina"]);
   });
 
   it("excludes the given excludeCategory from the suggestions", () => {
