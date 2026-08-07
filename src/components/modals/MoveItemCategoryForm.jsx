@@ -64,6 +64,11 @@ function MoveItemCategoryForm({
     setError(null);
   };
 
+  const selectCategory = async (selectedCategory) => {
+    const success = await onSave(selectedCategory);
+    if (success) onCancel();
+  };
+
   return (
     <Form role="group" aria-label={t("catalog.moveModalTitle")}>
       <Title>{t("catalog.moveModalTitle")}</Title>
@@ -75,6 +80,7 @@ function MoveItemCategoryForm({
       <CategoryNameField
         value={categoryName}
         onChange={setCategoryName}
+        onSelect={selectCategory}
         categories={categories}
         excludeCategory={currentCategory}
         placeholder={t("catalog.categoryPlaceholder")}
