@@ -72,7 +72,7 @@
   "catalog.categoryTooShort": "The category must be at least 3 characters long",
   "catalog.saveModalTitle": "Save to catalog",
   "catalog.assignModalTitle": "Assign to category",
-  "catalog.saveModalPrompt": "Save <1>{{itemText}}</1> to the catalog?",
+  "catalog.saveModalPrompt": "Also save <1>{{itemText}}</1> to the catalog?",
   "catalog.assignModalPrompt": "Assign <1>{{itemText}}</1> to a category:",
   "catalog.addOptions": "How to add the item",
   "catalog.addOnlyToList": "Add to list only",
