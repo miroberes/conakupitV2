@@ -197,6 +197,7 @@ export function CatalogProvider({ children }) {
   const saveToCatalog = async (text, categoryName) => {
     try {
       const categoryId = await resolveOwnCategoryId(categoryName);
+      if (categoryId === null) return null;
       await serviceSaveToCatalog(text, categoryId, user.uid);
       setCatalogError(null);
       return categoryId;
