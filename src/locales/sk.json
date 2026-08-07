@@ -66,7 +66,7 @@
   "deleteModal.confirm": "Naozaj chcete zmazať <1>{{name}}</1>?",
   "deleteModal.delete": "Zmazať",
   "deleteListWarning.title": "Zoznam obsahuje položky",
-  "deleteListWarning.body": "Zoznam \"{{name}}\" obsahuje {{count}} položiek (hotovo: {{done}}, nehotovo: {{undone}}). Zmazaním zoznamu sa natrvalo vymažú aj všetky jeho položky a poznámky k nim. Položky vo vašom katalógu tým nebudú ovplyvnené — zostanú dostupné pre ostatné zoznamy.",
+  "deleteListWarning.body": "Zoznam \"{{name}}\" obsahuje {{count}} položiek (hotovo: {{done}}, nehotovo: {{undone}}).\nZmazaním zoznamu sa natrvalo vymažú aj všetky jeho položky a poznámky k nim.\nPoložky vo vašom katalógu tým nebudú ovplyvnené — zostanú dostupné pre ostatné zoznamy.",
   "deleteListWarning.continue": "Pokračovať",
 
   "catalog.categoryTooShort": "Kategória musí mať aspoň 3 znaky",
