@@ -74,6 +74,7 @@
   "catalog.assignModalPrompt": "Priradiť <1>{{itemText}}</1> do kategórie:",
   "catalog.moveModalTitle": "Presunúť do kategórie",
   "catalog.moveModalPrompt": "Presunúť <1>{{itemText}}</1> do kategórie:",
+  "catalog.moveModalFromCategory": "Z kategórie:",
   "catalog.categoryPlaceholder": "Kategória",
   "catalog.optionalCategoryPlaceholder": "Kategória pre katalóg (voliteľné)",
   "catalog.save": "Uložiť",
