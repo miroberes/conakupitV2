@@ -686,6 +686,11 @@ function ListDetailsPage() {
             onOpenMoveCategory={
               isUpdating ? () => setIsReassigningCategory(true) : undefined
             }
+            currentCategory={
+              isUpdating
+                ? categories.find((c) => c.id === editingItem.categoryId)?.name
+                : undefined
+            }
             catalogCheckbox={
               presetCategory?.categoryId && !isInCatalog(listItemText)
                 ? { checked: skipCatalogSave, onChange: () => setSkipCatalogSave((v) => !v) }

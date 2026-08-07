@@ -40,7 +40,17 @@ const ButtonRow = styled.div`
 
 const LeadingButtonGroup = styled.div`
   display: flex;
+  align-items: center;
   gap: 4px;
+`;
+
+const CurrentCategoryChip = styled.span`
+  background: ${(props) => props.theme.colors.surfaceSunken};
+  border-radius: ${(props) => props.theme.radius.sm};
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.text};
 `;
 
 const SubmitButtonGroup = styled.div`
@@ -106,6 +116,7 @@ function ListEditorForm({
   onPickCatalogItem,
   onOpenCatalogPicker,
   onOpenMoveCategory,
+  currentCategory,
   catalogCheckbox = null,
   catalogCategoryField = null,
   errorMessage,
@@ -169,11 +180,16 @@ function ListEditorForm({
             />
           )}
           {onOpenMoveCategory && (
-            <IconButton
-              icon={MoveToCategoryIcon}
-              altName={t("catalog.moveItem")}
-              clicked={onOpenMoveCategory}
-            />
+            <>
+              <IconButton
+                icon={MoveToCategoryIcon}
+                altName={t("catalog.moveItem")}
+                clicked={onOpenMoveCategory}
+              />
+              <CurrentCategoryChip>
+                {currentCategory || t("catalog.uncategorized")}
+              </CurrentCategoryChip>
+            </>
           )}
         </LeadingButtonGroup>
         <SubmitButtonGroup>
