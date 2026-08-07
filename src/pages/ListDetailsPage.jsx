@@ -414,6 +414,9 @@ function ListDetailsPage() {
     const categoryId = await resolveOwnCategoryId(categoryName);
     if (!categoryId) return false;
     await updateItem(itemId, { categoryId });
+    setEditingItem((prev) =>
+      prev && prev.id === itemId ? { ...prev, categoryId } : prev,
+    );
     const matchingCatalogItem = findOwnCatalogItemByText(itemText);
     if (matchingCatalogItem) {
       await moveCatalogItemToCategory(matchingCatalogItem.id, categoryId);
