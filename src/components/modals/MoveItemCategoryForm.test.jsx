@@ -62,6 +62,22 @@ describe("MoveItemCategoryForm", () => {
     expect(screen.queryByText("Nezaradené", { selector: "span" })).not.toBeInTheDocument();
   });
 
+  it("saves and closes the reassignment section when a category chip is selected", async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    const onCancel = vi.fn();
+    renderForm({
+      categories: ["Mliečne", "Zelenina"],
+      currentCategory: "Mliečne",
+      onSave,
+      onCancel,
+    });
+
+    await userEvent.click(screen.getByText("Zelenina"));
+
+    expect(onSave).toHaveBeenCalledWith("Zelenina");
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it("calls onSave with the trimmed typed category name", async () => {
     const onSave = vi.fn().mockResolvedValue(true);
     renderForm({ onSave });
