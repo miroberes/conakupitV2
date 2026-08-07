@@ -40,15 +40,6 @@ const Prompt = styled.p`
   margin: 0;
 `;
 
-const CurrentCategoryChip = styled.span`
-  background: ${(props) => props.theme.colors.surfaceSunken};
-  border-radius: ${(props) => props.theme.radius.sm};
-  padding: 4px 10px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: ${(props) => props.theme.colors.text};
-`;
-
 function MoveItemCategoryForm({
   itemText,
   categories,
@@ -81,9 +72,6 @@ function MoveItemCategoryForm({
           Presunúť <strong>{{ itemText }}</strong> do kategórie:
         </Trans>
       </Prompt>
-      <CurrentCategoryChip>
-        {currentCategory || t("catalog.uncategorized")}
-      </CurrentCategoryChip>
       <CategoryNameField
         value={categoryName}
         onChange={setCategoryName}

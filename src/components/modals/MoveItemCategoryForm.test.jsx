@@ -51,24 +51,15 @@ describe("MoveItemCategoryForm", () => {
     expect(screen.getByText("Zelenina")).toBeInTheDocument();
   });
 
-  it("shows the item's current category as a chip", () => {
+  it("does not show the item's current category below the prompt", () => {
     renderForm({
       categories: ["Mliečne", "Zelenina"],
       currentCategory: "Mliečne",
     });
 
     expect(screen.queryByText("Z kategórie:")).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Mliečne", { selector: "span" }),
-    ).toBeInTheDocument();
-  });
-
-  it("shows the uncategorized label as the chip when the item has no current category", () => {
-    renderForm({ currentCategory: undefined });
-
-    expect(
-      screen.getByText("Nezaradené", { selector: "span" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByText("Mliečne", { selector: "span" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Nezaradené", { selector: "span" })).not.toBeInTheDocument();
   });
 
   it("calls onSave with the trimmed typed category name", async () => {
