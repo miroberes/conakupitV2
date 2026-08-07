@@ -6,6 +6,7 @@ const SuggestionList = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: 10px;
 `;
 
 const SuggestionChip = styled.button`

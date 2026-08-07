@@ -18,6 +18,12 @@ const Prompt = styled.p`
   font-size: 0.9rem;
 `;
 
+const Explanation = styled.p`
+  margin: 8px 0 0;
+  color: ${(props) => props.theme.colors.textMuted};
+  font-size: 0.85rem;
+`;
+
 const ButtonRow = styled.div`
   display: flex;
   justify-content: flex-end;
@@ -46,6 +52,7 @@ function SaveItemToCatalogModal({
           Uložiť položku <strong>{{ itemText }}</strong> aj do katalógu?
         </Trans>
       </Prompt>
+      <Explanation>{t("catalog.itemNotInCatalogExplanation")}</Explanation>
       <CategoryNameField
         value={categoryName}
         onChange={setCategoryName}

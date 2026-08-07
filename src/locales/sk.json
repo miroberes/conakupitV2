@@ -73,6 +73,7 @@
   "catalog.saveModalTitle": "Uložiť do katalógu",
   "catalog.assignModalTitle": "Priradiť do kategórie",
   "catalog.saveModalPrompt": "Uložiť položku <1>{{itemText}}</1> aj do katalógu?",
+  "catalog.itemNotInCatalogExplanation": "Táto položka ešte nie je v katalógu.",
   "catalog.assignModalPrompt": "Priradiť <1>{{itemText}}</1> do kategórie:",
   "catalog.addOptions": "Spôsob pridania položky",
   "catalog.addOnlyToList": "Pridať iba do zoznamu",
