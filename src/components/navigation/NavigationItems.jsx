@@ -27,6 +27,7 @@ function NavigationItems({
   close,
   unreadNoteItems,
   onSelectUnreadItem,
+  showUnreadNotes = true,
 }) {
   const { user } = useAuth();
   const { t } = useTranslation();
@@ -41,7 +42,7 @@ function NavigationItems({
         <UserMenu
           user={user}
           close={close}
-          unreadNoteItems={unreadNoteItems}
+          unreadNoteItems={showUnreadNotes ? unreadNoteItems : []}
           onSelectUnreadItem={onSelectUnreadItem}
         />
       ) : (

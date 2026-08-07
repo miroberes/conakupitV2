@@ -46,6 +46,7 @@ function SideMenu({
           isAuthenticated={isAuthenticated}
           unreadNoteItems={unreadNoteItems}
           onSelectUnreadItem={onSelectUnreadItem}
+          showUnreadNotes={false}
         />
       </StyledSideMenu>
     </>
