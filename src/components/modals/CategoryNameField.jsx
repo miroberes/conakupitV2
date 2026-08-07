@@ -24,6 +24,15 @@ const SuggestionChip = styled.button`
   }
 `;
 
+const SuggestionDivider = styled.hr`
+  width: 100%;
+  border: none;
+  border-top: 1px solid ${(props) => props.theme.colors.border};
+  margin: 2px 0;
+`;
+
+const sortAlpha = (list) => list.slice().sort((a, b) => a.localeCompare(b));
+
 function CategoryNameField({
   value,
   onChange,
@@ -36,13 +45,24 @@ function CategoryNameField({
     ? categories.filter((c) => c !== excludeCategory)
     : categories;
   const lowerTrimmedValue = trimmedValue.toLowerCase();
-  const suggestions = pool.slice().sort((a, b) => {
-    if (!lowerTrimmedValue) return a.localeCompare(b);
-    const aMatches = a.toLowerCase().includes(lowerTrimmedValue);
-    const bMatches = b.toLowerCase().includes(lowerTrimmedValue);
-    if (aMatches !== bMatches) return aMatches ? -1 : 1;
-    return a.localeCompare(b);
-  });
+
+  const matchingSuggestions = lowerTrimmedValue
+    ? sortAlpha(
+        pool.filter((c) => c.toLowerCase().includes(lowerTrimmedValue)),
+      )
+    : [];
+  const restSuggestions = lowerTrimmedValue
+    ? sortAlpha(
+        pool.filter((c) => !c.toLowerCase().includes(lowerTrimmedValue)),
+      )
+    : sortAlpha(pool);
+
+  const renderChips = (list) =>
+    list.map((c) => (
+      <SuggestionChip key={c} type="button" onClick={() => onChange(c)}>
+        {c}
+      </SuggestionChip>
+    ));
 
   return (
     <>
@@ -51,14 +71,14 @@ function CategoryNameField({
         value={value}
         inputChanged={(e) => onChange(e.target.value)}
       />
-      {suggestions.length > 0 && (
-        <SuggestionList>
-          {suggestions.map((c) => (
-            <SuggestionChip key={c} type="button" onClick={() => onChange(c)}>
-              {c}
-            </SuggestionChip>
-          ))}
-        </SuggestionList>
+      {matchingSuggestions.length > 0 && (
+        <SuggestionList>{renderChips(matchingSuggestions)}</SuggestionList>
+      )}
+      {matchingSuggestions.length > 0 && restSuggestions.length > 0 && (
+        <SuggestionDivider />
+      )}
+      {restSuggestions.length > 0 && (
+        <SuggestionList>{renderChips(restSuggestions)}</SuggestionList>
       )}
     </>
   );
