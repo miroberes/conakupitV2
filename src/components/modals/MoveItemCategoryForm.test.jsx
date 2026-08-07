@@ -57,7 +57,7 @@ describe("MoveItemCategoryForm", () => {
       currentCategory: "Mliečne",
     });
 
-    expect(screen.getByText("Z kategórie:")).toBeInTheDocument();
+    expect(screen.queryByText("Z kategórie:")).not.toBeInTheDocument();
     expect(
       screen.getByText("Mliečne", { selector: "span" }),
     ).toBeInTheDocument();
