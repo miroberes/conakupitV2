@@ -32,6 +32,13 @@ const SuggestionDivider = styled.hr`
   margin: 2px 0;
 `;
 
+const PickerContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+`;
+
 const sortAlpha = (list) => list.slice().sort((a, b) => a.localeCompare(b));
 
 function CategoryNameField({
@@ -74,7 +81,7 @@ function CategoryNameField({
     ));
 
   return (
-    <>
+    <PickerContent>
       <Input
         placeholder={placeholder}
         value={value}
@@ -89,7 +96,7 @@ function CategoryNameField({
       {restSuggestions.length > 0 && (
         <SuggestionList>{renderChips(restSuggestions)}</SuggestionList>
       )}
-    </>
+    </PickerContent>
   );
 }
 
