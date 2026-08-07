@@ -68,4 +68,89 @@ test.describe("route to list details view", () => {
     await page.waitForURL("**/list-editor");
     await expect(page.getByText("Dočasný zoznam")).toHaveCount(0);
   });
+
+  test("deleting a list with items shows the warning step, then the confirm step, and removes the list and its items", async ({
+    page,
+  }) => {
+    await login(page, ALICE);
+
+    await page.getByRole("button", { name: "Vytvoriť nový zoznam" }).click();
+    await page.getByRole("textbox").fill("Zoznam na zmazanie");
+    await page.getByRole("button", { name: "Pridať zoznam" }).click();
+    await page.click("text=Zoznam na zmazanie");
+    await page.waitForURL("**/list-editor/mock-alice/zoznam-na-zmazanie");
+
+    // Add two items; each triggers a save-to-catalog prompt since neither
+    // matches anything in Alice's catalog — skip both to keep this list's
+    // items out of the catalog, so a later untouched-catalog check is
+    // meaningful.
+    await page
+      .getByRole("button", { name: "Pridať novú položku do zoznamu" })
+      .click();
+    await page.fill("textarea", "Testovacia položka 1");
+    await page.click('button:has-text("Pridať")');
+    await page.getByRole("button", { name: "Preskočiť" }).click();
+
+    await page
+      .getByRole("button", { name: "Pridať novú položku do zoznamu" })
+      .click();
+    await page.fill("textarea", "Testovacia položka 2");
+    await page.click('button:has-text("Pridať")');
+    await page.getByRole("button", { name: "Preskočiť" }).click();
+
+    // Mark one item done, and add a note to the other, so the delete
+    // warning has both a nonzero done/undone split and a note to cascade.
+    const item1Row = page
+      .locator("text=Testovacia položka 1")
+      .locator("xpath=../..");
+    await item1Row
+      .getByRole("checkbox", { name: "mark list item as done" })
+      .click();
+    // Marking an item done that has no category and isn't in the catalog
+    // triggers the same save-to-catalog prompt — skip it too.
+    await page.getByRole("button", { name: "Preskočiť" }).click();
+
+    const item2Row = page
+      .locator("text=Testovacia položka 2")
+      .locator("xpath=../..");
+    await item2Row.getByRole("button", { name: "diskusia k položke" }).click();
+    await page.getByPlaceholder("Napíšte poznámku...").fill("Skús eshop X");
+    await page.getByText("Pridať poznámku").click();
+    await expect(
+      page.getByPlaceholder("Napíšte poznámku..."),
+    ).toHaveCount(0);
+
+    await page.getByLabel("Zmazať zoznam").click();
+
+    const warningDialog = page.getByText("Zoznam obsahuje položky");
+    await expect(warningDialog).toBeVisible();
+    await expect(page.getByText(/hotovo: 1, nehotovo: 1/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Pokračovať" }).click();
+    await expect(warningDialog).toHaveCount(0);
+
+    const confirmDialog = page.getByText(/Naozaj chcete zmazať/);
+    await expect(confirmDialog).toBeVisible();
+
+    await page.getByRole("button", { name: "Zmazať", exact: true }).click();
+
+    await page.waitForURL("**/list-editor");
+    await expect(page.getByText("Zoznam na zmazanie")).toHaveCount(0);
+
+    // Neither item was ever saved to the catalog, so re-adding either name
+    // to a different list still offers the save-to-catalog prompt instead
+    // of silently finding it — confirming the deleted list's items didn't
+    // leak into (or get pulled from) the shared catalog.
+    await page.getByRole("button", { name: "Vytvoriť nový zoznam" }).click();
+    await page.getByRole("textbox").fill("Overovací zoznam");
+    await page.getByRole("button", { name: "Pridať zoznam" }).click();
+    await page.click("text=Overovací zoznam");
+    await page.waitForURL("**/list-editor/mock-alice/overovaci-zoznam");
+    await page
+      .getByRole("button", { name: "Pridať novú položku do zoznamu" })
+      .click();
+    await page.fill("textarea", "Testovacia položka 1");
+    await page.click('button:has-text("Pridať")');
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+  });
 });
