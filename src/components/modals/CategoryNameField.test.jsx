@@ -81,6 +81,26 @@ describe("CategoryNameField", () => {
     expect(chips).toEqual(["Pečivo", "Pekáreň", "Mliečne", "Zelenina"]);
   });
 
+  it("shows a divider between matching and non-matching chips when both groups are present", () => {
+    renderField({ value: "pek" });
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+  });
+
+  it("does not show a divider when the input is empty", () => {
+    renderField();
+    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+  });
+
+  it("does not show a divider when nothing matches", () => {
+    renderField({ value: "zzz" });
+    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+  });
+
+  it("does not show a divider when every category matches", () => {
+    renderField({ value: "e" });
+    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+  });
+
   it("excludes the given excludeCategory from the suggestions", () => {
     renderField({ excludeCategory: "Mliečne" });
     expect(screen.queryByText("Mliečne")).not.toBeInTheDocument();
