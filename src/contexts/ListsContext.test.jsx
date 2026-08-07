@@ -10,7 +10,6 @@ import {
   deleteList,
   deleteNote,
   findUserByEmail,
-  hasItems,
   markItemDone,
   markItemUndone,
   markNotesUnread,
@@ -32,7 +31,6 @@ vi.mock("../services/lists", () => ({
   subscribeToItems: vi.fn(),
   createList: vi.fn(),
   updateList: vi.fn(),
-  hasItems: vi.fn(),
   deleteList: vi.fn(),
   createItem: vi.fn(),
   updateItem: vi.fn(),
@@ -74,7 +72,6 @@ beforeEach(() => {
     };
   });
 
-  hasItems.mockReset();
   deleteList.mockReset();
   findUserByEmail.mockReset();
   shareList.mockReset();
@@ -275,8 +272,8 @@ function FindListBySlugProbe({ userId, listSlug }) {
 }
 
 describe("ListsContext deleteList", () => {
-  it("surfaces the translated not-empty error with the interpolated list name", async () => {
-    hasItems.mockResolvedValueOnce(true);
+  it("deletes a list without checking whether it has items", async () => {
+    deleteList.mockResolvedValueOnce(undefined);
 
     render(
       <ListsProvider>
@@ -287,9 +284,8 @@ describe("ListsContext deleteList", () => {
 
     await userEvent.click(screen.getByText("delete"));
 
-    expect(screen.getByTestId("error")).toHaveTextContent(
-      'Zoznam "Nákup" nie je prázdny. Pred zmazaním zoznamu vymažte položky.',
-    );
+    expect(deleteList).toHaveBeenCalledWith("list-1");
+    expect(screen.getByTestId("error")).toHaveTextContent("");
   });
 });
 
@@ -309,42 +305,6 @@ describe("ListsContext shareList", () => {
     expect(screen.getByTestId("error")).toHaveTextContent(
       "Používateľ s týmto e-mailom neexistuje.",
     );
-  });
-});
-
-describe("ListsContext canDeleteList", () => {
-  it("returns false and sets the translated not-empty error for a list with items", async () => {
-    render(
-      <ListsProvider>
-        <CanDeleteListProbe listId="list-1" listName="Nákup" />
-      </ListsProvider>,
-    );
-    emitLists({ "list-1": { listName: "Nákup" } });
-    await userEvent.click(screen.getByText("select"));
-    emitItems({ "item-1": { listItemText: "Mlieko", listItemDone: false } });
-
-    await userEvent.click(screen.getByText("check"));
-
-    expect(screen.getByTestId("result")).toHaveTextContent("false");
-    expect(screen.getByTestId("error")).toHaveTextContent(
-      'Zoznam "Nákup" nie je prázdny. Pred zmazaním zoznamu vymažte položky.',
-    );
-  });
-
-  it("returns true and sets no error for an empty list", async () => {
-    render(
-      <ListsProvider>
-        <CanDeleteListProbe listId="list-1" listName="Nákup" />
-      </ListsProvider>,
-    );
-    emitLists({ "list-1": { listName: "Nákup" } });
-    await userEvent.click(screen.getByText("select"));
-    emitItems({});
-
-    await userEvent.click(screen.getByText("check"));
-
-    expect(screen.getByTestId("result")).toHaveTextContent("true");
-    expect(screen.getByTestId("error")).toHaveTextContent("");
   });
 });
 
