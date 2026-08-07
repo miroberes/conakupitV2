@@ -31,6 +31,14 @@ const ButtonRow = styled.div`
   margin-top: 16px;
 `;
 
+const CategorySection = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 16px;
+`;
+
 function SaveItemToCatalogModal({
   visible,
   itemText,
@@ -53,12 +61,15 @@ function SaveItemToCatalogModal({
         </Trans>
       </Prompt>
       <Explanation>{t("catalog.itemNotInCatalogExplanation")}</Explanation>
-      <CategoryNameField
-        value={categoryName}
-        onChange={setCategoryName}
-        categories={categories}
-        placeholder={t("catalog.categoryPlaceholder")}
-      />
+      <CategorySection>
+        <CategoryNameField
+          value={categoryName}
+          onChange={setCategoryName}
+          categories={categories}
+          excludeCategory={initialCategoryName}
+          placeholder={t("catalog.categoryPlaceholder")}
+        />
+      </CategorySection>
       <ButtonRow>
         <Button visible btnType="ghost" clicked={onSkip}>
           {t("catalog.skip")}
