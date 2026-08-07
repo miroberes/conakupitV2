@@ -11,6 +11,7 @@ import Modal from "../components/ui/Modal";
 import ListModal from "../components/modals/ListModal";
 import ShareListModal from "../components/modals/ShareListModal";
 import AssignItemCategoryModal from "../components/modals/AssignItemCategoryModal";
+import SaveItemToCatalogModal from "../components/modals/SaveItemToCatalogModal";
 import MoveItemCategoryForm from "../components/modals/MoveItemCategoryForm";
 import CatalogPickerModal from "../components/modals/CatalogPickerModal";
 import CatalogManageModal from "../components/modals/CatalogManageModal";
@@ -225,6 +226,7 @@ function ListDetailsPage() {
   const [isSharing, setIsSharing] = useState(false);
   const [localError, setLocalError] = useState(null);
   const [pendingCategoryAssignment, setPendingCategoryAssignment] = useState(null);
+  const [pendingCatalogSave, setPendingCatalogSave] = useState(null);
   const [presetCategory, setPresetCategory] = useState(null);
   const [skipCatalogSave, setSkipCatalogSave] = useState(false);
   const [catalogCategoryName, setCatalogCategoryName] = useState("");
@@ -387,21 +389,18 @@ function ListDetailsPage() {
 
   const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
 
-  const handleConfirmCategoryAssignment = async (
-    text,
-    categoryName,
-    shouldSaveToCatalog,
-  ) => {
+  const handleConfirmCategoryAssignment = async (text, categoryName) => {
     const { alsoSaveToCatalog: canSaveToCatalog, mode, itemId } =
       pendingCategoryAssignment;
-    const categoryId = canSaveToCatalog && shouldSaveToCatalog
-      ? await saveToCatalog(text, categoryName)
-      : await resolveCategoryId(categoryName);
+    const categoryId = await resolveCategoryId(categoryName);
     if (!categoryId) return false;
     if (mode === "markDone") {
       await updateItem(itemId, { categoryId });
     } else if (mode === "create") {
       await createItem(text, categoryId);
+      if (canSaveToCatalog) {
+        setPendingCatalogSave({ text, categoryName });
+      }
     }
     setPendingCategoryAssignment(null);
     return true;
@@ -647,6 +646,17 @@ function ListDetailsPage() {
         onConfirm={handleConfirmCategoryAssignment}
         onSkip={handleSkipCategoryAssignment}
         onClose={() => setPendingCategoryAssignment(null)}
+      />
+
+      <SaveItemToCatalogModal
+        visible={!!pendingCatalogSave}
+        itemText={pendingCatalogSave?.text}
+        onSave={async () => {
+          const { text, categoryName } = pendingCatalogSave;
+          await saveToCatalog(text, categoryName);
+          setPendingCatalogSave(null);
+        }}
+        onSkip={() => setPendingCatalogSave(null)}
       />
 
       {(isCreatingListItem || isUpdating) && (

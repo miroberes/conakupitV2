@@ -43,7 +43,7 @@ describe("AssignItemCategoryModal", () => {
 
     await userEvent.click(screen.getByText("Mliečne"));
 
-    expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Mliečne", true);
+    expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Mliečne");
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -54,7 +54,7 @@ describe("AssignItemCategoryModal", () => {
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Ovocie", true);
+    expect(onConfirm).toHaveBeenCalledWith("Mlieko", "Ovocie");
   });
 
   it("closes without calling onConfirm when Skip is clicked", async () => {
@@ -91,10 +91,9 @@ describe("AssignItemCategoryModal", () => {
     expect(screen.getByText(/do kategórie:/)).toBeInTheDocument();
   });
 
-  it("shows prominent add-destination choices when alsoSaveToCatalog is true", () => {
+  it("shows the category assignment form when alsoSaveToCatalog is true", () => {
     renderModal({ alsoSaveToCatalog: true });
-    expect(screen.getByRole("radio", { name: "Pridať iba do zoznamu" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Pridať do zoznamu aj do katalógu" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
   });
 
   it("shows the assign-only prompt when alsoSaveToCatalog is false", () => {

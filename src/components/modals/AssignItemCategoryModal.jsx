@@ -24,30 +24,6 @@ const Field = styled.div`
   gap: 10px;
 `;
 
-const CatalogOptions = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`;
-
-const CatalogOption = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid
-    ${(props) =>
-      props.$selected ? props.theme.colors.fresh : props.theme.colors.border};
-  border-radius: ${(props) => props.theme.radius.sm};
-  background: ${(props) =>
-    props.$selected ? props.theme.colors.freshTint : props.theme.colors.surface};
-  color: ${(props) => props.theme.colors.text};
-  font-size: 0.9rem;
-  text-align: left;
-  cursor: pointer;
-`;
-
 const ErrorText = styled.p`
   font-size: 0.85rem;
   font-weight: 600;
@@ -74,7 +50,6 @@ function AssignItemCategoryModal({
 }) {
   const { t } = useTranslation();
   const [category, setCategory] = useState("");
-  const [saveToCatalog, setSaveToCatalog] = useState(alsoSaveToCatalog);
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState(null);
 
@@ -91,7 +66,7 @@ function AssignItemCategoryModal({
     }
     setSubmitting(true);
     try {
-      const success = await onConfirm(itemText, category, saveToCatalog);
+      const success = await onConfirm(itemText, category);
       if (success) {
         setCategory("");
       }
@@ -105,7 +80,7 @@ function AssignItemCategoryModal({
     setSubmitting(true);
     setLocalError(null);
     try {
-      const success = await onConfirm(itemText, selectedCategory, saveToCatalog);
+      const success = await onConfirm(itemText, selectedCategory);
       if (success) {
         setCategory("");
         onClose?.();
@@ -141,30 +116,6 @@ function AssignItemCategoryModal({
           onSelect={handleCategorySelect}
           placeholder={t("catalog.categoryPlaceholder")}
         />
-        {alsoSaveToCatalog && (
-          <CatalogOptions role="radiogroup" aria-label={t("catalog.addOptions")}>
-            <CatalogOption
-              type="button"
-              role="radio"
-              aria-checked={!saveToCatalog}
-              $selected={!saveToCatalog}
-              onClick={() => setSaveToCatalog(false)}
-            >
-              <span aria-hidden="true">{!saveToCatalog ? "●" : "○"}</span>
-              {t("catalog.addOnlyToList")}
-            </CatalogOption>
-            <CatalogOption
-              type="button"
-              role="radio"
-              aria-checked={saveToCatalog}
-              $selected={saveToCatalog}
-              onClick={() => setSaveToCatalog(true)}
-            >
-              <span aria-hidden="true">{saveToCatalog ? "●" : "○"}</span>
-              {t("catalog.addToListAndCatalog")}
-            </CatalogOption>
-          </CatalogOptions>
-        )}
         {(catalogError || localError) && (
           <ErrorText>
             {t("common.errorPrefix", { message: catalogError || localError })}
