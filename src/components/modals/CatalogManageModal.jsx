@@ -179,8 +179,11 @@ function CatalogManageModal({
     setLocalError(null);
   };
 
-  const saveMove = async () => {
-    const trimmed = moveCategoryName.trim();
+  const saveMove = async (categoryOverride) => {
+    const trimmed = (typeof categoryOverride === "string"
+      ? categoryOverride
+      : moveCategoryName
+    ).trim();
     setLocalError(null);
     if (trimmed.length < 3) {
       setLocalError(t("catalog.categoryTooShort"));
@@ -276,6 +279,10 @@ function CatalogManageModal({
                 onChange={setMoveCategoryName}
                 categories={manageableCategoryNames}
                 excludeCategory={category.name}
+                onSelect={async (selectedCategory) => {
+                  setMoveCategoryName(selectedCategory);
+                  await saveMove(selectedCategory);
+                }}
                 placeholder={t("catalog.categoryPlaceholder")}
               />
               <EditButtonRow>
