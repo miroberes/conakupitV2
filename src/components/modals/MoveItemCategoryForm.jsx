@@ -44,6 +44,7 @@ function MoveItemCategoryForm({
   itemText,
   categories,
   currentCategory,
+  catalogError,
   onSave,
   onCancel,
 }) {
@@ -78,7 +79,13 @@ function MoveItemCategoryForm({
         excludeCategory={currentCategory}
         placeholder={t("catalog.categoryPlaceholder")}
       />
-      {error && <Error>{error}</Error>}
+      {(catalogError || error) && (
+        <Error>
+          {catalogError
+            ? t("common.errorPrefix", { message: catalogError })
+            : error}
+        </Error>
+      )}
       <ButtonRow>
         <Button visible btnType="ghost" clicked={onCancel}>
           {t("common.cancel")}

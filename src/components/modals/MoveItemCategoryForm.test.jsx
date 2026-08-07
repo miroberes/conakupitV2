@@ -72,6 +72,26 @@ describe("MoveItemCategoryForm", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("shows a prefixed catalogError message when set", () => {
+    renderForm({ catalogError: 'Názov "Nezaradené" je vyhradený systémom' });
+
+    expect(
+      screen.getByText('Chyba: Názov "Nezaradené" je vyhradený systémom'),
+    ).toBeInTheDocument();
+  });
+
+  it("prefers catalogError over the local too-short error when both could apply", async () => {
+    const onSave = vi.fn();
+    renderForm({ onSave, catalogError: 'Názov "Nezaradené" je vyhradený systémom' });
+
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(
+      screen.getByText('Chyba: Názov "Nezaradené" je vyhradený systémom'),
+    ).toBeInTheDocument();
+  });
+
   it("calls onCancel when the cancel button is clicked", async () => {
     const onCancel = vi.fn();
     renderForm({ onCancel });
