@@ -284,24 +284,6 @@ describe("mockStore lists and items", () => {
     expect(aliceLists[listId].listSlug).toBe("novy-nazov");
   });
 
-  it("hasItems reflects whether a list currently has items", () => {
-    const alice = store.findUserByEmail("alice@example.com");
-    let aliceLists;
-    store.subscribeToLists(alice.uid, (data) => {
-      aliceLists = data;
-    });
-    const nakupId = Object.keys(aliceLists).find(
-      (id) => aliceLists[id].listName === "Nákup",
-    );
-    expect(store.hasItems(nakupId)).toBe(true);
-
-    store.createList(alice.uid, alice.email, "Prázdny zoznam");
-    const emptyId = Object.keys(aliceLists).find(
-      (id) => aliceLists[id].listName === "Prázdny zoznam",
-    );
-    expect(store.hasItems(emptyId)).toBe(false);
-  });
-
   it("creates, updates, and deletes items on a list, in createdAt order", () => {
     const alice = store.findUserByEmail("alice@example.com");
     let aliceLists;
@@ -393,7 +375,7 @@ describe("mockStore lists and items", () => {
     expect(items[itemId].doneBy).toHaveLength(1);
   });
 
-  it("deletes a list", () => {
+  it("deletes a list, cascading its items and their notes", () => {
     const alice = store.findUserByEmail("alice@example.com");
     let aliceLists;
     store.subscribeToLists(alice.uid, (data) => {
@@ -404,8 +386,29 @@ describe("mockStore lists and items", () => {
       (id) => aliceLists[id].listName === "Na zmazanie",
     );
 
+    let items;
+    store.subscribeToItems(listId, (data) => {
+      items = data;
+    });
+    store.createItem(listId, "Mlieko", alice.uid);
+    const [itemId] = Object.keys(items);
+    store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
+
     store.deleteList(listId);
+
     expect(aliceLists[listId]).toBeUndefined();
+
+    let itemsAfterDelete;
+    store.subscribeToItems(listId, (data) => {
+      itemsAfterDelete = data;
+    });
+    expect(itemsAfterDelete).toEqual({});
+
+    let notesAfterDelete;
+    store.subscribeToNotes(listId, itemId, (data) => {
+      notesAfterDelete = data;
+    });
+    expect(notesAfterDelete).toEqual({});
   });
 
   it("shares a list with another user and can remove that share", () => {

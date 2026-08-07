@@ -403,14 +403,16 @@ export function updateListName(listId, name, listSlug, notesEnabled) {
   listsTopic.publish();
 }
 
-export function hasItems(listId) {
-  ensureStore();
-  const items = itemsByListId.get(listId);
-  return !!items && items.size > 0;
-}
-
 export function deleteList(listId) {
   ensureStore();
+  const items = itemsByListId.get(listId);
+  if (items) {
+    [...items.keys()].forEach((itemId) => {
+      const key = noteKey(listId, itemId);
+      notesByItemKey.delete(key);
+      notesTopics.delete(key);
+    });
+  }
   listsById.delete(listId);
   itemsByListId.delete(listId);
   itemsTopics.delete(listId);
