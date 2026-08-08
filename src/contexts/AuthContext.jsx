@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import {
   login as authLogin,
   logout as authLogout,
@@ -15,7 +16,16 @@ import {
   updateListMateUids,
   upsertUserProfile,
 } from "../services/auth";
-import { subscribeToLists } from "../services/lists";
+import { deleteList, removeShare, subscribeToLists } from "../services/lists";
+import {
+  deleteAuthUser,
+  deleteOwnCategory,
+  deleteUserProfile,
+  fetchOwnershipManifest,
+  markAccountDataDeleted,
+  markAccountDeletionRequested,
+  reauthenticate,
+} from "../services/account";
 
 const MIGRATION_HINT_ERROR_CODES = [
   "auth/invalid-credential",
@@ -34,6 +44,12 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [listMateUids, setListMateUids] = useState([]);
   const listMateUidsRef = useRef([]);
+  const { t } = useTranslation();
+  const [deletionManifest, setDeletionManifest] = useState(null);
+  const [loadingDeletionManifest, setLoadingDeletionManifest] =
+    useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState(null);
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((currentUser) => {
@@ -122,6 +138,57 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const loadDeletionManifest = async () => {
+    if (!user) return;
+    setLoadingDeletionManifest(true);
+    try {
+      setDeletionManifest(await fetchOwnershipManifest(user.uid));
+    } catch (err) {
+      setDeleteAccountError(err.message);
+    } finally {
+      setLoadingDeletionManifest(false);
+    }
+  };
+
+  const deleteAccount = async (password) => {
+    if (!user) return;
+    setDeleteAccountError(null);
+    setDeletingAccount(true);
+    try {
+      if (!profile?.allDataDeleted) {
+        if (!profile?.accountDeletionRequestedAt) {
+          await markAccountDeletionRequested(user.uid);
+        }
+        const manifest = await fetchOwnershipManifest(user.uid);
+        const results = await Promise.allSettled([
+          ...manifest.ownedLists.map((l) => deleteList(l.id)),
+          ...manifest.memberOnlyLists.map((l) => removeShare(l.id, user.uid)),
+          ...manifest.ownCategories.map((c) => deleteOwnCategory(c.id)),
+        ]);
+        const failed = results.filter((r) => r.status === "rejected");
+        if (failed.length > 0) {
+          setDeletionManifest(await fetchOwnershipManifest(user.uid));
+          setDeleteAccountError(
+            t("profile.deleteAccountPartialFailure", { count: failed.length }),
+          );
+          return;
+        }
+        await deleteUserProfile(user.uid);
+      }
+      await reauthenticate(user.email, password);
+      await deleteAuthUser();
+    } catch (err) {
+      if (err.code && err.code.startsWith("auth/")) {
+        await markAccountDataDeleted(user.uid).catch(() => {});
+        setDeleteAccountError(t("profile.deleteAccountAuthFailure"));
+      } else {
+        setDeleteAccountError(err.message);
+      }
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
   const clearAuthError = () => {
     setAuthError(null);
     setShowMigrationNotice(false);
@@ -142,6 +209,12 @@ export function AuthProvider({ children }) {
     logout,
     resetPassword,
     clearAuthError,
+    deletionManifest,
+    loadingDeletionManifest,
+    loadDeletionManifest,
+    deletingAccount,
+    deleteAccountError,
+    deleteAccount,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
