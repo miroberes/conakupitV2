@@ -112,3 +112,16 @@ describe("App auth-loading gate", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
+
+describe("App with maintenance mode off (the default)", () => {
+  it("renders the normal app instead of MaintenancePage", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      loading: false,
+    });
+
+    renderAt("/list-editor");
+
+    expect(screen.queryByText("Prebieha údržba")).not.toBeInTheDocument();
+  });
+});
