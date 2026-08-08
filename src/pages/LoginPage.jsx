@@ -199,7 +199,15 @@ function LoginPage() {
           {switchModeCaption}
         </Button>
         {showMigrationNotice && (
-          <MigrationHint>{t("auth.migrationLoginError")}</MigrationHint>
+          <>
+            {/* Deliberately a fixed, generic string for all three
+                migration-hint error codes (invalid-credential,
+                wrong-password, user-not-found) — never the raw Firebase
+                error message, which can differ per code and disclose
+                whether an account exists for the given email. */}
+            <MigrationHint>{t("auth.invalidCredentials")}</MigrationHint>
+            <MigrationHint>{t("auth.migrationLoginError")}</MigrationHint>
+          </>
         )}
         <Button visible btnType="ghost" clicked={showPasswordResetModalHandler}>
           {t("auth.forgotPassword")}
