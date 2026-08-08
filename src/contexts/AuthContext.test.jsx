@@ -474,6 +474,7 @@ describe("AuthContext deleteAccount", () => {
       ownCategories: [],
     });
     deleteList.mockRejectedValue(new Error("network error"));
+    reauthenticate.mockResolvedValue();
 
     render(
       <AuthProvider>
@@ -492,6 +493,36 @@ describe("AuthContext deleteAccount", () => {
     expect(deleteUserProfile).not.toHaveBeenCalled();
     expect(deleteAuthUser).not.toHaveBeenCalled();
     expect(screen.getByTestId("error").textContent).not.toBe("");
+  });
+
+  it("reauthenticates before touching any data, and never invokes the cascade when reauthenticate rejects", async () => {
+    const authErr = new Error("bad password");
+    authErr.code = "auth/wrong-password";
+    reauthenticate.mockRejectedValue(authErr);
+
+    render(
+      <AuthProvider>
+        <DeleteAccountProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "u1", email: "bob@example.com" });
+    act(() => {
+      latestProfileOnNext({ email: "bob@example.com" });
+    });
+
+    await act(async () => {
+      screen.getByText("delete").click();
+    });
+
+    expect(reauthenticate).toHaveBeenCalledWith("bob@example.com", "pw");
+    expect(markAccountDeletionRequested).not.toHaveBeenCalled();
+    expect(fetchOwnershipManifest).not.toHaveBeenCalled();
+    expect(deleteList).not.toHaveBeenCalled();
+    expect(removeShare).not.toHaveBeenCalled();
+    expect(deleteOwnCategory).not.toHaveBeenCalled();
+    expect(deleteUserProfile).not.toHaveBeenCalled();
+    expect(deleteAuthUser).not.toHaveBeenCalled();
+    expect(screen.getByTestId("error").textContent).toBe("bad password");
   });
 
   it("when the profile is already flagged allDataDeleted, skips straight to reauthenticate + deleteAuthUser", async () => {

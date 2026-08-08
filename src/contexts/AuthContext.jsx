@@ -155,6 +155,12 @@ export function AuthProvider({ children }) {
     setDeleteAccountError(null);
     setDeletingAccount(true);
     try {
+      try {
+        await reauthenticate(user.email, password);
+      } catch (reauthErr) {
+        setDeleteAccountError(reauthErr.message);
+        return;
+      }
       if (!profile?.allDataDeleted) {
         if (!profile?.accountDeletionRequestedAt) {
           await markAccountDeletionRequested(user.uid);
@@ -175,7 +181,6 @@ export function AuthProvider({ children }) {
         }
         await deleteUserProfile(user.uid);
       }
-      await reauthenticate(user.email, password);
       await deleteAuthUser();
     } catch (err) {
       if (err.code && err.code.startsWith("auth/")) {

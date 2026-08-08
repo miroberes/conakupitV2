@@ -103,11 +103,14 @@ describe("deleteUserProfile", () => {
 });
 
 describe("markAccountDeletionRequested", () => {
-  it("updates only accountDeletionRequestedAt", async () => {
+  it("upserts accountDeletionRequestedAt via setDoc merge, not updateDoc", async () => {
     await markAccountDeletionRequested("u1");
-    expect(updateDoc).toHaveBeenCalledWith(expect.anything(), {
-      accountDeletionRequestedAt: "SERVER_TIMESTAMP",
-    });
+    expect(setDoc).toHaveBeenCalledWith(
+      expect.anything(),
+      { accountDeletionRequestedAt: "SERVER_TIMESTAMP" },
+      { merge: true },
+    );
+    expect(updateDoc).not.toHaveBeenCalled();
   });
 });
 
