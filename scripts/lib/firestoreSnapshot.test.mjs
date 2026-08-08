@@ -142,4 +142,13 @@ describe("parseRestoreArgs", () => {
       parseRestoreArgs(["backup.json", "--yes", "wrong-project"], PROJECT_ID),
     ).toThrow();
   });
+
+  it("throws when there are extra trailing arguments", () => {
+    expect(() =>
+      parseRestoreArgs(
+        ["backup.json", "--yes", PROJECT_ID, "extra"],
+        PROJECT_ID,
+      ),
+    ).toThrow();
+  });
 });

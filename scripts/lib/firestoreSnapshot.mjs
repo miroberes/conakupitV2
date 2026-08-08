@@ -71,6 +71,7 @@ export function validateSnapshotShape(snapshot) {
 export function parseRestoreArgs(argv, projectId) {
   const [snapshotPath, confirmFlag, confirmProjectId] = argv;
   if (
+    argv.length !== 3 ||
     !snapshotPath ||
     confirmFlag !== "--yes" ||
     confirmProjectId !== projectId
