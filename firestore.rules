@@ -17,7 +17,8 @@ service cloud.firestore {
 
       function isSelfLeave() {
         return request.resource.data.members == resource.data.members.removeAll([request.auth.uid])
-          && request.resource.data.sharedWith == resource.data.sharedWith.removeAll([request.auth.uid])
+          && !(request.auth.uid in request.resource.data.sharedWith)
+          && resource.data.sharedWith.diff(request.resource.data.sharedWith).affectedKeys().hasOnly([request.auth.uid])
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'sharedWith']);
       }
 
