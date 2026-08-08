@@ -164,5 +164,8 @@
   "auth.resetLinkSent": "Na e-mail {{email}} bude zaslaný odkaz na vytvorenie nového hesla.",
   "auth.forgotPassword": "Zabudnuté heslo?",
   "auth.invalidCredentials": "Nesprávny e-mail alebo heslo.",
-  "auth.migrationLoginError": "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo."
+  "auth.migrationLoginError": "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo.",
+
+  "maintenance.title": "Prebieha údržba",
+  "maintenance.body": "Práve prebieha údržba aplikácie. Skúste to prosím neskôr."
 }
