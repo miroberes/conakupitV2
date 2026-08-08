@@ -97,5 +97,5 @@ src/
 │   ├── lists/               ListOfLists, ListOfItems, ListRow, ListItem
 │   ├── modals/              DeleteModal, ListModal, ListEditorModal, ShareListModal
 │   └── ui/                  Button, Input, IconButton, Spinner, Backdrop
-└── configuration/           Feature flags (autologin)
+└── configuration/           Feature flags (autologin, maintenanceMode)
 ```

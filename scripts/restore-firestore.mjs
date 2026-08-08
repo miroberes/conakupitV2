@@ -131,6 +131,13 @@ async function main() {
   initializeApp({ credential: applicationDefault(), projectId: PROJECT_ID });
   const db = getFirestore();
 
+  const writeOps = buildWriteOps(db, snapshot);
+  if (writeOps.length === 0) {
+    console.warn(
+      "Warning: this snapshot contains 0 documents — restoring it will leave the database empty.",
+    );
+  }
+
   console.log(`Wiping ${PROJECT_ID}...`);
   const deleteRefs = await gatherDeleteRefs(db);
   await deleteRefsInChunks(db, deleteRefs);
@@ -139,12 +146,11 @@ async function main() {
   console.log(
     `Replaying snapshot from ${snapshotPath} (exported ${snapshot.exportedAt})...`,
   );
-  const writeOps = buildWriteOps(db, snapshot);
   await writeDocsInChunks(db, writeOps);
   console.log(`Restored ${writeOps.length} document(s).`);
 }
 
 main().catch((err) => {
-  console.error(err.message);
+  console.error(err);
   process.exitCode = 1;
 });

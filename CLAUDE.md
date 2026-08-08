@@ -14,6 +14,8 @@ npm run format     # prettier on all JS/JSX/JSON/CSS/MD
 npm test           # Vitest unit/component tests
 npm run test:e2e   # Playwright end-to-end scenarios (starts dev:mock automatically)
 npm run migrate:list-slugs   # one-time: backfill listSlug on existing Firestore lists (see scripts/backfill-list-slugs.mjs)
+npm run backup:firestore     # snapshot conakupit-v2's Firestore data to backups/ (see scripts/backup-firestore.mjs)
+npm run restore:firestore -- <snapshot-file> --yes conakupit-v2   # wipe + restore from a snapshot (see scripts/restore-firestore.mjs)
 ```
 
 Deploying — usually automatic. `.github/workflows/deploy.yml` runs lint + build on every PR/push to `main`, and on push to `main` deploys hosting + firestore rules to `conakupit-v2`. Manual deploy:
@@ -91,7 +93,7 @@ All styles use `styled-components`. Design tokens (colors, max-width, box-shadow
 
 ### Dev flags
 
-`src/configuration/configuration.js` exports `autologin`, `autoemail`, `autopass` — `autologin` is `false` by default. These can be set locally to skip the login screen during development.
+`src/configuration/configuration.js` exports `autologin`, `autoemail`, `autopass` — `autologin` is `false` by default. These can be set locally to skip the login screen during development. It also exports `maintenanceMode` (`false` by default) — when `true`, the app renders a maintenance page instead of any route (see `MaintenancePage`); used during risky in-place data migrations.
 
 ### Mock mode
 

@@ -126,9 +126,7 @@ describe("parseRestoreArgs", () => {
   });
 
   it("throws when the snapshot path is missing", () => {
-    expect(() =>
-      parseRestoreArgs(["--yes", PROJECT_ID], PROJECT_ID),
-    ).toThrow();
+    expect(() => parseRestoreArgs(["--yes", PROJECT_ID], PROJECT_ID)).toThrow();
   });
 
   it("throws when --yes is missing", () => {

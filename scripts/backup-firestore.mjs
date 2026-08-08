@@ -63,9 +63,7 @@ async function main() {
   const db = getFirestore();
 
   const users = await collectionToObject(db.collection("users"));
-  const catalogItems = await collectionToObject(
-    db.collection("catalogItems"),
-  );
+  const catalogItems = await collectionToObject(db.collection("catalogItems"));
   const catalogCategories = await collectionToObject(
     db.collection("catalogCategories"),
   );
