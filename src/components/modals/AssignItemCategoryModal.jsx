@@ -42,7 +42,6 @@ const ButtonRow = styled.div`
 function AssignItemCategoryModal({
   visible,
   itemText,
-  alsoSaveToCatalog,
   categories,
   catalogError,
   onConfirm,

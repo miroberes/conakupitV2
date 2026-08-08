@@ -655,7 +655,6 @@ function ListDetailsPage() {
       <AssignItemCategoryModal
         visible={!!pendingCategoryAssignment}
         itemText={pendingCategoryAssignment?.text}
-        alsoSaveToCatalog={pendingCategoryAssignment?.alsoSaveToCatalog}
         categories={categorySuggestionNames}
         catalogError={catalogError}
         onConfirm={handleConfirmCategoryAssignment}

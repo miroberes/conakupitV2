@@ -341,6 +341,7 @@ describe("ListDetailsPage valid list", () => {
   it("creates a new item through the add-item form, after confirming its category", async () => {
     const createItem = vi.fn();
     const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
     });
@@ -351,7 +352,7 @@ describe("ListDetailsPage valid list", () => {
       createItem,
       findListBySlug: findListBySlugFor({ list1: LIST }),
     });
-    useCatalog.mockReturnValue({ ...baseCatalog, saveToCatalog });
+    useCatalog.mockReturnValue({ ...baseCatalog, saveToCatalog, resolveCategoryId });
     useNavigate.mockReturnValue(vi.fn());
 
     renderAt("/list-editor/user-1/nakup");
@@ -754,7 +755,11 @@ describe("ListDetailsPage item creation flows", () => {
   it("Flow A: blocks item creation behind the category modal for genuinely new text, and dual-writes on confirm", async () => {
     const createItem = vi.fn();
     const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
-    setup({ isInCatalog: () => false, saveToCatalog }, { createItem });
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
+    setup(
+      { isInCatalog: () => false, saveToCatalog, resolveCategoryId },
+      { createItem },
+    );
 
     await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
     await userEvent.type(screen.getByRole("textbox"), "Jogurt");
@@ -762,11 +767,7 @@ describe("ListDetailsPage item creation flows", () => {
 
     expect(createItem).not.toHaveBeenCalled();
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
-    await userEvent.click(
-      screen.getByRole("checkbox", {
-        name: "Uložiť položku aj do katalógu",
-      }),
-    );
+    await userEvent.click(screen.getByText("Uložiť"));
     await userEvent.click(screen.getByText("Uložiť"));
 
     expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
@@ -802,7 +803,6 @@ describe("ListDetailsPage item creation flows", () => {
 
     expect(createItem).not.toHaveBeenCalled();
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
-    await userEvent.click(screen.getByText("Uložiť"));
     await userEvent.click(screen.getByText("Uložiť"));
 
     expect(saveToCatalog).not.toHaveBeenCalled();
@@ -1232,9 +1232,10 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
     const createItem = vi.fn();
     const updateItem = vi.fn();
     const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
     setup(
       { listItemText: "Jogurt", listItemDone: false, categoryId: undefined },
-      { isInCatalog: () => false, saveToCatalog },
+      { isInCatalog: () => false, saveToCatalog, resolveCategoryId },
       { createItem, updateItem },
     );
 
@@ -1267,7 +1268,10 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
   it("marking an already-categorized item done does not open the catalog prompt", async () => {
     setup(
       { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" },
-      { isInCatalog: () => false },
+      {
+        isInCatalog: () => false,
+        findOwnCatalogItemByText: () => ({ id: "ci-1", text: "Jogurt", categoryId: "cat-1" }),
+      },
     );
 
     await clickMarkDone();
@@ -1275,15 +1279,18 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
     expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
   });
 
-  it("marking an uncategorized but already-catalogued item done does not open the catalog prompt", async () => {
+  it("marking an uncategorized item done still opens the catalog prompt even if its text is already catalogued under some category, since there's no categoryId to match against", async () => {
     setup(
       { listItemText: "Jogurt", listItemDone: false, categoryId: undefined },
-      { isInCatalog: () => true },
+      {
+        isInCatalog: () => true,
+        findOwnCatalogItemByText: () => ({ id: "ci-1", text: "Jogurt", categoryId: "cat-9" }),
+      },
     );
 
     await clickMarkDone();
 
-    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
   });
 
   it("marking a done item undone never opens the catalog prompt", async () => {
@@ -1312,15 +1319,15 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
     const createItem = vi.fn();
     const updateItem = vi.fn();
     const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
     setup(
       { listItemText: "Jogurt", listItemDone: false, categoryId: undefined },
-      { isInCatalog: () => false, saveToCatalog },
+      { isInCatalog: () => false, saveToCatalog, resolveCategoryId },
       { createItem, updateItem },
     );
 
     await deleteItem();
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
-    await userEvent.click(screen.getByText("Uložiť"));
     await userEvent.click(screen.getByText("Uložiť"));
 
     expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
@@ -1331,7 +1338,10 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
   it("deleting an already-categorized item does not open the catalog prompt", async () => {
     setup(
       { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" },
-      { isInCatalog: () => false },
+      {
+        isInCatalog: () => false,
+        findOwnCatalogItemByText: () => ({ id: "ci-1", text: "Jogurt", categoryId: "cat-1" }),
+      },
     );
 
     await deleteItem();
