@@ -665,6 +665,86 @@ export function deleteCategory(categoryId, itemIds) {
   catalogCategoriesTopic.publish();
 }
 
+export function getAccountOwnershipManifest(uid) {
+  ensureStore();
+  const ownedLists = [];
+  const memberOnlyLists = [];
+  listsById.forEach((listData, id) => {
+    if (!listData.members.includes(uid)) return;
+    const entry = { id, listName: listData.listName };
+    if (listData.ownerId === uid) {
+      ownedLists.push(entry);
+    } else {
+      memberOnlyLists.push(entry);
+    }
+  });
+
+  const ownCategories = [];
+  catalogCategories.forEach((category, id) => {
+    if (category.createdBy === uid && !category.isSystem) {
+      ownCategories.push({ id, name: category.name });
+    }
+  });
+
+  return { ownedLists, memberOnlyLists, ownCategories };
+}
+
+export function deleteOwnCategory(categoryId) {
+  ensureStore();
+  const itemIds = [...catalogItems.entries()]
+    .filter(([, item]) => item.categoryId === categoryId)
+    .map(([id]) => id);
+  itemIds.forEach((id) => catalogItems.delete(id));
+  catalogCategories.delete(categoryId);
+  catalogTopic.publish();
+  catalogCategoriesTopic.publish();
+}
+
+export function deleteUserProfile(uid) {
+  ensureStore();
+  usersById.delete(uid);
+  getUserProfileTopic(uid).publish();
+}
+
+export function markAccountDeletionRequested(uid) {
+  ensureStore();
+  usersById.set(uid, {
+    ...usersById.get(uid),
+    accountDeletionRequestedAt: nextCreatedAt(),
+  });
+  getUserProfileTopic(uid).publish();
+}
+
+export function markAccountDataDeleted(uid) {
+  ensureStore();
+  usersById.set(uid, {
+    accountDeletionRequestedAt: nextCreatedAt(),
+    allDataDeleted: true,
+    dataDeletedAt: nextCreatedAt(),
+  });
+  getUserProfileTopic(uid).publish();
+}
+
+export function reauthenticateCurrentUser(email, password) {
+  ensureStore();
+  const entry = credentialsByEmail.get(email);
+  if (!entry || entry.password !== password) {
+    const error = new Error("Nesprávny e-mail alebo heslo.");
+    error.code = "auth/invalid-credential";
+    throw error;
+  }
+}
+
+export function deleteCurrentUserAccount() {
+  ensureStore();
+  if (currentUser) {
+    credentialsByEmail.delete(currentUser.email);
+  }
+  currentUser = null;
+  persistSession(null);
+  authTopic.publish();
+}
+
 export function saveToCatalog(text, categoryId, uid) {
   ensureStore();
   catalogItems.set(nextId(), {
