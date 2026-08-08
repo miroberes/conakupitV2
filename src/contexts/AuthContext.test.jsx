@@ -10,6 +10,7 @@ import {
 } from "../services/auth";
 import { deleteList, removeShare, subscribeToLists } from "../services/lists";
 import {
+  cancelAccountDeletion,
   deleteAuthUser,
   deleteOwnCategory,
   deleteUserProfile,
@@ -40,6 +41,7 @@ vi.mock("../services/account", () => ({
   deleteOwnCategory: vi.fn(),
   deleteUserProfile: vi.fn(),
   markAccountDeletionRequested: vi.fn(),
+  cancelAccountDeletion: vi.fn(),
   markAccountDataDeleted: vi.fn(),
   reauthenticate: vi.fn(),
   deleteAuthUser: vi.fn(),
@@ -82,6 +84,8 @@ beforeEach(() => {
   deleteUserProfile.mockReset();
   markAccountDeletionRequested.mockReset();
   markAccountDeletionRequested.mockResolvedValue();
+  cancelAccountDeletion.mockReset();
+  cancelAccountDeletion.mockResolvedValue();
   markAccountDataDeleted.mockReset();
   markAccountDataDeleted.mockResolvedValue();
   reauthenticate.mockReset();
@@ -406,8 +410,14 @@ describe("AuthContext listMateUids", () => {
 });
 
 function DeleteAccountProbe() {
-  const { user, profile, deletingAccount, deleteAccountError, deleteAccount } =
-    useAuth();
+  const {
+    user,
+    profile,
+    deletingAccount,
+    deleteAccountError,
+    deleteAccount,
+    cancelDeletion,
+  } = useAuth();
   if (!user) return null;
   return (
     <div>
@@ -418,6 +428,9 @@ function DeleteAccountProbe() {
       </span>
       <button type="button" onClick={() => deleteAccount("pw")}>
         delete
+      </button>
+      <button type="button" onClick={cancelDeletion}>
+        cancel
       </button>
     </div>
   );
@@ -563,5 +576,111 @@ describe("AuthContext deleteAccount", () => {
 
     expect(markAccountDataDeleted).toHaveBeenCalledWith("u1");
     expect(screen.getByTestId("error").textContent).not.toBe("");
+  });
+
+  it("cancelDeletion calls cancelAccountDeletion for the current user and surfaces its failure", async () => {
+    render(
+      <AuthProvider>
+        <DeleteAccountProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "u1", email: "bob@example.com" });
+    act(() => {
+      latestProfileOnNext({
+        email: "bob@example.com",
+        accountDeletionRequestedAt: 123,
+      });
+    });
+
+    await act(async () => {
+      screen.getByText("cancel").click();
+    });
+
+    expect(cancelAccountDeletion).toHaveBeenCalledWith("u1");
+    expect(screen.getByTestId("error").textContent).toBe("");
+    expect(screen.getByTestId("deleting").textContent).toBe("false");
+  });
+
+  it("cancelDeletion surfaces an error when cancelAccountDeletion rejects", async () => {
+    cancelAccountDeletion.mockRejectedValue(new Error("offline"));
+    render(
+      <AuthProvider>
+        <DeleteAccountProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "u1", email: "bob@example.com" });
+    act(() => {
+      latestProfileOnNext({
+        email: "bob@example.com",
+        accountDeletionRequestedAt: 123,
+      });
+    });
+
+    await act(async () => {
+      screen.getByText("cancel").click();
+    });
+
+    expect(screen.getByTestId("error").textContent).toBe("offline");
+  });
+});
+
+function DeletionStateProbe() {
+  const {
+    user,
+    deletionManifest,
+    deleteAccountError,
+    deletingAccount,
+    deleteAccount,
+  } = useAuth();
+  if (!user) return null;
+  return (
+    <div>
+      <span data-testid="manifest">
+        {deletionManifest ? "present" : "null"}
+      </span>
+      <span data-testid="error">{deleteAccountError ?? ""}</span>
+      <span data-testid="deleting">{String(deletingAccount)}</span>
+      <button type="button" onClick={() => deleteAccount("pw")}>
+        delete
+      </button>
+    </div>
+  );
+}
+
+describe("AuthContext deletion state reset on user change", () => {
+  it("clears deletionManifest and deleteAccountError left over from a previous user when a different user logs in", async () => {
+    fetchOwnershipManifest.mockResolvedValue({
+      ownedLists: [{ id: "list-1", listName: "Nákup" }],
+      memberOnlyLists: [],
+      ownCategories: [],
+    });
+    deleteList.mockRejectedValue(new Error("network error"));
+    reauthenticate.mockResolvedValue();
+
+    render(
+      <AuthProvider>
+        <DeletionStateProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "u1", email: "alice@example.com" });
+    act(() => {
+      latestProfileOnNext({ email: "alice@example.com" });
+    });
+
+    await act(async () => {
+      screen.getByText("delete").click();
+    });
+    expect(screen.getByTestId("manifest").textContent).toBe("present");
+    expect(screen.getByTestId("error").textContent).not.toBe("");
+
+    emitUser(null);
+    emitUser({ uid: "u2", email: "bob@example.com" });
+    act(() => {
+      latestProfileOnNext({ email: "bob@example.com" });
+    });
+
+    expect(screen.getByTestId("manifest").textContent).toBe("null");
+    expect(screen.getByTestId("error").textContent).toBe("");
+    expect(screen.getByTestId("deleting").textContent).toBe("false");
   });
 });

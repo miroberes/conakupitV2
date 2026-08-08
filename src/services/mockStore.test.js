@@ -944,6 +944,19 @@ describe("mockStore account deletion", () => {
     expect(profile.accountDeletionRequestedAt).toBeDefined();
   });
 
+  it("cancelAccountDeletion removes the requested-at flag but keeps the rest of the profile", () => {
+    store.markAccountDeletionRequested("mock-bob");
+
+    store.cancelAccountDeletion("mock-bob");
+
+    let profile = null;
+    store.subscribeToUserProfile("mock-bob", (data) => {
+      profile = data;
+    })();
+    expect(profile.email).toBe("bob@example.com");
+    expect(profile.accountDeletionRequestedAt).toBeUndefined();
+  });
+
   it("markAccountDataDeleted replaces the profile with only the deletion flags, dropping the email", () => {
     store.markAccountDataDeleted("mock-bob");
 

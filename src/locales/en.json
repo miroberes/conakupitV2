@@ -137,6 +137,7 @@
   "profile.deleteAccountCancel": "Cancel",
   "profile.deleteAccountInProgress": "Account deletion is in progress or was interrupted.",
   "profile.resumeDeletion": "Resume deletion",
+  "profile.cancelDeletion": "Cancel account deletion",
   "profile.deleteAccountPartialFailure": "Failed to delete {{count}} items. Please try again.",
   "profile.retryDeletion": "Retry",
   "profile.dataAlreadyDeletedTitle": "Your data has been deleted",

@@ -715,6 +715,16 @@ export function markAccountDeletionRequested(uid) {
   getUserProfileTopic(uid).publish();
 }
 
+export function cancelAccountDeletion(uid) {
+  ensureStore();
+  const profile = usersById.get(uid);
+  if (!profile) return;
+  const nextProfile = { ...profile };
+  delete nextProfile.accountDeletionRequestedAt;
+  usersById.set(uid, nextProfile);
+  getUserProfileTopic(uid).publish();
+}
+
 export function markAccountDataDeleted(uid) {
   ensureStore();
   usersById.set(uid, {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
@@ -91,9 +91,22 @@ function ProfilePage() {
     deletingAccount,
     deleteAccountError,
     deleteAccount,
+    cancelDeletion,
   } = useAuth();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [password, setPassword] = useState("");
+
+  const requestedAt = profile?.accountDeletionRequestedAt;
+  const allDataDeleted = profile?.allDataDeleted;
+
+  useEffect(() => {
+    if (requestedAt && !allDataDeleted) {
+      loadDeletionManifest();
+    }
+    // Only re-run when the resume view's own gating condition changes, not
+    // on every loadDeletionManifest identity change (it's not memoized).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedAt, allDataDeleted]);
 
   if (!user) return null;
 
@@ -101,9 +114,6 @@ function ProfilePage() {
     setConfirmOpen(true);
     loadDeletionManifest();
   };
-
-  const requestedAt = profile?.accountDeletionRequestedAt;
-  const allDataDeleted = profile?.allDataDeleted;
 
   return (
     <Page>
@@ -148,6 +158,11 @@ function ProfilePage() {
         ) : requestedAt ? (
           <>
             <p>{t("profile.deleteAccountInProgress")}</p>
+            <DeletionPreview
+              manifest={deletionManifest}
+              loading={loadingDeletionManifest}
+              t={t}
+            />
             <Input
               type="password"
               placeholder={t("profile.passwordConfirmLabel")}
@@ -157,11 +172,23 @@ function ProfilePage() {
             <ButtonRow>
               <Button
                 visible
+                btnType="ghost"
+                disabled={deletingAccount}
+                clicked={cancelDeletion}
+              >
+                {t("profile.cancelDeletion")}
+              </Button>
+              <Button
+                visible
                 btnType="warning"
                 disabled={deletingAccount || password.length === 0}
                 clicked={() => deleteAccount(password)}
               >
-                {t("profile.resumeDeletion")}
+                {t(
+                  deleteAccountError
+                    ? "profile.retryDeletion"
+                    : "profile.resumeDeletion",
+                )}
               </Button>
             </ButtonRow>
           </>

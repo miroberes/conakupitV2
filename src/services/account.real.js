@@ -1,11 +1,13 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
 } from "firebase/firestore";
 import {
@@ -72,6 +74,12 @@ export async function markAccountDeletionRequested(uid) {
     { accountDeletionRequestedAt: serverTimestamp() },
     { merge: true },
   );
+}
+
+export async function cancelAccountDeletion(uid) {
+  await updateDoc(doc(getFirebaseDb(), "users", uid), {
+    accountDeletionRequestedAt: deleteField(),
+  });
 }
 
 export async function markAccountDataDeleted(uid) {

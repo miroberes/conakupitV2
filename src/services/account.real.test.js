@@ -8,6 +8,7 @@ vi.mock("firebase/firestore", () => ({
   })),
   getDocs: vi.fn(),
   deleteDoc: vi.fn(),
+  deleteField: vi.fn(() => "DELETE_FIELD"),
   setDoc: vi.fn(),
   updateDoc: vi.fn(),
   query: vi.fn((col, ...clauses) => ({ col, clauses })),
@@ -31,6 +32,7 @@ vi.mock("./catalog.real", () => ({ deleteCategory: vi.fn() }));
 
 import {
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   setDoc,
@@ -45,6 +47,7 @@ import {
 import { getFirebaseAuth } from "../firebase";
 import { deleteCategory } from "./catalog.real";
 import {
+  cancelAccountDeletion,
   deleteAuthUser,
   deleteOwnCategory,
   deleteUserProfile,
@@ -132,6 +135,17 @@ describe("markAccountDeletionRequested", () => {
       { merge: true },
     );
     expect(updateDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe("cancelAccountDeletion", () => {
+  it("clears accountDeletionRequestedAt via updateDoc + deleteField", async () => {
+    await cancelAccountDeletion("u1");
+    expect(doc).toHaveBeenCalledWith({}, "users", "u1");
+    expect(updateDoc).toHaveBeenCalledWith(expect.anything(), {
+      accountDeletionRequestedAt: "DELETE_FIELD",
+    });
+    expect(deleteField).toHaveBeenCalled();
   });
 });
 
