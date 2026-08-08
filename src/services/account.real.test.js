@@ -23,12 +23,9 @@ vi.mock("../firebase", () => ({
 vi.mock("./catalog.real", () => ({ deleteCategory: vi.fn() }));
 
 import {
-  collection,
   deleteDoc,
   doc,
   getDocs,
-  query,
-  serverTimestamp,
   setDoc,
   updateDoc,
   where,
