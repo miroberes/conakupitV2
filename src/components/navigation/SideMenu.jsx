@@ -1,4 +1,3 @@
-import React from "react";
 import styled from "styled-components";
 import NavigationItems from "./NavigationItems";
 import UnreadNotesList from "./UnreadNotesList";

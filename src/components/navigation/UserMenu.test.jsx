@@ -54,7 +54,11 @@ describe("UserMenu", () => {
   it("renders the unread-notes panel inside the dropdown, and selecting an item calls onSelectUnreadItem, closes the dropdown, and calls close", async () => {
     const onSelectUnreadItem = vi.fn();
     const close = vi.fn();
-    renderUserMenu({ unreadNoteItems: UNREAD_ITEMS, onSelectUnreadItem, close });
+    renderUserMenu({
+      unreadNoteItems: UNREAD_ITEMS,
+      onSelectUnreadItem,
+      close,
+    });
 
     await userEvent.click(screen.getByText("alice"));
     expect(screen.getByText("Nové poznámky")).toBeInTheDocument();

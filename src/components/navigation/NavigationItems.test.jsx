@@ -16,10 +16,7 @@ function renderNavigationItems(isAuthenticated) {
     <MemoryRouter>
       <ThemeProvider theme={theme}>
         <ColorSchemeProvider>
-          <NavigationItems
-            isAuthenticated={isAuthenticated}
-            close={() => {}}
-          />
+          <NavigationItems isAuthenticated={isAuthenticated} close={() => {}} />
         </ColorSchemeProvider>
       </ThemeProvider>
     </MemoryRouter>,

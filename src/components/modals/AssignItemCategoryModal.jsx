@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
@@ -97,14 +97,9 @@ function AssignItemCategoryModal({
 
   return (
     <Modal onClose={handleSkip}>
-      <Title>
-        {t("catalog.assignModalTitle")}
-      </Title>
+      <Title>{t("catalog.assignModalTitle")}</Title>
       <Message>
-        <Trans
-          i18nKey="catalog.assignModalPrompt"
-          values={{ itemText }}
-        >
+        <Trans i18nKey="catalog.assignModalPrompt" values={{ itemText }}>
           Priradiť <strong>{{ itemText }}</strong> do kategórie:
         </Trans>
       </Message>

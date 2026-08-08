@@ -123,7 +123,9 @@ describe("ListEditorForm move-category button", () => {
       onOpenMoveCategory: () => {},
     });
     expect(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -133,7 +135,9 @@ describe("ListEditorForm move-category button", () => {
       listItemUpdating: { listItemText: "Mlieko", id: "x" },
     });
     expect(
-      screen.queryByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.queryByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     ).not.toBeInTheDocument();
   });
 
@@ -146,7 +150,9 @@ describe("ListEditorForm move-category button", () => {
     });
 
     await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     );
 
     expect(onOpenMoveCategory).toHaveBeenCalledTimes(1);
@@ -189,14 +195,18 @@ describe("ListEditorForm catalog checkbox", () => {
   it("renders the checkbox with its label when catalogCheckbox is provided", () => {
     renderForm({ catalogCheckbox: { checked: false, onChange: () => {} } });
     expect(
-      screen.getByRole("checkbox", { name: "Neukladať položku aj do katalógu" }),
+      screen.getByRole("checkbox", {
+        name: "Neukladať položku aj do katalógu",
+      }),
     ).toBeInTheDocument();
   });
 
   it("does not render the checkbox when catalogCheckbox is null", () => {
     renderForm({ catalogCheckbox: null });
     expect(
-      screen.queryByRole("checkbox", { name: "Neukladať položku aj do katalógu" }),
+      screen.queryByRole("checkbox", {
+        name: "Neukladať položku aj do katalógu",
+      }),
     ).not.toBeInTheDocument();
   });
 

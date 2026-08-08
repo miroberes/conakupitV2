@@ -1,4 +1,3 @@
-import React from "react";
 import styled from "styled-components";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -51,7 +50,10 @@ function Header({
           onSelectUnreadItem={onSelectUnreadItem}
         />
       </HidingNavigation>
-      <SideMenuToggle clicked={toggleSideMenu} hasUnreadNotes={hasUnreadNotes} />
+      <SideMenuToggle
+        clicked={toggleSideMenu}
+        hasUnreadNotes={hasUnreadNotes}
+      />
     </StyledHeader>
   );
 }

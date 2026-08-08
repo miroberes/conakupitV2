@@ -1,5 +1,3 @@
-import React from "react";
-
 const base = {
   viewBox: "0 0 20 20",
   fill: "none",

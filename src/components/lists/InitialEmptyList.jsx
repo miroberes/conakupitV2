@@ -1,4 +1,3 @@
-import React from "react";
 import ListRow from "./ListRow";
 
 function InitialEmptyList() {

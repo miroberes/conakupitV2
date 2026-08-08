@@ -47,12 +47,10 @@ beforeEach(() => {
     return () => {};
   });
   subscribeToCategories.mockReset();
-  subscribeToCategories.mockImplementation(
-    (uid, listMateUids, onNext, onError) => {
-      latestCategoriesOnNext = onNext;
-      return () => {};
-    },
-  );
+  subscribeToCategories.mockImplementation((uid, listMateUids, onNext) => {
+    latestCategoriesOnNext = onNext;
+    return () => {};
+  });
   saveToCatalog.mockReset();
   updateCatalogItem.mockReset();
   createCategory.mockReset();
@@ -1050,8 +1048,7 @@ describe("CatalogContext resolveCategoryId reserved name guard", () => {
 });
 
 function RenameCategoryNameProbe() {
-  const { renameCategory: contextRenameCategory, catalogError } =
-    useCatalog();
+  const { renameCategory: contextRenameCategory, catalogError } = useCatalog();
   const [newName, setNewName] = useState("");
   const [result, setResult] = useState(null);
   return (
@@ -1096,8 +1093,7 @@ describe("CatalogContext renameCategory reserved name guard", () => {
 });
 
 function CreateCategoryNameProbe() {
-  const { createCategory: contextCreateCategory, catalogError } =
-    useCatalog();
+  const { createCategory: contextCreateCategory, catalogError } = useCatalog();
   const [name, setName] = useState("");
   const [result, setResult] = useState(null);
   return (
@@ -1105,7 +1101,9 @@ function CreateCategoryNameProbe() {
       <input value={name} onChange={(e) => setName(e.target.value)} />
       <button
         type="button"
-        onClick={async () => setResult(await contextCreateCategory(name, false))}
+        onClick={async () =>
+          setResult(await contextCreateCategory(name, false))
+        }
       >
         create
       </button>
@@ -1303,7 +1301,6 @@ describe("CatalogContext categorySuggestionNames", () => {
     expect(names).toContain("Novinky");
     expect(names).not.toContain("Pekáreň");
   });
-
 });
 
 describe("CatalogContext listMateUids wiring", () => {

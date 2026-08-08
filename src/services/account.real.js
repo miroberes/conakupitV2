@@ -52,7 +52,10 @@ export async function fetchOwnershipManifest(uid) {
 export async function deleteOwnCategory(categoryId) {
   const db = getFirebaseDb();
   const itemsSnap = await getDocs(
-    query(collection(db, "catalogItems"), where("categoryId", "==", categoryId)),
+    query(
+      collection(db, "catalogItems"),
+      where("categoryId", "==", categoryId),
+    ),
   );
   const itemIds = [];
   itemsSnap.forEach((d) => itemIds.push(d.id));

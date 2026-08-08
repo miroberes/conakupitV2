@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
@@ -103,11 +103,7 @@ function CatalogPickerModal({
       onToggle={() => toggleCategory(category.id)}
     >
       {items.map((item) => (
-        <ItemButton
-          key={item.id}
-          type="button"
-          onClick={() => onPick(item)}
-        >
+        <ItemButton key={item.id} type="button" onClick={() => onPick(item)}>
           {item.text}
         </ItemButton>
       ))}

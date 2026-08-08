@@ -124,8 +124,16 @@ describe("ListOfItems category grouping", () => {
 
   it("renders a heading per category, in alphabetical order", () => {
     const listItems = {
-      item1: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
-      item2: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Chlieb",
+        listItemDone: false,
+        categoryId: "cat-2",
+      },
+      item2: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
@@ -150,13 +158,19 @@ describe("ListOfItems add-item-to-category button", () => {
 
   it("renders an add-item button on an active category heading", () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
 
     expect(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -166,32 +180,50 @@ describe("ListOfItems add-item-to-category button", () => {
     renderListOfItems({ listItems, categories: CATEGORIES });
 
     expect(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Nezaradené",
+      }),
     ).toBeInTheDocument();
   });
 
   it("does not render an add-item button on a done-section category heading", () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
 
     expect(
-      screen.queryByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.queryByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     ).not.toBeInTheDocument();
   });
 
   it("calls onAddItemToCategory with the category's id and name when clicked", async () => {
     const onAddItemToCategory = vi.fn();
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
     };
 
-    renderListOfItems({ listItems, categories: CATEGORIES, onAddItemToCategory });
+    renderListOfItems({
+      listItems,
+      categories: CATEGORIES,
+      onAddItemToCategory,
+    });
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
 
     expect(onAddItemToCategory).toHaveBeenCalledWith("cat-1", "Mliečne");
@@ -201,10 +233,16 @@ describe("ListOfItems add-item-to-category button", () => {
     const onAddItemToCategory = vi.fn();
     const listItems = { item1: { listItemText: "Banán", listItemDone: false } };
 
-    renderListOfItems({ listItems, categories: CATEGORIES, onAddItemToCategory });
+    renderListOfItems({
+      listItems,
+      categories: CATEGORIES,
+      onAddItemToCategory,
+    });
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Nezaradené",
+      }),
     );
 
     expect(onAddItemToCategory).toHaveBeenCalledWith(undefined, "Nezaradené");
@@ -219,7 +257,11 @@ describe("ListOfItems category collapse", () => {
 
   it("hides a category's items when its heading is clicked, and shows them again on a second click", async () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
@@ -235,8 +277,16 @@ describe("ListOfItems category collapse", () => {
 
   it("collapses categories independently, not as an accordion", async () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
-      item2: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
+      item2: {
+        listItemText: "Chlieb",
+        listItemDone: false,
+        categoryId: "cat-2",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
@@ -249,9 +299,21 @@ describe("ListOfItems category collapse", () => {
 
   it("keeps the active and DONE sections' collapse state independent for the same category name", async () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
-      item2: { listItemText: "Jogurt", listItemDone: true, categoryId: "cat-1" },
-      item3: { listItemText: "Smotana", listItemDone: true, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
+      item2: {
+        listItemText: "Jogurt",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
+      item3: {
+        listItemText: "Smotana",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
@@ -272,8 +334,16 @@ describe("ListOfItems active section banner", () => {
 
   it("renders the Aktívne banner with the active item count", () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
-      item2: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
+      item2: {
+        listItemText: "Chlieb",
+        listItemDone: false,
+        categoryId: "cat-2",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
@@ -283,7 +353,11 @@ describe("ListOfItems active section banner", () => {
 
   it("hides the Aktívne banner when there are no active items", () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
@@ -293,7 +367,11 @@ describe("ListOfItems active section banner", () => {
 
   it("hides the whole active section, including category headings, when the Aktívne banner is clicked, and restores it on a second click", async () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
@@ -322,7 +400,10 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
   });
 
   it("bulk-collapses every active category's items while keeping their headings visible, and expands them again on a second click", async () => {
-    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+    renderListOfItems({
+      listItems: twoActiveCategoryItems(),
+      categories: CATEGORIES,
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
@@ -334,7 +415,9 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Aktívne – rozbaliť všetky kategórie" }),
+      screen.getByRole("button", {
+        name: "Aktívne – rozbaliť všetky kategórie",
+      }),
     );
 
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
@@ -342,7 +425,10 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
   });
 
   it("hides the bulk-collapse icon when its section is hidden, and restores it when the section is shown again", async () => {
-    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+    renderListOfItems({
+      listItems: twoActiveCategoryItems(),
+      categories: CATEGORIES,
+    });
 
     expect(
       screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
@@ -350,7 +436,9 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
 
     await userEvent.click(screen.getByText("Aktívne (2)"));
     expect(
-      screen.queryByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
+      screen.queryByRole("button", {
+        name: "Aktívne – zbaliť všetky kategórie",
+      }),
     ).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByText("Aktívne (2)"));
@@ -360,7 +448,10 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
   });
 
   it("keeps a section's bulk-collapse state across a hide/show cycle of that section", async () => {
-    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+    renderListOfItems({
+      listItems: twoActiveCategoryItems(),
+      categories: CATEGORIES,
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
@@ -378,12 +469,17 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
     expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Aktívne – rozbaliť všetky kategórie" }),
+      screen.getByRole("button", {
+        name: "Aktívne – rozbaliť všetky kategórie",
+      }),
     ).toBeInTheDocument();
   });
 
   it("rotates the bulk-collapse icon to reflect whether the next click will collapse or expand", async () => {
-    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+    renderListOfItems({
+      listItems: twoActiveCategoryItems(),
+      categories: CATEGORIES,
+    });
 
     const collapseAllButton = screen.getByRole("button", {
       name: "Aktívne – zbaliť všetky kategórie",
@@ -403,7 +499,10 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
   });
 
   it("colors the active section's bulk-collapse icon with the ink accent, matching the Aktívne banner", () => {
-    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+    renderListOfItems({
+      listItems: twoActiveCategoryItems(),
+      categories: CATEGORIES,
+    });
 
     const collapseAllButton = screen.getByRole("button", {
       name: "Aktívne – zbaliť všetky kategórie",
@@ -413,8 +512,16 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
 
   it("bulk-collapses every done category's items while keeping their headings visible, and expands them again on a second click", async () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
-      item2: { listItemText: "Chlieb", listItemDone: true, categoryId: "cat-2" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
+      item2: {
+        listItemText: "Chlieb",
+        listItemDone: true,
+        categoryId: "cat-2",
+      },
     };
     renderListOfItems({ listItems, categories: CATEGORIES });
 
@@ -428,7 +535,9 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
     expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Hotové – rozbaliť všetky kategórie" }),
+      screen.getByRole("button", {
+        name: "Hotové – rozbaliť všetky kategórie",
+      }),
     );
 
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
@@ -437,8 +546,16 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
 
   it("colors the done section's bulk-collapse icon with the fresh accent, matching the Hotové banner", () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
-      item2: { listItemText: "Chlieb", listItemDone: true, categoryId: "cat-2" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
+      item2: {
+        listItemText: "Chlieb",
+        listItemDone: true,
+        categoryId: "cat-2",
+      },
     };
     renderListOfItems({ listItems, categories: CATEGORIES });
 
@@ -449,7 +566,10 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
   });
 
   it("collapses all categories when they're in a mixed open/closed state, rather than toggling each individually", async () => {
-    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+    renderListOfItems({
+      listItems: twoActiveCategoryItems(),
+      categories: CATEGORIES,
+    });
 
     await userEvent.click(screen.getByText("Mliečne (1)"));
     expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
@@ -464,7 +584,10 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
   });
 
   it("lets one category be individually re-expanded after a bulk collapse, without disturbing the other collapsed category", async () => {
-    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+    renderListOfItems({
+      listItems: twoActiveCategoryItems(),
+      categories: CATEGORIES,
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
@@ -480,8 +603,16 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
 
   it("keeps the active and done sections' collapse-all controls independent", async () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
-      item2: { listItemText: "Jogurt", listItemDone: true, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
+      item2: {
+        listItemText: "Jogurt",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
     };
     renderListOfItems({ listItems, categories: CATEGORIES });
 
@@ -497,7 +628,10 @@ describe("ListOfItems collapse-all / expand-all controls", () => {
   });
 
   it("does not hide category headings when bulk-collapsing, unlike the section banner's own hide-whole-section toggle", async () => {
-    renderListOfItems({ listItems: twoActiveCategoryItems(), categories: CATEGORIES });
+    renderListOfItems({
+      listItems: twoActiveCategoryItems(),
+      categories: CATEGORIES,
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Aktívne – zbaliť všetky kategórie" }),
@@ -516,7 +650,11 @@ describe("ListOfItems done section", () => {
 
   it("renders no DONE banner when nothing is done", () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
@@ -526,11 +664,22 @@ describe("ListOfItems done section", () => {
 
   it("moves a done item below the DONE banner, after the active items", () => {
     const listItems = {
-      item1: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
-      item2: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Chlieb",
+        listItemDone: false,
+        categoryId: "cat-2",
+      },
+      item2: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
     };
 
-    const { container } = renderListOfItems({ listItems, categories: CATEGORIES });
+    const { container } = renderListOfItems({
+      listItems,
+      categories: CATEGORIES,
+    });
 
     const positions = ["Pekáreň", "Hotové", "Mliečne"].map((text) =>
       container.textContent.indexOf(text),
@@ -543,11 +692,22 @@ describe("ListOfItems done section", () => {
 
   it("groups done items by category, sorted alphabetically among themselves", () => {
     const listItems = {
-      item1: { listItemText: "Chlieb", listItemDone: true, categoryId: "cat-2" },
-      item2: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Chlieb",
+        listItemDone: true,
+        categoryId: "cat-2",
+      },
+      item2: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
     };
 
-    const { container } = renderListOfItems({ listItems, categories: CATEGORIES });
+    const { container } = renderListOfItems({
+      listItems,
+      categories: CATEGORIES,
+    });
 
     const positions = ["Hotové", "Mliečne", "Pekáreň"].map((text) =>
       container.textContent.indexOf(text),
@@ -564,7 +724,10 @@ describe("ListOfItems done section", () => {
       item1: { listItemText: "Banán", listItemDone: true },
     };
 
-    const { container } = renderListOfItems({ listItems, categories: CATEGORIES });
+    const { container } = renderListOfItems({
+      listItems,
+      categories: CATEGORIES,
+    });
 
     const positions = ["Hotové", "Nezaradené"].map((text) =>
       container.textContent.indexOf(text),
@@ -575,8 +738,16 @@ describe("ListOfItems done section", () => {
 
   it("shows the total done-item count in the DONE banner", () => {
     const listItems = {
-      item1: { listItemText: "Chlieb", listItemDone: true, categoryId: "cat-2" },
-      item2: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Chlieb",
+        listItemDone: true,
+        categoryId: "cat-2",
+      },
+      item2: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
@@ -586,8 +757,16 @@ describe("ListOfItems done section", () => {
 
   it("hides every done category and its items when the DONE banner is clicked, and restores them on a second click", async () => {
     const listItems = {
-      item1: { listItemText: "Chlieb", listItemDone: false, categoryId: "cat-2" },
-      item2: { listItemText: "Mlieko", listItemDone: true, categoryId: "cat-1" },
+      item1: {
+        listItemText: "Chlieb",
+        listItemDone: false,
+        categoryId: "cat-2",
+      },
+      item2: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        categoryId: "cat-1",
+      },
     };
 
     renderListOfItems({ listItems, categories: CATEGORIES });
@@ -614,7 +793,11 @@ describe("ListOfItems item ownership gating", () => {
       },
     };
 
-    renderListOfItems({ listItems, currentUserId: "member-uid", isListOwner: false });
+    renderListOfItems({
+      listItems,
+      currentUserId: "member-uid",
+      isListOwner: false,
+    });
 
     expect(
       screen.queryByRole("button", { name: "delete list item" }),
@@ -630,7 +813,11 @@ describe("ListOfItems item ownership gating", () => {
       },
     };
 
-    renderListOfItems({ listItems, currentUserId: "member-uid", isListOwner: false });
+    renderListOfItems({
+      listItems,
+      currentUserId: "member-uid",
+      isListOwner: false,
+    });
 
     expect(
       screen.getByRole("button", { name: "delete list item" }),
@@ -646,7 +833,11 @@ describe("ListOfItems item ownership gating", () => {
       },
     };
 
-    renderListOfItems({ listItems, currentUserId: "owner-uid", isListOwner: true });
+    renderListOfItems({
+      listItems,
+      currentUserId: "owner-uid",
+      isListOwner: true,
+    });
 
     expect(
       screen.getByRole("button", { name: "delete list item" }),
@@ -737,7 +928,11 @@ describe("ListOfItems notesDisabled computation", () => {
   it("marks every item's icon disabled, with the list-wide tooltip, when the list disables notes", () => {
     const listItems = {
       item1: { listItemText: "Mlieko", listItemDone: false },
-      item2: { listItemText: "Chlieb", listItemDone: false, notesEnabled: true },
+      item2: {
+        listItemText: "Chlieb",
+        listItemDone: false,
+        notesEnabled: true,
+      },
     };
     renderListOfItems({ listItems, listNotesEnabled: false });
 
@@ -754,7 +949,11 @@ describe("ListOfItems notesDisabled computation", () => {
 
   it("marks only the flagged item disabled, with the item-level tooltip, when just that item disables notes", () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: false, notesEnabled: false },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        notesEnabled: false,
+      },
       item2: { listItemText: "Chlieb", listItemDone: false },
     };
     renderListOfItems({ listItems, listNotesEnabled: true });

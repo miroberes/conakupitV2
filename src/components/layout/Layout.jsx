@@ -3,7 +3,7 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/manrope/600.css";
 import "@fontsource/manrope/700.css";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import styled, { ThemeProvider, createGlobalStyle } from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { buildTheme } from "../../theme";
@@ -63,10 +63,13 @@ function Layout({ children }) {
   const { scheme } = useColorScheme();
   const theme = buildTheme(scheme);
 
+  // Deliberate one-time dev bootstrap: only ever run once on mount,
+  // regardless of `login`'s identity across renders.
   useEffect(() => {
     if (autologin) {
       login(autoemail, autopass);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
