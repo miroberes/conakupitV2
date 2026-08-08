@@ -8,7 +8,20 @@ import {
   signup,
   upsertUserProfile,
 } from "../services/auth";
-import { subscribeToLists } from "../services/lists";
+import {
+  deleteList,
+  removeShare,
+  subscribeToLists,
+} from "../services/lists";
+import {
+  deleteAuthUser,
+  deleteOwnCategory,
+  deleteUserProfile,
+  fetchOwnershipManifest,
+  markAccountDataDeleted,
+  markAccountDeletionRequested,
+  reauthenticate,
+} from "../services/account";
 import { AuthProvider, useAuth } from "./AuthContext";
 
 vi.mock("../services/auth", () => ({
@@ -23,6 +36,17 @@ vi.mock("../services/auth", () => ({
 }));
 vi.mock("../services/lists", () => ({
   subscribeToLists: vi.fn(),
+  deleteList: vi.fn(),
+  removeShare: vi.fn(),
+}));
+vi.mock("../services/account", () => ({
+  fetchOwnershipManifest: vi.fn(),
+  deleteOwnCategory: vi.fn(),
+  deleteUserProfile: vi.fn(),
+  markAccountDeletionRequested: vi.fn(),
+  markAccountDataDeleted: vi.fn(),
+  reauthenticate: vi.fn(),
+  deleteAuthUser: vi.fn(),
 }));
 
 let latestAuthOnNext;
@@ -54,6 +78,18 @@ beforeEach(() => {
     latestListsOnNext = onNext;
     return () => {};
   });
+
+  deleteList.mockReset();
+  removeShare.mockReset();
+  fetchOwnershipManifest.mockReset();
+  deleteOwnCategory.mockReset();
+  deleteUserProfile.mockReset();
+  markAccountDeletionRequested.mockReset();
+  markAccountDeletionRequested.mockResolvedValue();
+  markAccountDataDeleted.mockReset();
+  markAccountDataDeleted.mockResolvedValue();
+  reauthenticate.mockReset();
+  deleteAuthUser.mockReset();
 });
 
 function emitUser(user) {
@@ -368,5 +404,169 @@ describe("AuthContext listMateUids", () => {
     emitUser(null);
 
     expect(screen.getByTestId("listMateUids")).toHaveTextContent("");
+  });
+});
+
+function DeleteAccountProbe() {
+  const {
+    user,
+    profile,
+    deletingAccount,
+    deleteAccountError,
+    deleteAccount,
+  } = useAuth();
+  if (!user) return null;
+  return (
+    <div>
+      <span data-testid="deleting">{String(deletingAccount)}</span>
+      <span data-testid="error">{deleteAccountError ?? ""}</span>
+      <span data-testid="allDataDeleted">{String(!!profile?.allDataDeleted)}</span>
+      <button type="button" onClick={() => deleteAccount("pw")}>
+        delete
+      </button>
+    </div>
+  );
+}
+
+describe("AuthContext deleteAccount", () => {
+  it("deletes owned lists, leaves member-only lists, deletes own categories, deletes the profile, reauthenticates, and deletes the auth user", async () => {
+    fetchOwnershipManifest.mockResolvedValue({
+      ownedLists: [{ id: "list-1", listName: "Nákup" }],
+      memberOnlyLists: [{ id: "list-2", listName: "Drogéria" }],
+      ownCategories: [{ id: "cat-1", name: "Pekáreň" }],
+    });
+    deleteList.mockResolvedValue();
+    removeShare.mockResolvedValue();
+    deleteOwnCategory.mockResolvedValue();
+    deleteUserProfile.mockResolvedValue();
+    reauthenticate.mockResolvedValue();
+    deleteAuthUser.mockResolvedValue();
+
+    render(
+      <AuthProvider>
+        <DeleteAccountProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "u1", email: "bob@example.com" });
+    act(() => {
+      latestProfileOnNext({ email: "bob@example.com" });
+    });
+
+    await act(async () => {
+      screen.getByText("delete").click();
+    });
+
+    expect(markAccountDeletionRequested).toHaveBeenCalledWith("u1");
+    expect(deleteList).toHaveBeenCalledWith("list-1");
+    expect(removeShare).toHaveBeenCalledWith("list-2", "u1");
+    expect(deleteOwnCategory).toHaveBeenCalledWith("cat-1");
+    expect(deleteUserProfile).toHaveBeenCalledWith("u1");
+    expect(reauthenticate).toHaveBeenCalledWith("bob@example.com", "pw");
+    expect(deleteAuthUser).toHaveBeenCalled();
+    expect(screen.getByTestId("error").textContent).toBe("");
+    expect(screen.getByTestId("deleting").textContent).toBe("false");
+  });
+
+  it("stops before deleting the profile and surfaces an error when part of the cascade fails, without calling deleteUserProfile or deleteAuthUser", async () => {
+    fetchOwnershipManifest.mockResolvedValue({
+      ownedLists: [{ id: "list-1", listName: "Nákup" }],
+      memberOnlyLists: [],
+      ownCategories: [],
+    });
+    deleteList.mockRejectedValue(new Error("network error"));
+    reauthenticate.mockResolvedValue();
+
+    render(
+      <AuthProvider>
+        <DeleteAccountProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "u1", email: "bob@example.com" });
+    act(() => {
+      latestProfileOnNext({ email: "bob@example.com" });
+    });
+
+    await act(async () => {
+      screen.getByText("delete").click();
+    });
+
+    expect(deleteUserProfile).not.toHaveBeenCalled();
+    expect(deleteAuthUser).not.toHaveBeenCalled();
+    expect(screen.getByTestId("error").textContent).not.toBe("");
+  });
+
+  it("reauthenticates before touching any data, and never invokes the cascade when reauthenticate rejects", async () => {
+    const authErr = new Error("bad password");
+    authErr.code = "auth/wrong-password";
+    reauthenticate.mockRejectedValue(authErr);
+
+    render(
+      <AuthProvider>
+        <DeleteAccountProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "u1", email: "bob@example.com" });
+    act(() => {
+      latestProfileOnNext({ email: "bob@example.com" });
+    });
+
+    await act(async () => {
+      screen.getByText("delete").click();
+    });
+
+    expect(reauthenticate).toHaveBeenCalledWith("bob@example.com", "pw");
+    expect(markAccountDeletionRequested).not.toHaveBeenCalled();
+    expect(fetchOwnershipManifest).not.toHaveBeenCalled();
+    expect(deleteList).not.toHaveBeenCalled();
+    expect(removeShare).not.toHaveBeenCalled();
+    expect(deleteOwnCategory).not.toHaveBeenCalled();
+    expect(deleteUserProfile).not.toHaveBeenCalled();
+    expect(deleteAuthUser).not.toHaveBeenCalled();
+    expect(screen.getByTestId("error").textContent).toBe("bad password");
+  });
+
+  it("when the profile is already flagged allDataDeleted, skips straight to reauthenticate + deleteAuthUser", async () => {
+    render(
+      <AuthProvider>
+        <DeleteAccountProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "u1", email: "bob@example.com" });
+    act(() => {
+      latestProfileOnNext({ allDataDeleted: true, dataDeletedAt: 123 });
+    });
+    reauthenticate.mockResolvedValue();
+    deleteAuthUser.mockResolvedValue();
+
+    await act(async () => {
+      screen.getByText("delete").click();
+    });
+
+    expect(fetchOwnershipManifest).not.toHaveBeenCalled();
+    expect(reauthenticate).toHaveBeenCalledWith("bob@example.com", "pw");
+    expect(deleteAuthUser).toHaveBeenCalled();
+  });
+
+  it("re-marks allDataDeleted when the final deleteAuthUser call fails with an auth/* error", async () => {
+    render(
+      <AuthProvider>
+        <DeleteAccountProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "u1", email: "bob@example.com" });
+    act(() => {
+      latestProfileOnNext({ allDataDeleted: true, dataDeletedAt: 123 });
+    });
+    reauthenticate.mockResolvedValue();
+    const authError = new Error("stale token");
+    authError.code = "auth/requires-recent-login";
+    deleteAuthUser.mockRejectedValue(authError);
+
+    await act(async () => {
+      screen.getByText("delete").click();
+    });
+
+    expect(markAccountDataDeleted).toHaveBeenCalledWith("u1");
+    expect(screen.getByTestId("error").textContent).not.toBe("");
   });
 });

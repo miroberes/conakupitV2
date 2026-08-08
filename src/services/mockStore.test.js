@@ -888,3 +888,96 @@ describe("mockStore catalog mutation and profile", () => {
     expect(seen[1]).toEqual({ email: "alice+updated@example.com" });
   });
 });
+
+describe("mockStore account deletion", () => {
+  beforeEach(() => {
+    store.resetStore();
+  });
+
+  it("getAccountOwnershipManifest splits owned vs member-only lists and returns only bob's own non-system categories", () => {
+    const manifest = store.getAccountOwnershipManifest("mock-bob");
+
+    expect(manifest.ownedLists.map((l) => l.listName)).toEqual(["Drogéria"]);
+    expect(manifest.memberOnlyLists.map((l) => l.listName)).toEqual(["Nákup"]);
+    expect(manifest.ownCategories.map((c) => c.name)).toEqual(["Iné"]);
+  });
+
+  it("getAccountOwnershipManifest excludes system categories even when created by the uid", () => {
+    const manifest = store.getAccountOwnershipManifest("mock-admin");
+    expect(manifest.ownCategories).toEqual([]);
+  });
+
+  it("deleteOwnCategory removes the category and its catalog items", () => {
+    const before = store.getAccountOwnershipManifest("mock-alice");
+    const pekarenId = before.ownCategories.find((c) => c.name === "Pekáreň").id;
+
+    store.deleteOwnCategory(pekarenId);
+
+    const after = store.getAccountOwnershipManifest("mock-alice");
+    expect(after.ownCategories.find((c) => c.id === pekarenId)).toBeUndefined();
+
+    let catalog = null;
+    store.subscribeToCatalog([pekarenId], (data) => {
+      catalog = data;
+    })();
+    expect(catalog).toEqual([]);
+  });
+
+  it("deleteUserProfile removes the profile so subscribeToUserProfile emits null", () => {
+    store.deleteUserProfile("mock-bob");
+
+    let profile = "not-set";
+    store.subscribeToUserProfile("mock-bob", (data) => {
+      profile = data;
+    })();
+    expect(profile).toBeNull();
+  });
+
+  it("markAccountDeletionRequested sets a timestamp without clobbering the existing email", () => {
+    store.markAccountDeletionRequested("mock-bob");
+
+    let profile = null;
+    store.subscribeToUserProfile("mock-bob", (data) => {
+      profile = data;
+    })();
+    expect(profile.email).toBe("bob@example.com");
+    expect(profile.accountDeletionRequestedAt).toBeDefined();
+  });
+
+  it("markAccountDataDeleted replaces the profile with only the deletion flags, dropping the email", () => {
+    store.markAccountDataDeleted("mock-bob");
+
+    let profile = null;
+    store.subscribeToUserProfile("mock-bob", (data) => {
+      profile = data;
+    })();
+    expect(profile).toEqual({
+      accountDeletionRequestedAt: expect.any(Number),
+      allDataDeleted: true,
+      dataDeletedAt: expect.any(Number),
+    });
+  });
+
+  it("reauthenticateCurrentUser resolves silently on a correct password", () => {
+    expect(() =>
+      store.reauthenticateCurrentUser("bob@example.com", "Bob12345"),
+    ).not.toThrow();
+  });
+
+  it("reauthenticateCurrentUser throws auth/invalid-credential on a wrong password", () => {
+    expect(() =>
+      store.reauthenticateCurrentUser("bob@example.com", "wrong-password"),
+    ).toThrow(
+      expect.objectContaining({ code: "auth/invalid-credential" }),
+    );
+  });
+
+  it("deleteCurrentUserAccount clears the session and removes the login credentials", () => {
+    store.loginWithCredentials("bob@example.com", "Bob12345");
+
+    store.deleteCurrentUserAccount();
+
+    expect(store.getCurrentUser()).toBeNull();
+    expect(() => store.loginWithCredentials("bob@example.com", "Bob12345")).toThrow();
+  });
+});

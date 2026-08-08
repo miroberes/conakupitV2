@@ -5,6 +5,7 @@ import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import ListEditorPage from "./pages/ListEditorPage";
 import ListDetailsPage from "./pages/ListDetailsPage";
+import ProfilePage from "./pages/ProfilePage";
 import Spinner from "./components/ui/Spinner";
 import { useAuth } from "./contexts/AuthContext";
 
@@ -46,6 +47,7 @@ function App() {
               path="/list-editor/:userId/:listSlug"
               element={<ListDetailsPage />}
             />
+            <Route path="/profile" element={<ProfilePage />} />
           </>
         )}
         <Route path="/" element={<HomePage />} />
