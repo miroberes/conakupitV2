@@ -24,7 +24,8 @@
     "format": "prettier --write \"**/*.+(js|jsx|json|css|md)\"",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "migrate:list-slugs": "node scripts/backfill-list-slugs.mjs"
+    "migrate:list-slugs": "node scripts/backfill-list-slugs.mjs",
+    "backup:firestore": "node scripts/backup-firestore.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
