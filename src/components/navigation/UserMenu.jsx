@@ -3,7 +3,6 @@ import { NavLink } from "react-router-dom";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import avatarIcon from "../../assets/avatarIcon.svg";
-import { LogoutIcon } from "../ui/icons";
 import Dropdown from "../ui/Dropdown";
 import NotificationDot from "../ui/NotificationDot";
 import UnreadNotesList from "./UnreadNotesList";
@@ -77,14 +76,14 @@ function UserMenu({ user, close, unreadNoteItems = [], onSelectUnreadItem }) {
             onSelect={handleSelectUnreadItem}
           />
           <NavLink
-            to="/logout"
+            to="/profile"
             onClick={() => {
               setOpen(false);
               close && close();
             }}
           >
-            <LogoutIcon />
-            {t("userMenu.logout")}
+            <img src={avatarIcon} alt="" width={16} height={16} />
+            {t("userMenu.profile")}
           </NavLink>
         </Dropdown>
       )}

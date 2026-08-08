@@ -32,12 +32,13 @@ function renderUserMenu(props = {}) {
 }
 
 describe("UserMenu", () => {
-  it("shows the translated logout option after opening the dropdown", async () => {
+  it("shows the translated profile link (not a bare logout link) after opening the dropdown", async () => {
     renderUserMenu();
 
     await userEvent.click(screen.getByText("alice"));
 
-    expect(screen.getAllByText("Odhlásiť").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Profil").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Odhlásiť")).not.toBeInTheDocument();
   });
 
   it("renders no unread-dot when unreadNoteItems is empty or omitted", () => {
@@ -62,7 +63,7 @@ describe("UserMenu", () => {
 
     expect(onSelectUnreadItem).toHaveBeenCalledWith(UNREAD_ITEMS[0]);
     expect(close).toHaveBeenCalled();
-    // The dropdown itself closed too (logout link no longer rendered).
-    expect(screen.queryByText("Odhlásiť")).not.toBeInTheDocument();
+    // The dropdown itself closed too (profile link no longer rendered).
+    expect(screen.queryByText("Profil")).not.toBeInTheDocument();
   });
 });
