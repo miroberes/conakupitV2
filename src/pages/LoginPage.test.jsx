@@ -100,11 +100,14 @@ describe("LoginPage", () => {
     expect(screen.getByText(/Chyba: invalid credentials/)).toBeInTheDocument();
   });
 
-  it("shows the migration hint above the forgot-password button when showMigrationNotice is set", () => {
+  it("shows the migration hint, prefixed with the generic invalid-credentials message, above the forgot-password button when showMigrationNotice is set", () => {
     useAuth.mockReturnValue({ ...baseAuth, showMigrationNotice: true });
 
     renderLoginPage();
 
+    expect(
+      screen.getByText("Nesprávny e-mail alebo heslo."),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo.",
@@ -113,7 +116,7 @@ describe("LoginPage", () => {
     expect(screen.queryByText(/^Chyba:/)).not.toBeInTheDocument();
   });
 
-  it("does not show the migration hint when showMigrationNotice is false", () => {
+  it("does not show the migration hint or the generic invalid-credentials message when showMigrationNotice is false", () => {
     useAuth.mockReturnValue({ ...baseAuth, showMigrationNotice: false });
 
     renderLoginPage();
@@ -122,6 +125,9 @@ describe("LoginPage", () => {
       screen.queryByText(
         "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo.",
       ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Nesprávny e-mail alebo heslo."),
     ).not.toBeInTheDocument();
   });
 
