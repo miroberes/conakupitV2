@@ -1,10 +1,4 @@
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   login as authLogin,
@@ -46,8 +40,7 @@ export function AuthProvider({ children }) {
   const listMateUidsRef = useRef([]);
   const { t } = useTranslation();
   const [deletionManifest, setDeletionManifest] = useState(null);
-  const [loadingDeletionManifest, setLoadingDeletionManifest] =
-    useState(false);
+  const [loadingDeletionManifest, setLoadingDeletionManifest] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteAccountError, setDeleteAccountError] = useState(null);
 

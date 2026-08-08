@@ -331,7 +331,9 @@ describe("ListDetailsPage valid list", () => {
 
       await userEvent.click(screen.getByLabelText("Zmazať zoznam"));
       await userEvent.click(screen.getByText("Pokračovať"));
-      await userEvent.click(screen.getByRole("button", { name: "Zmazať", exact: true }));
+      await userEvent.click(
+        screen.getByRole("button", { name: "Zmazať", exact: true }),
+      );
 
       expect(deleteList).toHaveBeenCalledWith("list1");
       expect(navigate).toHaveBeenCalledWith("/list-editor");
@@ -352,7 +354,11 @@ describe("ListDetailsPage valid list", () => {
       createItem,
       findListBySlug: findListBySlugFor({ list1: LIST }),
     });
-    useCatalog.mockReturnValue({ ...baseCatalog, saveToCatalog, resolveCategoryId });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      saveToCatalog,
+      resolveCategoryId,
+    });
     useNavigate.mockReturnValue(vi.fn());
 
     renderAt("/list-editor/user-1/nakup");
@@ -552,7 +558,11 @@ describe("ListDetailsPage valid list", () => {
       ...baseLists,
       lists: { list1: LIST },
       items: {
-        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: false,
+          createdBy: "user-1",
+        },
       },
       markItemDone,
       markItemUndone,
@@ -580,7 +590,11 @@ describe("ListDetailsPage valid list", () => {
       ...baseLists,
       lists: { list1: LIST },
       items: {
-        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: false,
+          createdBy: "user-1",
+        },
       },
       updateItem,
       findListBySlug: findListBySlugFor({ list1: LIST }),
@@ -601,7 +615,9 @@ describe("ListDetailsPage valid list", () => {
     await userEvent.type(textbox, "Chlieb");
     await userEvent.click(screen.getByText("Uložiť"));
 
-    expect(updateItem).toHaveBeenCalledWith("item1", { listItemText: "Chlieb" });
+    expect(updateItem).toHaveBeenCalledWith("item1", {
+      listItemText: "Chlieb",
+    });
   });
 
   it("excludes the item's current category from the move-to suggestion chips", async () => {
@@ -635,7 +651,9 @@ describe("ListDetailsPage valid list", () => {
 
     await userEvent.click(screen.getByText("Mlieko"));
     await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     );
 
     expect(
@@ -652,7 +670,11 @@ describe("ListDetailsPage valid list", () => {
       ...baseLists,
       lists: { list1: LIST },
       items: {
-        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: false,
+          createdBy: "user-1",
+        },
       },
       findListBySlug: findListBySlugFor({ list1: LIST }),
     });
@@ -686,7 +708,11 @@ describe("ListDetailsPage valid list", () => {
       ...baseLists,
       lists: { list1: LIST },
       items: {
-        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: false,
+          createdBy: "user-1",
+        },
       },
       updateItem,
       findListBySlug: findListBySlugFor({ list1: LIST }),
@@ -740,7 +766,9 @@ describe("ListDetailsPage item creation flows", () => {
   };
 
   function setup(catalogOverrides = {}, listsOverrides = {}) {
-    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
     useLists.mockReturnValue({
       ...baseLists,
       lists: { list1: LIST },
@@ -814,13 +842,29 @@ describe("ListDetailsPage item creation flows", () => {
     const createItem = vi.fn();
     setup(
       {
-        catalogItems: [{ id: "ci-1", text: "Mlieko", categoryId: "cat-1", createdBy: "user-1" }],
-        categories: [{ id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false }],
+        catalogItems: [
+          {
+            id: "ci-1",
+            text: "Mlieko",
+            categoryId: "cat-1",
+            createdBy: "user-1",
+          },
+        ],
+        categories: [
+          {
+            id: "cat-1",
+            name: "Mliečne",
+            createdBy: "user-1",
+            isSystem: false,
+          },
+        ],
       },
       { createItem },
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Vybrať z katalógu" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vybrať z katalógu" }),
+    );
     await userEvent.click(screen.getByText(/^Môj katalóg/));
     await userEvent.click(screen.getByText(/^Mliečne/));
     await userEvent.click(screen.getByText("Mlieko"));
@@ -839,7 +883,9 @@ describe("ListDetailsPage add item from category header", () => {
   };
 
   function setup(catalogOverrides = {}, listsOverrides = {}) {
-    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
     useLists.mockReturnValue({
       ...baseLists,
       lists: { list1: LIST },
@@ -860,12 +906,20 @@ describe("ListDetailsPage add item from category header", () => {
       { isInCatalog: () => true, categories },
       {
         createItem,
-        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+        items: {
+          item1: {
+            listItemText: "Jogurt",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
       },
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
     expect(screen.getByText("Nová položka – Mliečne")).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
@@ -887,7 +941,9 @@ describe("ListDetailsPage add item from category header", () => {
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Nezaradené",
+      }),
     );
     expect(screen.getByText("Nová položka – Nezaradené")).toBeInTheDocument();
     await userEvent.type(screen.getAllByRole("textbox")[0], "Hruška");
@@ -907,12 +963,20 @@ describe("ListDetailsPage add item from category header", () => {
       { isInCatalog: () => false, saveToCatalog, categories },
       {
         createItem,
-        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+        items: {
+          item1: {
+            listItemText: "Jogurt",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
       },
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
     await userEvent.click(screen.getByText("Pridať"));
@@ -926,17 +990,42 @@ describe("ListDetailsPage add item from category header", () => {
       { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
     ];
     setup(
-      { isInCatalog: () => true, categories, catalogItems: [{ id: "ci-1", text: "Maslo", categoryId: "cat-1", createdBy: "user-1" }] },
-      { items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } } },
+      {
+        isInCatalog: () => true,
+        categories,
+        catalogItems: [
+          {
+            id: "ci-1",
+            text: "Maslo",
+            categoryId: "cat-1",
+            createdBy: "user-1",
+          },
+        ],
+      },
+      {
+        items: {
+          item1: {
+            listItemText: "Jogurt",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
+      },
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
 
-    expect(screen.queryByRole("button", { name: "Vybrať z katalógu" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Vybrať z katalógu" }),
+    ).not.toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
-    expect(screen.queryByText("Maslo", { selector: "button" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Maslo", { selector: "button" }),
+    ).not.toBeInTheDocument();
   });
 
   it("leaves the form open and does not create the item if saveToCatalog fails", async () => {
@@ -949,12 +1038,20 @@ describe("ListDetailsPage add item from category header", () => {
       { isInCatalog: () => false, saveToCatalog, categories },
       {
         createItem,
-        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+        items: {
+          item1: {
+            listItemText: "Jogurt",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
       },
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
     await userEvent.click(screen.getByText("Pridať"));
@@ -972,12 +1069,20 @@ describe("ListDetailsPage add item from category header", () => {
       { isInCatalog: () => false, categories },
       {
         createItem,
-        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+        items: {
+          item1: {
+            listItemText: "Jogurt",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
       },
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
     await userEvent.click(screen.getByText("Zrušiť"));
 
@@ -998,18 +1103,28 @@ describe("ListDetailsPage add item from category header", () => {
       { isInCatalog: () => true, categories },
       {
         createItem,
-        items: { item1: { listItemText: "Maslo", listItemDone: false, categoryId: "cat-1" } },
+        items: {
+          item1: {
+            listItemText: "Maslo",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
       },
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
     await userEvent.click(screen.getByText("Pridať"));
 
     expect(createItem).not.toHaveBeenCalled();
-    expect(screen.getByText("Chyba: Táto položka sa už v zozname nachádza")).toBeInTheDocument();
+    expect(
+      screen.getByText("Chyba: Táto položka sa už v zozname nachádza"),
+    ).toBeInTheDocument();
   });
 
   it("still blocks too-short item text on the preset-category path", async () => {
@@ -1021,18 +1136,28 @@ describe("ListDetailsPage add item from category header", () => {
       { isInCatalog: () => false, categories },
       {
         createItem,
-        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+        items: {
+          item1: {
+            listItemText: "Jogurt",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
       },
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
     await userEvent.type(screen.getByRole("textbox"), "ab");
     await userEvent.click(screen.getByText("Pridať"));
 
     expect(createItem).not.toHaveBeenCalled();
-    expect(screen.getByText("Chyba: Položka zoznamu musí mať aspoň 3 znaky")).toBeInTheDocument();
+    expect(
+      screen.getByText("Chyba: Položka zoznamu musí mať aspoň 3 znaky"),
+    ).toBeInTheDocument();
   });
 
   it("named category, checkbox unchecked (default): creates the item and saves it to the catalog", async () => {
@@ -1045,15 +1170,25 @@ describe("ListDetailsPage add item from category header", () => {
       { isInCatalog: () => false, saveToCatalog, categories },
       {
         createItem,
-        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+        items: {
+          item1: {
+            listItemText: "Jogurt",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
       },
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
     expect(
-      screen.getByRole("checkbox", { name: "Neukladať položku aj do katalógu" }),
+      screen.getByRole("checkbox", {
+        name: "Neukladať položku aj do katalógu",
+      }),
     ).toHaveAttribute("aria-checked", "false");
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
     await userEvent.click(screen.getByText("Pridať"));
@@ -1072,16 +1207,26 @@ describe("ListDetailsPage add item from category header", () => {
       { isInCatalog: () => false, saveToCatalog, categories },
       {
         createItem,
-        items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } },
+        items: {
+          item1: {
+            listItemText: "Jogurt",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
       },
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
     await userEvent.click(
-      screen.getByRole("checkbox", { name: "Neukladať položku aj do katalógu" }),
+      screen.getByRole("checkbox", {
+        name: "Neukladať položku aj do katalógu",
+      }),
     );
     await userEvent.click(screen.getByText("Pridať"));
 
@@ -1101,7 +1246,9 @@ describe("ListDetailsPage add item from category header", () => {
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Nezaradené",
+      }),
     );
     await userEvent.type(screen.getAllByRole("textbox")[0], "Hruška");
     await userEvent.type(
@@ -1126,7 +1273,9 @@ describe("ListDetailsPage add item from category header", () => {
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Nezaradené",
+      }),
     );
     expect(
       screen.getByPlaceholderText("Kategória pre katalóg (voliteľné)"),
@@ -1144,16 +1293,28 @@ describe("ListDetailsPage add item from category header", () => {
     ];
     setup(
       { isInCatalog: () => true, categories },
-      { items: { item1: { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" } } },
+      {
+        items: {
+          item1: {
+            listItemText: "Jogurt",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
+      },
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Mliečne" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
     );
     await userEvent.type(screen.getByRole("textbox"), "Maslo");
 
     expect(
-      screen.queryByRole("checkbox", { name: "Neukladať položku aj do katalógu" }),
+      screen.queryByRole("checkbox", {
+        name: "Neukladať položku aj do katalógu",
+      }),
     ).not.toBeInTheDocument();
   });
 
@@ -1169,7 +1330,9 @@ describe("ListDetailsPage add item from category header", () => {
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Pridať položku do kategórie Nezaradené" }),
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Nezaradené",
+      }),
     );
     await userEvent.type(screen.getAllByRole("textbox")[0], "Hruška");
     await userEvent.type(
@@ -1192,7 +1355,9 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
   };
 
   function setup(item, catalogOverrides = {}, listsOverrides = {}) {
-    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
     useLists.mockReturnValue({
       ...baseLists,
       lists: { list1: LIST },
@@ -1270,7 +1435,11 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
       { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" },
       {
         isInCatalog: () => false,
-        findOwnCatalogItemByText: () => ({ id: "ci-1", text: "Jogurt", categoryId: "cat-1" }),
+        findOwnCatalogItemByText: () => ({
+          id: "ci-1",
+          text: "Jogurt",
+          categoryId: "cat-1",
+        }),
       },
     );
 
@@ -1284,7 +1453,11 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
       { listItemText: "Jogurt", listItemDone: false, categoryId: undefined },
       {
         isInCatalog: () => true,
-        findOwnCatalogItemByText: () => ({ id: "ci-1", text: "Jogurt", categoryId: "cat-9" }),
+        findOwnCatalogItemByText: () => ({
+          id: "ci-1",
+          text: "Jogurt",
+          categoryId: "cat-9",
+        }),
       },
     );
 
@@ -1340,7 +1513,11 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
       { listItemText: "Jogurt", listItemDone: false, categoryId: "cat-1" },
       {
         isInCatalog: () => false,
-        findOwnCatalogItemByText: () => ({ id: "ci-1", text: "Jogurt", categoryId: "cat-1" }),
+        findOwnCatalogItemByText: () => ({
+          id: "ci-1",
+          text: "Jogurt",
+          categoryId: "cat-1",
+        }),
       },
     );
 
@@ -1359,12 +1536,18 @@ describe("ListDetailsPage item reassignment", () => {
   };
 
   function setup(catalogOverrides = {}, listsOverrides = {}) {
-    useAuth.mockReturnValue({ user: { uid: "user-1", email: "alice@example.com" } });
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
     useLists.mockReturnValue({
       ...baseLists,
       lists: { list1: LIST },
       items: {
-        item1: { listItemText: "Mlieko", listItemDone: false, createdBy: "user-1" },
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: false,
+          createdBy: "user-1",
+        },
       },
       findListBySlug: findListBySlugFor({ list1: LIST }),
       ...listsOverrides,
@@ -1376,7 +1559,9 @@ describe("ListDetailsPage item reassignment", () => {
   async function triggerReassign(categoryName) {
     await userEvent.click(screen.getByText("Mlieko"));
     await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     );
     const moveGroup = screen.getByRole("group", {
       name: "Presunúť do kategórie",
@@ -1393,7 +1578,9 @@ describe("ListDetailsPage item reassignment", () => {
 
     await userEvent.click(screen.getByText("Mlieko"));
     await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     );
 
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
@@ -1433,16 +1620,25 @@ describe("ListDetailsPage item reassignment", () => {
     await triggerReassign("Mliečne");
 
     expect(updateItem).toHaveBeenCalledWith("item1", { categoryId: "cat-1" });
-    expect(screen.getByText("Mliečne", { selector: "span" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Mliečne", { selector: "span" }),
+    ).toBeInTheDocument();
   });
 
   it("also moves the matching own catalog item to the resolved category, when one exists", async () => {
     const updateItem = vi.fn();
     const moveCatalogItemToCategory = vi.fn();
     const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
-    const findOwnCatalogItemByText = vi.fn(() => ({ id: "ci-1", text: "Mlieko" }));
+    const findOwnCatalogItemByText = vi.fn(() => ({
+      id: "ci-1",
+      text: "Mlieko",
+    }));
     setup(
-      { resolveOwnCategoryId, findOwnCatalogItemByText, moveCatalogItemToCategory },
+      {
+        resolveOwnCategoryId,
+        findOwnCatalogItemByText,
+        moveCatalogItemToCategory,
+      },
       { updateItem },
     );
 
@@ -1458,7 +1654,11 @@ describe("ListDetailsPage item reassignment", () => {
     const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
     const findOwnCatalogItemByText = vi.fn(() => null);
     setup(
-      { resolveOwnCategoryId, findOwnCatalogItemByText, moveCatalogItemToCategory },
+      {
+        resolveOwnCategoryId,
+        findOwnCatalogItemByText,
+        moveCatalogItemToCategory,
+      },
       { updateItem },
     );
 
@@ -1469,7 +1669,9 @@ describe("ListDetailsPage item reassignment", () => {
     // reassign dialog closed on success: back to just the item edit dialog,
     // whose reassign trigger button was there the whole time.
     expect(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     ).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
   });
@@ -1658,7 +1860,9 @@ describe("ListDetailsPage openNotes query param", () => {
     useLists.mockReturnValue({
       ...baseLists,
       lists: { list1: LIST },
-      items: { itemFromOtherList: { listItemText: "Chlieb", listItemDone: false } },
+      items: {
+        itemFromOtherList: { listItemText: "Chlieb", listItemDone: false },
+      },
       itemsListId: "otherList",
       findListBySlug: findListBySlugFor({ list1: LIST }),
       openNotes,
@@ -1673,7 +1877,9 @@ describe("ListDetailsPage openNotes query param", () => {
     expect(openNotes).not.toHaveBeenCalled();
     // Critical: the param must survive so a later render with the right
     // items can still succeed.
-    expect(screen.getByTestId("url-search")).toHaveTextContent("openNotes=item1");
+    expect(screen.getByTestId("url-search")).toHaveTextContent(
+      "openNotes=item1",
+    );
 
     // The correct list's items now arrive (itemsListId catches up to list1).
     useLists.mockReturnValue({
@@ -1686,7 +1892,9 @@ describe("ListDetailsPage openNotes query param", () => {
     });
 
     rerender(
-      <MemoryRouter initialEntries={["/list-editor/user-1/nakup?openNotes=item1"]}>
+      <MemoryRouter
+        initialEntries={["/list-editor/user-1/nakup?openNotes=item1"]}
+      >
         <ThemeProvider theme={theme}>
           <Routes>
             <Route

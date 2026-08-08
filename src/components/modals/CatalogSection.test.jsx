@@ -9,7 +9,12 @@ function renderSection(props = {}) {
   const onToggle = vi.fn();
   render(
     <ThemeProvider theme={theme}>
-      <CatalogSection title="Môj katalóg" open={false} onToggle={onToggle} {...props}>
+      <CatalogSection
+        title="Môj katalóg"
+        open={false}
+        onToggle={onToggle}
+        {...props}
+      >
         <div>Mlieko</div>
       </CatalogSection>
     </ThemeProvider>,

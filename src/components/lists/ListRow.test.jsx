@@ -172,7 +172,9 @@ describe("ListRow click target", () => {
       </ThemeProvider>,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "delete list item" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "delete list item" }),
+    );
 
     expect(onDelete).toHaveBeenCalledWith("item-1");
     expect(clicked).not.toHaveBeenCalled();

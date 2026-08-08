@@ -967,9 +967,7 @@ describe("mockStore account deletion", () => {
   it("reauthenticateCurrentUser throws auth/invalid-credential on a wrong password", () => {
     expect(() =>
       store.reauthenticateCurrentUser("bob@example.com", "wrong-password"),
-    ).toThrow(
-      expect.objectContaining({ code: "auth/invalid-credential" }),
-    );
+    ).toThrow(expect.objectContaining({ code: "auth/invalid-credential" }));
   });
 
   it("deleteCurrentUserAccount clears the session and removes the login credentials", () => {
@@ -978,6 +976,8 @@ describe("mockStore account deletion", () => {
     store.deleteCurrentUserAccount();
 
     expect(store.getCurrentUser()).toBeNull();
-    expect(() => store.loginWithCredentials("bob@example.com", "Bob12345")).toThrow();
+    expect(() =>
+      store.loginWithCredentials("bob@example.com", "Bob12345"),
+    ).toThrow();
   });
 });

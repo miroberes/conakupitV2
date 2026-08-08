@@ -250,7 +250,9 @@ function NotesProbe({ itemId }) {
       </button>
       <span data-testid="openNotesItemId">{openNotesItemId ?? "null"}</span>
       <span data-testid="loadingNotes">{String(loadingNotes)}</span>
-      <span data-testid="noteCount">{notes ? Object.keys(notes).length : "null"}</span>
+      <span data-testid="noteCount">
+        {notes ? Object.keys(notes).length : "null"}
+      </span>
     </div>
   );
 }
@@ -433,7 +435,12 @@ describe("ListsContext createItem", () => {
 
     await userEvent.click(screen.getByText("create item"));
 
-    expect(createItem).toHaveBeenCalledWith("list-1", "Maslo", "test-uid", undefined);
+    expect(createItem).toHaveBeenCalledWith(
+      "list-1",
+      "Maslo",
+      "test-uid",
+      undefined,
+    );
   });
 
   it("passes categoryId through to the service when provided", async () => {
@@ -653,7 +660,11 @@ describe("ListsContext notes", () => {
 
     await userEvent.click(screen.getByText("mark unread"));
 
-    expect(markNotesUnread).toHaveBeenCalledWith("list-1", "item-1", "test-uid");
+    expect(markNotesUnread).toHaveBeenCalledWith(
+      "list-1",
+      "item-1",
+      "test-uid",
+    );
     expect(markNotesViewed).not.toHaveBeenCalled();
     expect(screen.getByTestId("openNotesItemId")).toHaveTextContent("null");
     expect(screen.getByTestId("noteCount")).toHaveTextContent("null");
@@ -669,7 +680,10 @@ function UnreadNoteItemsProbe() {
       </button>
       <ul>
         {unreadNoteItems.map((entry) => (
-          <li key={`${entry.listId}-${entry.itemId}`} data-testid="unread-entry">
+          <li
+            key={`${entry.listId}-${entry.itemId}`}
+            data-testid="unread-entry"
+          >
             {entry.listId}:{entry.itemId}:{entry.listName}:{entry.itemText}
           </li>
         ))}
@@ -687,7 +701,11 @@ describe("ListsContext unreadNoteItems", () => {
     );
     emitLists({
       "list-1": { listName: "Nákup", ownerId: "test-uid", listSlug: "nakup" },
-      "list-2": { listName: "Darčeky", ownerId: "test-uid", listSlug: "darceky" },
+      "list-2": {
+        listName: "Darčeky",
+        ownerId: "test-uid",
+        listSlug: "darceky",
+      },
     });
     await userEvent.click(screen.getByText("select list-1"));
 
@@ -715,7 +733,11 @@ describe("ListsContext unreadNoteItems", () => {
     );
     emitLists({
       "list-1": { listName: "Nákup", ownerId: "test-uid", listSlug: "nakup" },
-      "list-2": { listName: "Darčeky", ownerId: "test-uid", listSlug: "darceky" },
+      "list-2": {
+        listName: "Darčeky",
+        ownerId: "test-uid",
+        listSlug: "darceky",
+      },
     });
     await userEvent.click(screen.getByText("select list-1"));
 
@@ -760,7 +782,11 @@ describe("ListsContext unreadNoteItems", () => {
     );
     emitLists({
       "list-1": { listName: "Nákup", ownerId: "test-uid", listSlug: "nakup" },
-      "list-2": { listName: "Darčeky", ownerId: "test-uid", listSlug: "darceky" },
+      "list-2": {
+        listName: "Darčeky",
+        ownerId: "test-uid",
+        listSlug: "darceky",
+      },
     });
     await userEvent.click(screen.getByText("select list-1"));
     emitItemsForList("list-2", {

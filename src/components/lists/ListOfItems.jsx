@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Spinner from "../ui/Spinner";
@@ -7,7 +7,12 @@ import InitialEmptyList from "./InitialEmptyList";
 import DeleteModal from "../modals/DeleteModal";
 import IconButton from "../ui/IconButton";
 import AddRowTrigger from "../ui/AddRowTrigger";
-import { AddIcon, CatalogIcon, ChevronIcon, CollapseAllIcon } from "../ui/icons";
+import {
+  AddIcon,
+  CatalogIcon,
+  ChevronIcon,
+  CollapseAllIcon,
+} from "../ui/icons";
 import groupListItemsByCategory from "./groupListItemsByCategory";
 import hasUnreadNotes from "../../utils/hasUnreadNotes";
 import notesDisabledScope from "../../utils/notesDisabledScope";
@@ -101,7 +106,6 @@ const SectionToggleButton = styled.button`
   }
 `;
 
-
 function ListOfItems({
   loadingListItems,
   currentListName,
@@ -127,7 +131,10 @@ function ListOfItems({
 }) {
   const { t } = useTranslation();
   const [closedCategories, setClosedCategories] = useState(() => new Set());
-  const [openSections, setOpenSections] = useState({ active: true, done: true });
+  const [openSections, setOpenSections] = useState({
+    active: true,
+    done: true,
+  });
 
   const toggleSection = (sectionKey) =>
     setOpenSections((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
@@ -208,8 +215,12 @@ function ListOfItems({
                 {sectionKey === "active" && (
                   <IconButton
                     icon={AddIcon}
-                    altName={t("item.addToCategory", { category: categoryName })}
-                    clicked={() => onAddItemToCategory(categoryId, categoryName)}
+                    altName={t("item.addToCategory", {
+                      category: categoryName,
+                    })}
+                    clicked={() =>
+                      onAddItemToCategory(categoryId, categoryName)
+                    }
                   />
                 )}
               </CategoryHeaderRow>
@@ -217,7 +228,10 @@ function ListOfItems({
                 entries.map(({ id, item }) => {
                   const canEditOrDelete =
                     isListOwner || item.createdBy === currentUserId;
-                  const itemHasUnreadNotes = hasUnreadNotes(item, currentUserId);
+                  const itemHasUnreadNotes = hasUnreadNotes(
+                    item,
+                    currentUserId,
+                  );
                   const scope = notesDisabledScope(
                     listNotesEnabled,
                     item.notesEnabled,
@@ -252,7 +266,13 @@ function ListOfItems({
           );
         });
 
-      const renderSectionBanner = (sectionKey, accent, label, groups, itemCount) => {
+      const renderSectionBanner = (
+        sectionKey,
+        accent,
+        label,
+        groups,
+        itemCount,
+      ) => {
         const categoryNames = groups.map((group) => group.categoryName);
         const allCollapsed = categoryNames.every((name) =>
           closedCategories.has(`${sectionKey}:${name}`),

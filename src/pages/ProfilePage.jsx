@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
@@ -54,7 +54,10 @@ function manifestLine(t, key, entries) {
   if (entries.length === 0) return null;
   return (
     <li>
-      {t(key, { count: entries.length, names: entries.map((e) => e.listName ?? e.name).join(", ") })}
+      {t(key, {
+        count: entries.length,
+        names: entries.map((e) => e.listName ?? e.name).join(", "),
+      })}
     </li>
   );
 }
@@ -62,7 +65,10 @@ function manifestLine(t, key, entries) {
 function DeletionPreview({ manifest, loading, t }) {
   if (loading || !manifest) return <Spinner />;
   const { ownedLists, memberOnlyLists, ownCategories } = manifest;
-  const nothing = ownedLists.length === 0 && memberOnlyLists.length === 0 && ownCategories.length === 0;
+  const nothing =
+    ownedLists.length === 0 &&
+    memberOnlyLists.length === 0 &&
+    ownCategories.length === 0;
   if (nothing) return <p>{t("profile.deleteAccountNothing")}</p>;
   return (
     <List>
@@ -166,7 +172,11 @@ function ProfilePage() {
         ) : (
           <>
             <p>{t("profile.deleteAccountIntro")}</p>
-            <DeletionPreview manifest={deletionManifest} loading={loadingDeletionManifest} t={t} />
+            <DeletionPreview
+              manifest={deletionManifest}
+              loading={loadingDeletionManifest}
+              t={t}
+            />
             <Input
               type="password"
               placeholder={t("profile.passwordConfirmLabel")}
@@ -174,7 +184,11 @@ function ProfilePage() {
               inputChanged={(e) => setPassword(e.target.value)}
             />
             <ButtonRow>
-              <Button visible btnType="ghost" clicked={() => setConfirmOpen(false)}>
+              <Button
+                visible
+                btnType="ghost"
+                clicked={() => setConfirmOpen(false)}
+              >
                 {t("profile.deleteAccountCancel")}
               </Button>
               <Button

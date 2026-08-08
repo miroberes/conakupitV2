@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("firebase/firestore", () => ({
   collection: vi.fn((db, path) => ({ __type: "collection", path })),
-  doc: vi.fn((db, ...segments) => ({ __type: "doc", path: segments.join("/") })),
+  doc: vi.fn((db, ...segments) => ({
+    __type: "doc",
+    path: segments.join("/"),
+  })),
   getDocs: vi.fn(),
   deleteDoc: vi.fn(),
   setDoc: vi.fn(),
@@ -12,13 +15,17 @@ vi.mock("firebase/firestore", () => ({
   serverTimestamp: vi.fn(() => "SERVER_TIMESTAMP"),
 }));
 vi.mock("firebase/auth", () => ({
-  EmailAuthProvider: { credential: vi.fn((email, password) => ({ email, password })) },
+  EmailAuthProvider: {
+    credential: vi.fn((email, password) => ({ email, password })),
+  },
   reauthenticateWithCredential: vi.fn(),
   deleteUser: vi.fn(),
 }));
 vi.mock("../firebase", () => ({
   getFirebaseDb: vi.fn(() => ({})),
-  getFirebaseAuth: vi.fn(() => ({ currentUser: { uid: "u1", email: "bob@example.com" } })),
+  getFirebaseAuth: vi.fn(() => ({
+    currentUser: { uid: "u1", email: "bob@example.com" },
+  })),
 }));
 vi.mock("./catalog.real", () => ({ deleteCategory: vi.fn() }));
 
@@ -60,14 +67,26 @@ describe("fetchOwnershipManifest", () => {
     getDocs.mockImplementation(async (q) => {
       if (q.col.path === "lists") {
         return snapshot([
-          { data: () => ({ listName: "Nákup", ownerId: "u1", members: ["u1", "u2"] }), id: "list-1" },
-          { data: () => ({ listName: "Drogéria", ownerId: "u2", members: ["u1", "u2"] }), id: "list-2" },
+          {
+            data: () => ({
+              listName: "Nákup",
+              ownerId: "u1",
+              members: ["u1", "u2"],
+            }),
+            id: "list-1",
+          },
+          {
+            data: () => ({
+              listName: "Drogéria",
+              ownerId: "u2",
+              members: ["u1", "u2"],
+            }),
+            id: "list-2",
+          },
         ]);
       }
       if (q.col.path === "catalogCategories") {
-        return snapshot([
-          { data: () => ({ name: "Pekáreň" }), id: "cat-1" },
-        ]);
+        return snapshot([{ data: () => ({ name: "Pekáreň" }), id: "cat-1" }]);
       }
       throw new Error(`unexpected query on ${q.col.path}`);
     });
@@ -75,7 +94,9 @@ describe("fetchOwnershipManifest", () => {
     const manifest = await fetchOwnershipManifest("u1");
 
     expect(manifest.ownedLists).toEqual([{ id: "list-1", listName: "Nákup" }]);
-    expect(manifest.memberOnlyLists).toEqual([{ id: "list-2", listName: "Drogéria" }]);
+    expect(manifest.memberOnlyLists).toEqual([
+      { id: "list-2", listName: "Drogéria" },
+    ]);
     expect(manifest.ownCategories).toEqual([{ id: "cat-1", name: "Pekáreň" }]);
     expect(where).toHaveBeenCalledWith("members", "array-contains", "u1");
     expect(where).toHaveBeenCalledWith("createdBy", "==", "u1");
@@ -128,7 +149,10 @@ describe("markAccountDataDeleted", () => {
 describe("reauthenticate", () => {
   it("builds a credential and reauthenticates the current user", async () => {
     await reauthenticate("bob@example.com", "secret");
-    expect(EmailAuthProvider.credential).toHaveBeenCalledWith("bob@example.com", "secret");
+    expect(EmailAuthProvider.credential).toHaveBeenCalledWith(
+      "bob@example.com",
+      "secret",
+    );
     expect(reauthenticateWithCredential).toHaveBeenCalledWith(
       { uid: "u1", email: "bob@example.com" },
       { email: "bob@example.com", password: "secret" },

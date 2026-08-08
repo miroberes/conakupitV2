@@ -1,4 +1,3 @@
-import React from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
@@ -129,9 +128,12 @@ function ListEditorForm({
 
   return (
     <StyledForm onSubmit={onSubmit}>
+      {/* Deliberate: this field only mounts inside a modal the user just
+          opened via an explicit "add item" action, not on page load. */}
       <ListEditorFormTextarea
         value={currentValue}
         onChange={onChange}
+        // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
       />
       {errorMessage && (
@@ -170,7 +172,9 @@ function ListEditorForm({
           placeholder={t("catalog.optionalCategoryPlaceholder")}
         />
       )}
-      <ButtonRow $hasLeadingButtons={!!onOpenCatalogPicker || !!onOpenMoveCategory}>
+      <ButtonRow
+        $hasLeadingButtons={!!onOpenCatalogPicker || !!onOpenMoveCategory}
+      >
         <LeadingButtonGroup>
           {onOpenCatalogPicker && (
             <IconButton

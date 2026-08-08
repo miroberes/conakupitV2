@@ -6,8 +6,18 @@ import "../../i18n";
 import theme from "../../theme";
 import CatalogManageModal from "./CatalogManageModal";
 
-const MLIECNE = { id: "cat-1", name: "Mliečne", createdBy: "alice", isSystem: false };
-const NOVINKY = { id: "cat-3", name: "Novinky", createdBy: "admin", isSystem: true };
+const MLIECNE = {
+  id: "cat-1",
+  name: "Mliečne",
+  createdBy: "alice",
+  isSystem: false,
+};
+const NOVINKY = {
+  id: "cat-3",
+  name: "Novinky",
+  createdBy: "admin",
+  isSystem: true,
+};
 const IN_ = { id: "cat-2", name: "Iné", createdBy: "bob", isSystem: false };
 
 const CATEGORIES = [MLIECNE, NOVINKY];
@@ -26,7 +36,8 @@ function renderModal(props = {}) {
   const onAddItemToCategory = vi.fn().mockResolvedValue(true);
   const onMoveItemToCategory = vi.fn().mockResolvedValue(true);
   const onClose = vi.fn();
-  const canDeleteCategory = props.canDeleteCategory ?? vi.fn().mockReturnValue(true);
+  const canDeleteCategory =
+    props.canDeleteCategory ?? vi.fn().mockReturnValue(true);
   const resolveOwnCategoryId =
     props.resolveOwnCategoryId ?? vi.fn().mockResolvedValue("cat-1");
   render(
@@ -273,7 +284,9 @@ describe("CatalogManageModal", () => {
     await expandMyCatalog();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     );
 
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
@@ -290,13 +303,17 @@ describe("CatalogManageModal", () => {
     await expandMyCatalog();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     );
 
     expect(
       screen.queryByRole("button", { name: "Mliečne" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Zelenina" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Zelenina" }),
+    ).toBeInTheDocument();
   });
 
   it("moves an item to a new (existing) category and calls onMoveItemToCategory", async () => {
@@ -304,7 +321,9 @@ describe("CatalogManageModal", () => {
     await expandMyCatalog();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     );
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
     await userEvent.click(screen.getByText("Uložiť"));
@@ -317,7 +336,9 @@ describe("CatalogManageModal", () => {
     await expandMyCatalog();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     );
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
     await userEvent.click(screen.getByText("Uložiť"));
@@ -333,7 +354,9 @@ describe("CatalogManageModal", () => {
     await expandMyCatalog();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     );
     await userEvent.click(screen.getByText("Zrušiť"));
 
@@ -380,7 +403,9 @@ describe("CatalogManageModal", () => {
     await expandMyCatalog();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     );
     expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
 
@@ -397,13 +422,17 @@ describe("CatalogManageModal", () => {
     await expandMyCatalog();
 
     expect(
-      screen.getAllByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.getAllByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     ).toHaveLength(1);
 
     await expandSystemCatalog();
 
     expect(
-      screen.queryByRole("button", { name: "presunúť položku do inej kategórie" }),
+      screen.queryByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
     ).not.toBeInTheDocument();
   });
 
@@ -418,10 +447,7 @@ describe("CatalogManageModal", () => {
     const { onCreateCategory } = renderModal();
 
     await userEvent.click(screen.getByText("+ Nová kategória"));
-    await userEvent.type(
-      screen.getByPlaceholderText("Kategória"),
-      "Ovocie",
-    );
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
     await userEvent.click(screen.getByText("Vytvoriť kategóriu"));
 
     expect(onCreateCategory).toHaveBeenCalledWith("Ovocie", false);
@@ -431,10 +457,7 @@ describe("CatalogManageModal", () => {
     renderModal();
 
     await userEvent.click(screen.getByText("+ Nová kategória"));
-    await userEvent.type(
-      screen.getByPlaceholderText("Kategória"),
-      "Ovocie",
-    );
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
     await userEvent.click(screen.getByText("Vytvoriť kategóriu"));
 
     expect(screen.getByText(/^Mliečne/)).toBeInTheDocument();
@@ -482,10 +505,7 @@ describe("CatalogManageModal", () => {
     });
 
     await userEvent.click(screen.getByText("+ Nová kategória"));
-    await userEvent.type(
-      screen.getByPlaceholderText("Kategória"),
-      "Akcie",
-    );
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Akcie");
     await userEvent.click(screen.getByLabelText("Systémová kategória"));
     await userEvent.click(screen.getByText("Vytvoriť kategóriu"));
 

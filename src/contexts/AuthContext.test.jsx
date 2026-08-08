@@ -8,11 +8,7 @@ import {
   signup,
   upsertUserProfile,
 } from "../services/auth";
-import {
-  deleteList,
-  removeShare,
-  subscribeToLists,
-} from "../services/lists";
+import { deleteList, removeShare, subscribeToLists } from "../services/lists";
 import {
   deleteAuthUser,
   deleteOwnCategory,
@@ -169,7 +165,10 @@ function LoginErrorProbe() {
 
 describe("AuthContext login error handling", () => {
   it("sets showMigrationNotice (not authError) when login rejects with auth/invalid-credential", async () => {
-    login.mockRejectedValueOnce({ code: "auth/invalid-credential", message: "bad creds" });
+    login.mockRejectedValueOnce({
+      code: "auth/invalid-credential",
+      message: "bad creds",
+    });
     render(
       <AuthProvider>
         <LoginErrorProbe />
@@ -229,7 +228,10 @@ describe("AuthContext login error handling", () => {
   });
 
   it("clearAuthError resets both authError and showMigrationNotice", async () => {
-    login.mockRejectedValueOnce({ code: "auth/invalid-credential", message: "bad creds" });
+    login.mockRejectedValueOnce({
+      code: "auth/invalid-credential",
+      message: "bad creds",
+    });
     render(
       <AuthProvider>
         <LoginErrorProbe />
@@ -240,9 +242,7 @@ describe("AuthContext login error handling", () => {
       screen.getByText("login").click();
       await Promise.resolve();
     });
-    expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent(
-      "true",
-    );
+    expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent("true");
 
     act(() => {
       screen.getByText("clear").click();
@@ -299,9 +299,7 @@ describe("AuthContext login error handling", () => {
       screen.getByText("login").click();
       await Promise.resolve();
     });
-    expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent(
-      "true",
-    );
+    expect(screen.getByTestId("showMigrationNotice")).toHaveTextContent("true");
 
     await act(async () => {
       screen.getByText("signup").click();
@@ -408,19 +406,16 @@ describe("AuthContext listMateUids", () => {
 });
 
 function DeleteAccountProbe() {
-  const {
-    user,
-    profile,
-    deletingAccount,
-    deleteAccountError,
-    deleteAccount,
-  } = useAuth();
+  const { user, profile, deletingAccount, deleteAccountError, deleteAccount } =
+    useAuth();
   if (!user) return null;
   return (
     <div>
       <span data-testid="deleting">{String(deletingAccount)}</span>
       <span data-testid="error">{deleteAccountError ?? ""}</span>
-      <span data-testid="allDataDeleted">{String(!!profile?.allDataDeleted)}</span>
+      <span data-testid="allDataDeleted">
+        {String(!!profile?.allDataDeleted)}
+      </span>
       <button type="button" onClick={() => deleteAccount("pw")}>
         delete
       </button>

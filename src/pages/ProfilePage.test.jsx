@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
@@ -60,14 +60,20 @@ describe("ProfilePage", () => {
     const deleteAccount = vi.fn();
     renderPage({
       deleteAccount,
-      deletionManifest: { ownedLists: [], memberOnlyLists: [], ownCategories: [] },
+      deletionManifest: {
+        ownedLists: [],
+        memberOnlyLists: [],
+        ownCategories: [],
+      },
     });
 
     await userEvent.click(screen.getByText("Vymazať účet"));
     const confirmButton = screen.getByText("Natrvalo vymazať môj účet");
     expect(confirmButton).toBeDisabled();
 
-    const passwordInput = screen.getByPlaceholderText("Zadajte heslo pre potvrdenie");
+    const passwordInput = screen.getByPlaceholderText(
+      "Zadajte heslo pre potvrdenie",
+    );
     await userEvent.type(passwordInput, "secret");
     expect(confirmButton).not.toBeDisabled();
 
@@ -84,7 +90,11 @@ describe("ProfilePage", () => {
 
   it("shows the allDataDeleted view with the deletion date, distinct from the generic resume view", () => {
     renderPage({
-      profile: { accountDeletionRequestedAt: 123, allDataDeleted: true, dataDeletedAt: new Date(2026, 7, 8).getTime() },
+      profile: {
+        accountDeletionRequestedAt: 123,
+        allDataDeleted: true,
+        dataDeletedAt: new Date(2026, 7, 8).getTime(),
+      },
     });
     expect(screen.getByText("Vaše dáta boli vymazané")).toBeInTheDocument();
     expect(screen.getByText("Dokončiť vymazanie účtu")).toBeInTheDocument();

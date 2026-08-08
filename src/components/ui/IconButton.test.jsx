@@ -119,9 +119,9 @@ describe("IconButton", () => {
 
   it("colors the badge dot with the ink theme token", () => {
     const { container } = renderButton({ badge: true });
-    expect(
-      container.querySelector('[data-testid="unread-dot"]'),
-    ).toHaveStyle({ background: theme.colors.ink });
+    expect(container.querySelector('[data-testid="unread-dot"]')).toHaveStyle({
+      background: theme.colors.ink,
+    });
   });
 });
 

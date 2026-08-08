@@ -51,7 +51,11 @@ describe("SideMenu", () => {
   it("selecting an unread item calls onSelectUnreadItem and closes the panel", async () => {
     const onSelectUnreadItem = vi.fn();
     const close = vi.fn();
-    renderSideMenu({ unreadNoteItems: UNREAD_ITEMS, onSelectUnreadItem, close });
+    renderSideMenu({
+      unreadNoteItems: UNREAD_ITEMS,
+      onSelectUnreadItem,
+      close,
+    });
 
     await userEvent.click(screen.getByText("Chlieb"));
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import styled from "styled-components";
 import Button from "../ui/Button";
@@ -49,7 +49,12 @@ function SaveItemToCatalogModal({
 }) {
   const { t } = useTranslation();
   const [categoryName, setCategoryName] = useState(initialCategoryName);
-  useEffect(() => setCategoryName(initialCategoryName), [initialCategoryName]);
+  const [lastInitialCategoryName, setLastInitialCategoryName] =
+    useState(initialCategoryName);
+  if (initialCategoryName !== lastInitialCategoryName) {
+    setLastInitialCategoryName(initialCategoryName);
+    setCategoryName(initialCategoryName);
+  }
   if (!visible) return null;
 
   return (

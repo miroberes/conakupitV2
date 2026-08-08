@@ -43,7 +43,13 @@ describe("CategoryNameField", () => {
 
   it("matches categories by prefix rather than substring", () => {
     renderField({
-      categories: ["Akcie týždňa", "Autoveci", "Playwright System Test", "Saty", "testovaciakat"],
+      categories: [
+        "Akcie týždňa",
+        "Autoveci",
+        "Playwright System Test",
+        "Saty",
+        "testovaciakat",
+      ],
       value: "a",
     });
 
@@ -73,12 +79,7 @@ describe("CategoryNameField", () => {
     const chips = screen
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(chips).toEqual([
-      "Akcie týždňa",
-      "Domácnosť",
-      "Mliečne",
-      "Zelenina",
-    ]);
+    expect(chips).toEqual(["Akcie týždňa", "Domácnosť", "Mliečne", "Zelenina"]);
   });
 
   it("sorts all matching chips alphabetically before all non-matching chips", () => {

@@ -58,8 +58,12 @@ describe("MoveItemCategoryForm", () => {
     });
 
     expect(screen.queryByText("Z kategórie:")).not.toBeInTheDocument();
-    expect(screen.queryByText("Mliečne", { selector: "span" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Nezaradené", { selector: "span" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Mliečne", { selector: "span" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Nezaradené", { selector: "span" }),
+    ).not.toBeInTheDocument();
   });
 
   it("saves and closes the reassignment section when a category chip is selected", async () => {
@@ -82,7 +86,10 @@ describe("MoveItemCategoryForm", () => {
     const onSave = vi.fn().mockResolvedValue(true);
     renderForm({ onSave });
 
-    await userEvent.type(screen.getByPlaceholderText("Kategória"), "  Ovocie  ");
+    await userEvent.type(
+      screen.getByPlaceholderText("Kategória"),
+      "  Ovocie  ",
+    );
     await userEvent.click(screen.getByText("Uložiť"));
 
     expect(onSave).toHaveBeenCalledWith("Ovocie");
@@ -111,7 +118,10 @@ describe("MoveItemCategoryForm", () => {
 
   it("prefers catalogError over the local too-short error when both could apply", async () => {
     const onSave = vi.fn();
-    renderForm({ onSave, catalogError: 'Názov "Nezaradené" je vyhradený systémom' });
+    renderForm({
+      onSave,
+      catalogError: 'Názov "Nezaradené" je vyhradený systémom',
+    });
 
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
     await userEvent.click(screen.getByText("Uložiť"));

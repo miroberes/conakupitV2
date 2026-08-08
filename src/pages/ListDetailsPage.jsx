@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
@@ -137,7 +137,7 @@ function ListDetailsPage() {
 
   const list = useMemo(
     () => findListBySlug(userId, listSlug),
-    [findListBySlug, userId, listSlug, lists],
+    [findListBySlug, userId, listSlug],
   );
 
   useEffect(() => {
@@ -225,7 +225,8 @@ function ListDetailsPage() {
   const [listDeleteStep, setListDeleteStep] = useState(null); // null | "warning" | "confirm"
   const [isSharing, setIsSharing] = useState(false);
   const [localError, setLocalError] = useState(null);
-  const [pendingCategoryAssignment, setPendingCategoryAssignment] = useState(null);
+  const [pendingCategoryAssignment, setPendingCategoryAssignment] =
+    useState(null);
   const [pendingCatalogSave, setPendingCatalogSave] = useState(null);
   const [presetCategory, setPresetCategory] = useState(null);
   const [skipCatalogSave, setSkipCatalogSave] = useState(false);
@@ -347,7 +348,9 @@ function ListDetailsPage() {
     } else {
       await markItemDone(id);
       if (!isCataloguedInCategory(item)) {
-        const categoryName = categories.find((c) => c.id === item.categoryId)?.name;
+        const categoryName = categories.find(
+          (c) => c.id === item.categoryId,
+        )?.name;
         if (item.categoryId) {
           setPendingCatalogSave({
             text: item.listItemText,
@@ -383,7 +386,8 @@ function ListDetailsPage() {
         setPendingCatalogSave({
           text: deletedItem.listItemText,
           categoryId: deletedItem.categoryId,
-          categoryName: categories.find((c) => c.id === deletedItem.categoryId)?.name,
+          categoryName: categories.find((c) => c.id === deletedItem.categoryId)
+            ?.name,
         });
       }
     } catch (err) {
@@ -400,8 +404,11 @@ function ListDetailsPage() {
   };
 
   const handleConfirmCategoryAssignment = async (text, categoryName) => {
-    const { alsoSaveToCatalog: canSaveToCatalog, mode, itemId } =
-      pendingCategoryAssignment;
+    const {
+      alsoSaveToCatalog: canSaveToCatalog,
+      mode,
+      itemId,
+    } = pendingCategoryAssignment;
     const categoryId = await resolveCategoryId(categoryName);
     if (!categoryId) return false;
     if (mode === "markDone") {
@@ -479,7 +486,11 @@ function ListDetailsPage() {
       setLocalError(t("item.duplicate"));
       return;
     }
-    setPendingCategoryAssignment({ text, alsoSaveToCatalog: false, mode: "create" });
+    setPendingCategoryAssignment({
+      text,
+      alsoSaveToCatalog: false,
+      mode: "create",
+    });
     setListItemText("");
     setIsCreatingListItem(false);
   };
@@ -717,9 +728,7 @@ function ListDetailsPage() {
                 : handlePickCatalogItemFromAutocomplete
             }
             onOpenCatalogPicker={
-              isUpdating || presetCategory
-                ? undefined
-                : handleOpenCatalogPicker
+              isUpdating || presetCategory ? undefined : handleOpenCatalogPicker
             }
             onOpenMoveCategory={
               isUpdating ? () => setIsReassigningCategory(true) : undefined
@@ -731,7 +740,10 @@ function ListDetailsPage() {
             }
             catalogCheckbox={
               presetCategory?.categoryId && !isInCatalog(listItemText)
-                ? { checked: skipCatalogSave, onChange: () => setSkipCatalogSave((v) => !v) }
+                ? {
+                    checked: skipCatalogSave,
+                    onChange: () => setSkipCatalogSave((v) => !v),
+                  }
                 : null
             }
             catalogCategoryField={

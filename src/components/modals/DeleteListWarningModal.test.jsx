@@ -36,9 +36,7 @@ describe("DeleteListWarningModal", () => {
     renderModal(baseProps);
 
     expect(screen.getByText("Zoznam obsahuje položky")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Zoznam "Nákup" obsahuje:/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Zoznam "Nákup" obsahuje:/)).toBeInTheDocument();
     expect(screen.getByText(/Počet položiek: 5/)).toBeInTheDocument();
     expect(screen.getByText(/Ukončené: 2/)).toBeInTheDocument();
     expect(screen.getByText(/Neukončené: 3/)).toBeInTheDocument();

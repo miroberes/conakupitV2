@@ -1,4 +1,4 @@
-import React, {
+import {
   createContext,
   useCallback,
   useContext,
@@ -28,11 +28,7 @@ const CatalogContext = createContext(null);
 // Latin-extended letters (ø, đ, ß, ł) are not caught by this normalization —
 // out of scope for this guard, see issue #139.
 const normalizeForComparison = (s) =>
-  s
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+  s.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 const RESERVED_CATEGORY_NAMES = new Set(
   [sk["catalog.uncategorized"], en["catalog.uncategorized"]].map(
@@ -50,9 +46,7 @@ export function CatalogProvider({ children }) {
 
   const assertNotReserved = (name) => {
     if (RESERVED_CATEGORY_NAMES.has(normalizeForComparison(name))) {
-      throw new Error(
-        t("catalog.reservedCategoryName", { name: name.trim() }),
-      );
+      throw new Error(t("catalog.reservedCategoryName", { name: name.trim() }));
     }
   };
 
@@ -149,7 +143,7 @@ export function CatalogProvider({ children }) {
       if (!byName.has(key)) byName.set(key, c);
     });
     return [...byName.values()].map((c) => c.name);
-  }, [ownAndSystemCategories]);
+  }, [ownAndSystemCategories, user?.uid]);
 
   const canManageCategory = useCallback(
     (category) =>
@@ -163,7 +157,9 @@ export function CatalogProvider({ children }) {
       const trimmedName = categoryName.trim();
       const manageable = categories.filter((c) => canManageCategory(c));
       const existing = manageable.find(
-        (c) => normalizeForComparison(c.name) === normalizeForComparison(trimmedName),
+        (c) =>
+          normalizeForComparison(c.name) ===
+          normalizeForComparison(trimmedName),
       );
       const categoryId =
         existing?.id ??
@@ -181,7 +177,9 @@ export function CatalogProvider({ children }) {
       assertNotReserved(categoryName);
       const trimmedName = categoryName.trim();
       const existing = ownAndSystemCategories.find(
-        (c) => normalizeForComparison(c.name) === normalizeForComparison(trimmedName),
+        (c) =>
+          normalizeForComparison(c.name) ===
+          normalizeForComparison(trimmedName),
       );
       if (existing) {
         setCatalogError(null);

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import { Trans, useTranslation } from "react-i18next";
 import Button from "../ui/Button";
@@ -180,9 +180,8 @@ function CatalogManageModal({
   };
 
   const saveMove = async (categoryOverride) => {
-    const trimmed = (typeof categoryOverride === "string"
-      ? categoryOverride
-      : moveCategoryName
+    const trimmed = (
+      typeof categoryOverride === "string" ? categoryOverride : moveCategoryName
     ).trim();
     setLocalError(null);
     if (trimmed.length < 3) {
@@ -270,8 +269,12 @@ function CatalogManageModal({
           return (
             <EditForm key={item.id}>
               <MovePrompt>
-                <Trans i18nKey="catalog.moveModalPrompt" values={{ itemText: item.text }}>
-                  Presunúť <strong>{{ itemText: item.text }}</strong> do kategórie:
+                <Trans
+                  i18nKey="catalog.moveModalPrompt"
+                  values={{ itemText: item.text }}
+                >
+                  Presunúť <strong>{{ itemText: item.text }}</strong> do
+                  kategórie:
                 </Trans>
               </MovePrompt>
               <CategoryNameField
