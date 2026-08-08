@@ -109,7 +109,6 @@ async function deleteRefsInChunks(db, refs) {
     refs
       .slice(i, i + FIRESTORE_BATCH_LIMIT)
       .forEach((ref) => batch.delete(ref));
-    // eslint-disable-next-line no-await-in-loop
     await batch.commit();
   }
 }
