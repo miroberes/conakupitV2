@@ -20,6 +20,10 @@ export async function markAccountDataDeleted(uid) {
   store.markAccountDataDeleted(uid);
 }
 
+export async function cancelAccountDeletion(uid) {
+  store.cancelAccountDeletion(uid);
+}
+
 export async function reauthenticate(email, password) {
   store.reauthenticateCurrentUser(email, password);
 }

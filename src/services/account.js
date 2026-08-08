@@ -8,6 +8,7 @@ export const {
   deleteOwnCategory,
   deleteUserProfile,
   markAccountDeletionRequested,
+  cancelAccountDeletion,
   markAccountDataDeleted,
   reauthenticate,
   deleteAuthUser,

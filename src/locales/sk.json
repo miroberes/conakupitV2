@@ -137,6 +137,7 @@
   "profile.deleteAccountCancel": "Zrušiť",
   "profile.deleteAccountInProgress": "Vymazávanie účtu prebieha alebo bolo prerušené.",
   "profile.resumeDeletion": "Pokračovať vo vymazávaní",
+  "profile.cancelDeletion": "Zrušiť vymazávanie účtu",
   "profile.deleteAccountPartialFailure": "Nepodarilo sa vymazať {{count}} položiek. Skúste to znova.",
   "profile.retryDeletion": "Skúsiť znova",
   "profile.dataAlreadyDeletedTitle": "Vaše dáta boli vymazané",

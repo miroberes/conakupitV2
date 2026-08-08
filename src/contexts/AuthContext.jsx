@@ -12,6 +12,7 @@ import {
 } from "../services/auth";
 import { deleteList, removeShare, subscribeToLists } from "../services/lists";
 import {
+  cancelAccountDeletion,
   deleteAuthUser,
   deleteOwnCategory,
   deleteUserProfile,
@@ -53,6 +54,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    // Deletion state is per-account and must not survive a user switch on
+    // the same device/session (e.g. A's failed-deletion error or manifest
+    // showing up for B after A logs out and B logs in).
+    setDeletionManifest(null);
+    setDeleteAccountError(null);
+    setDeletingAccount(false);
     if (!user) {
       setProfile(null);
       return undefined;
@@ -187,6 +194,19 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const cancelDeletion = async () => {
+    if (!user) return;
+    setDeleteAccountError(null);
+    setDeletingAccount(true);
+    try {
+      await cancelAccountDeletion(user.uid);
+    } catch (err) {
+      setDeleteAccountError(err.message);
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
   const clearAuthError = () => {
     setAuthError(null);
     setShowMigrationNotice(false);
@@ -213,6 +233,7 @@ export function AuthProvider({ children }) {
     deletingAccount,
     deleteAccountError,
     deleteAccount,
+    cancelDeletion,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -20,6 +20,7 @@ const baseAuth = {
   deletingAccount: false,
   deleteAccountError: null,
   deleteAccount: vi.fn(),
+  cancelDeletion: vi.fn(),
 };
 
 function renderPage(overrides = {}) {
@@ -86,6 +87,69 @@ describe("ProfilePage", () => {
       profile: { accountDeletionRequestedAt: 123 },
     });
     expect(screen.getByText("Pokračovať vo vymazávaní")).toBeInTheDocument();
+  });
+
+  it("loads and renders the deletion manifest in the resume view", () => {
+    const loadDeletionManifest = vi.fn();
+    renderPage({
+      profile: { accountDeletionRequestedAt: 123 },
+      loadDeletionManifest,
+      deletionManifest: {
+        ownedLists: [{ id: "l1", listName: "Nákup" }],
+        memberOnlyLists: [],
+        ownCategories: [],
+      },
+    });
+
+    expect(loadDeletionManifest).toHaveBeenCalled();
+    expect(screen.getByText(/Nákup/)).toBeInTheDocument();
+  });
+
+  it("shows a Retry label instead of Resume in the resume view once a deletion error is present", () => {
+    renderPage({
+      profile: { accountDeletionRequestedAt: 123 },
+      deleteAccountError: "network down",
+      deletionManifest: {
+        ownedLists: [],
+        memberOnlyLists: [],
+        ownCategories: [],
+      },
+    });
+
+    expect(screen.getByText("Skúsiť znova")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Pokračovať vo vymazávaní"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers a cancel-deletion action in the resume view, which calls cancelDeletion", async () => {
+    const cancelDeletion = vi.fn();
+    renderPage({
+      profile: { accountDeletionRequestedAt: 123 },
+      cancelDeletion,
+      deletionManifest: {
+        ownedLists: [],
+        memberOnlyLists: [],
+        ownCategories: [],
+      },
+    });
+
+    await userEvent.click(screen.getByText("Zrušiť vymazávanie účtu"));
+    expect(cancelDeletion).toHaveBeenCalled();
+  });
+
+  it("does not offer a cancel-deletion action once allDataDeleted is set", () => {
+    renderPage({
+      profile: {
+        accountDeletionRequestedAt: 123,
+        allDataDeleted: true,
+        dataDeletedAt: 123,
+      },
+    });
+
+    expect(
+      screen.queryByText("Zrušiť vymazávanie účtu"),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the allDataDeleted view with the deletion date, distinct from the generic resume view", () => {
