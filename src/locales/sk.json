@@ -166,6 +166,13 @@
   "auth.invalidCredentials": "Nesprávny e-mail alebo heslo.",
   "auth.migrationLoginError": "Bola vydaná nová verzia Čo nakúpiť, pred prihlásením si obnovte heslo.",
 
+  "nickname.placeholder": "Prezývka",
+  "nickname.invalid": "Prezývka musí mať 2 až 20 znakov (písmená, číslice, medzery).",
+  "nickname.taken": "Táto prezývka je už obsadená.",
+  "nickname.gateTitle": "Zvoľte si prezývku",
+  "nickname.gateBody": "Ostatní členovia vašich zoznamov uvidia túto prezývku namiesto vášho e-mailu. Pred pokračovaním si ju zvoľte.",
+  "nickname.gateSubmit": "Pokračovať",
+
   "maintenance.title": "Prebieha údržba",
   "maintenance.body": "Práve prebieha údržba aplikácie. Skúste to prosím neskôr."
 }

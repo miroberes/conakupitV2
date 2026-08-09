@@ -67,6 +67,8 @@ describe("App routing for the list details route", () => {
   it("renders ListDetailsPage's not-found state for an unmatched slug", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
+      profile: { nickname: "alice" },
+      profileLoaded: true,
     });
 
     renderAt("/list-editor/user-1/nonexistent");
@@ -77,6 +79,8 @@ describe("App routing for the list details route", () => {
   it("does not render the details page under the plain /list-editor route", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
+      profile: { nickname: "alice" },
+      profileLoaded: true,
     });
 
     renderAt("/list-editor");
@@ -101,6 +105,8 @@ describe("App auth-loading gate", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
       loading: false,
+      profile: { nickname: "alice" },
+      profileLoaded: true,
     });
 
     renderAt("/list-editor/user-1/nonexistent");
@@ -118,10 +124,68 @@ describe("App with maintenance mode off (the default)", () => {
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
       loading: false,
+      profile: { nickname: "alice" },
+      profileLoaded: true,
     });
 
     renderAt("/list-editor");
 
     expect(screen.queryByText("Prebieha údržba")).not.toBeInTheDocument();
+  });
+});
+
+describe("App nickname gate", () => {
+  it("renders the gate instead of any route when the user has no nickname yet", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      loading: false,
+      profile: { email: "alice@example.com" },
+      profileLoaded: true,
+    });
+
+    renderAt("/list-editor");
+
+    expect(screen.getByText("Zvoľte si prezývku")).toBeInTheDocument();
+    expect(screen.queryByText("Moje zoznamy")).not.toBeInTheDocument();
+  });
+
+  it("renders a loading state, not the gate, while the profile hasn't loaded yet", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      loading: false,
+      profile: null,
+      profileLoaded: false,
+    });
+
+    renderAt("/list-editor");
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.queryByText("Zvoľte si prezývku")).not.toBeInTheDocument();
+  });
+
+  it("does not render the gate once a nickname is present", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      loading: false,
+      profile: { nickname: "alice" },
+      profileLoaded: true,
+    });
+
+    renderAt("/list-editor");
+
+    expect(screen.queryByText("Zvoľte si prezývku")).not.toBeInTheDocument();
+  });
+
+  it("does not render the gate for an account with no nickname that's mid-deletion, so /profile stays reachable", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+      loading: false,
+      profile: { accountDeletionRequestedAt: 123 },
+      profileLoaded: true,
+    });
+
+    renderAt("/list-editor");
+
+    expect(screen.queryByText("Zvoľte si prezývku")).not.toBeInTheDocument();
   });
 });

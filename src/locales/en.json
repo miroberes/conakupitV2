@@ -166,6 +166,13 @@
   "auth.invalidCredentials": "Invalid email or password.",
   "auth.migrationLoginError": "A new version of Čo nakúpiť has been released — please reset your password before logging in.",
 
+  "nickname.placeholder": "Nickname",
+  "nickname.invalid": "The nickname must be 2 to 20 characters (letters, numbers, spaces).",
+  "nickname.taken": "This nickname is already taken.",
+  "nickname.gateTitle": "Choose a nickname",
+  "nickname.gateBody": "Other members of your lists will see this nickname instead of your email. Choose one before continuing.",
+  "nickname.gateSubmit": "Continue",
+
   "maintenance.title": "Under maintenance",
   "maintenance.body": "The app is currently undergoing maintenance. Please check back shortly."
 }
