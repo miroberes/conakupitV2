@@ -862,7 +862,7 @@ describe("mockStore catalog mutation and profile", () => {
       profile = data;
     });
 
-    expect(profile).toEqual({ email: "alice@example.com" });
+    expect(profile).toEqual({ email: "alice@example.com", nickname: "alice" });
   });
 
   it("upsertUser merges the email without discarding other profile fields", () => {
@@ -874,7 +874,10 @@ describe("mockStore catalog mutation and profile", () => {
 
     store.upsertUser(alice.uid, "alice+new@example.com");
 
-    expect(profile).toEqual({ email: "alice+new@example.com" });
+    expect(profile).toEqual({
+      email: "alice+new@example.com",
+      nickname: "alice",
+    });
   });
 
   it("notifies subscribeToUserProfile subscribers when upsertUser runs again", () => {
@@ -885,7 +888,10 @@ describe("mockStore catalog mutation and profile", () => {
     store.upsertUser(alice.uid, "alice+updated@example.com");
 
     expect(seen).toHaveLength(2);
-    expect(seen[1]).toEqual({ email: "alice+updated@example.com" });
+    expect(seen[1]).toEqual({
+      email: "alice+updated@example.com",
+      nickname: "alice",
+    });
   });
 });
 
@@ -992,5 +998,69 @@ describe("mockStore account deletion", () => {
     expect(() =>
       store.loginWithCredentials("bob@example.com", "Bob12345"),
     ).toThrow();
+  });
+});
+
+describe("mockStore nicknames", () => {
+  it("seeds alice/bob/admin with nicknames matching their local-part convention", () => {
+    expect(
+      store.getUser(store.findUserByEmail("alice@example.com").uid).nickname,
+    ).toBe("alice");
+    expect(
+      store.getUser(store.findUserByEmail("bob@example.com").uid).nickname,
+    ).toBe("bob");
+    expect(
+      store.getUser(store.findUserByEmail("admin@example.com").uid).nickname,
+    ).toBe("admin");
+  });
+
+  it("seeds a legacy account with credentials but no nickname", () => {
+    const legacy = store.findUserByEmail("legacy@example.com");
+    expect(legacy).not.toBeNull();
+    expect(store.getUser(legacy.uid).nickname).toBeUndefined();
+  });
+
+  it("reports a nickname available before it's claimed, and unavailable after", () => {
+    expect(store.checkNicknameAvailable("Zuzka")).toBe(true);
+    store.claimNickname("mock-legacy", "Zuzka");
+    expect(store.checkNicknameAvailable("Zuzka")).toBe(false);
+  });
+
+  it("treats near-duplicate (diacritic/case) nicknames as the same reservation", () => {
+    store.claimNickname("mock-legacy", "Miro");
+    expect(store.checkNicknameAvailable("míro")).toBe(false);
+  });
+
+  it("rejects claiming a nickname already owned by someone else", () => {
+    expect(() => store.claimNickname("mock-legacy", "bob")).toThrow();
+  });
+
+  it("allows re-claiming your own current nickname with different casing", () => {
+    store.claimNickname("mock-legacy", "Miro");
+    expect(() =>
+      store.claimNickname("mock-legacy", "míro", { previousNickname: "Miro" }),
+    ).not.toThrow();
+    expect(store.getUser("mock-legacy").nickname).toBe("míro");
+  });
+
+  it("frees the old reservation when changing to a genuinely different nickname", () => {
+    store.claimNickname("mock-legacy", "Miro");
+    store.claimNickname("mock-legacy", "Zuzka", { previousNickname: "Miro" });
+    expect(store.checkNicknameAvailable("Miro")).toBe(true);
+  });
+
+  it("releaseNickname frees a reservation outright", () => {
+    store.claimNickname("mock-legacy", "Miro");
+    store.releaseNickname("Miro");
+    expect(store.checkNicknameAvailable("Miro")).toBe(true);
+  });
+
+  it("fetchNicknames returns a uid -> nickname map, undefined for uids with none", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const legacy = store.findUserByEmail("legacy@example.com");
+    expect(store.fetchNicknames([alice.uid, legacy.uid])).toEqual({
+      [alice.uid]: "alice",
+      [legacy.uid]: undefined,
+    });
   });
 });

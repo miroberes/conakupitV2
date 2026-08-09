@@ -1,5 +1,8 @@
+import { normalizeNicknameKey } from "../utils/nickname";
+
 let usersById;
 let credentialsByEmail;
+let nicknamesByKey;
 let listsById;
 let itemsByListId;
 let catalogItems;
@@ -109,9 +112,16 @@ function seed() {
   const aliceUid = "mock-alice";
   const bobUid = "mock-bob";
   const adminUid = "mock-admin";
-  usersById.set(aliceUid, { email: "alice@example.com" });
-  usersById.set(bobUid, { email: "bob@example.com" });
-  usersById.set(adminUid, { email: "admin@example.com", role: "admin" });
+  usersById.set(aliceUid, { email: "alice@example.com", nickname: "alice" });
+  usersById.set(bobUid, { email: "bob@example.com", nickname: "bob" });
+  usersById.set(adminUid, {
+    email: "admin@example.com",
+    role: "admin",
+    nickname: "admin",
+  });
+  nicknamesByKey.set("alice", aliceUid);
+  nicknamesByKey.set("bob", bobUid);
+  nicknamesByKey.set("admin", adminUid);
   credentialsByEmail.set("alice@example.com", {
     uid: aliceUid,
     password: "Alice1234",
@@ -123,6 +133,17 @@ function seed() {
   credentialsByEmail.set("admin@example.com", {
     uid: adminUid,
     password: "Admin1234",
+  });
+
+  // Represents an account created before this feature shipped: has
+  // credentials and a users/ doc, but no nickname yet — exercises the
+  // login-gate flow under dev:mock/Playwright without a real Firestore
+  // project.
+  const legacyUid = "mock-legacy";
+  usersById.set(legacyUid, { email: "legacy@example.com" });
+  credentialsByEmail.set("legacy@example.com", {
+    uid: legacyUid,
+    password: "Legacy1234",
   });
 
   const nakupId = nextId();
@@ -257,6 +278,7 @@ function seed() {
 export function resetStore() {
   usersById = new Map();
   credentialsByEmail = new Map();
+  nicknamesByKey = new Map();
   listsById = new Map();
   itemsByListId = new Map();
   catalogItems = new Map();
@@ -357,6 +379,45 @@ export function findUserByEmail(email) {
   const entry = credentialsByEmail.get(email);
   if (!entry) return null;
   return { uid: entry.uid, email };
+}
+
+export function checkNicknameAvailable(nickname) {
+  ensureStore();
+  return !nicknamesByKey.has(normalizeNicknameKey(nickname));
+}
+
+export function claimNickname(uid, nickname, { email, previousNickname } = {}) {
+  ensureStore();
+  const key = normalizeNicknameKey(nickname);
+  const previousKey = previousNickname
+    ? normalizeNicknameKey(previousNickname)
+    : null;
+  if (previousKey !== key) {
+    const owner = nicknamesByKey.get(key);
+    if (owner && owner !== uid) {
+      const err = new Error("Nickname already taken");
+      err.code = "nickname/taken";
+      throw err;
+    }
+    if (previousKey) nicknamesByKey.delete(previousKey);
+    nicknamesByKey.set(key, uid);
+  }
+  const fields = { nickname };
+  if (email) fields.email = email;
+  usersById.set(uid, { ...usersById.get(uid), ...fields });
+  getUserProfileTopic(uid).publish();
+}
+
+export function releaseNickname(nickname) {
+  ensureStore();
+  nicknamesByKey.delete(normalizeNicknameKey(nickname));
+}
+
+export function fetchNicknames(uids) {
+  ensureStore();
+  return Object.fromEntries(
+    uids.map((uid) => [uid, usersById.get(uid)?.nickname]),
+  );
 }
 
 // ---- Lists ----
