@@ -11,9 +11,15 @@ export function useUserNicknames(uids) {
       return undefined;
     }
     let cancelled = false;
-    fetchNicknames(key.split(",")).then((result) => {
-      if (!cancelled) setNicknames(result);
-    });
+    fetchNicknames(key.split(",")).then(
+      (result) => {
+        if (!cancelled) setNicknames(result);
+      },
+      () => {
+        // A transient fetch failure just means the nickname tag doesn't
+        // show up this render — not worth surfacing as a UI error.
+      },
+    );
     return () => {
       cancelled = true;
     };

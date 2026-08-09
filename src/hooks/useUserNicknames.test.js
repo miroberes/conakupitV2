@@ -47,4 +47,15 @@ describe("useUserNicknames", () => {
     await waitFor(() => expect(fetchNicknames).toHaveBeenCalledTimes(2));
     expect(fetchNicknames).toHaveBeenLastCalledWith(["uid-2"]);
   });
+
+  it("handles fetchNicknames rejection gracefully and retains prior state", async () => {
+    fetchNicknames.mockRejectedValue(new Error("network down"));
+    const { result } = renderHook(() => useUserNicknames(["uid-1"]));
+
+    // Let the rejection settle without throwing an unhandled rejection.
+    await waitFor(() => expect(fetchNicknames).toHaveBeenCalled());
+
+    // Result stays {} (initial state) rather than crashing or changing.
+    expect(result.current).toEqual({});
+  });
 });
