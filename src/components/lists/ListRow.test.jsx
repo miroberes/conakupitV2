@@ -328,6 +328,29 @@ describe("ListRow done/undone history", () => {
       if (i > 0) expect(pos).toBeGreaterThan(positions[i - 1]);
     });
   });
+
+  it("prefers the nickname field over the email-derived fallback when both would be present", async () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          doneBy={[{ uid: "u1", nickname: "Zuzka", at: 1000 }]}
+          isSharedList
+        />
+      </ThemeProvider>,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "zobraziť históriu položky" }),
+    );
+
+    expect(screen.getByText(/Zuzka/)).toBeInTheDocument();
+  });
 });
 
 describe("ListRow discussion icon", () => {
