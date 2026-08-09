@@ -86,6 +86,7 @@ function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [nickname, setNickname] = useState("");
   const [isSigningUp, setIsSigningUp] = useState(false);
   const [isShownPasswordResetModal, setIsShownPasswordResetModal] =
     useState(false);
@@ -99,7 +100,7 @@ function LoginPage() {
   const submitHandler = async (event) => {
     event.preventDefault();
     if (isSigningUp) {
-      await signup(email, password);
+      await signup(email, password, nickname);
     } else {
       await login(email, password);
     }
@@ -183,6 +184,14 @@ function LoginPage() {
           value={password}
           inputChanged={(e) => setPassword(e.target.value)}
         />
+        {isSigningUp && (
+          <Input
+            type="text"
+            placeholder={t("nickname.placeholder")}
+            value={nickname}
+            inputChanged={(e) => setNickname(e.target.value)}
+          />
+        )}
         <Button visible type="submit">
           {submitButtonCaption}
         </Button>
