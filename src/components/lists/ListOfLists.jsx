@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
+import { useUserNicknames } from "../../hooks/useUserNicknames";
 import Spinner from "../ui/Spinner";
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
@@ -67,6 +68,17 @@ function ListOfLists({ lists, clicked, loadingLists, onCreateList }) {
   const { user } = useAuth();
   const { t } = useTranslation();
 
+  const otherOwnerIds = lists
+    ? [
+        ...new Set(
+          Object.values(lists)
+            .filter((l) => l.ownerId !== user?.uid)
+            .map((l) => l.ownerId),
+        ),
+      ]
+    : [];
+  const ownerNicknames = useUserNicknames(otherOwnerIds);
+
   if (loadingLists) return <Spinner />;
 
   if (lists && Object.keys(lists).length !== 0) {
@@ -89,6 +101,7 @@ function ListOfLists({ lists, clicked, loadingLists, onCreateList }) {
         </SectionLabel>
         {sortedEntries.map(([listId, listData]) => {
           const isOwner = listData.ownerId === user?.uid;
+          const ownerNickname = ownerNicknames[listData.ownerId];
           return (
             <ListRowStyled
               key={listId}
@@ -96,8 +109,8 @@ function ListOfLists({ lists, clicked, loadingLists, onCreateList }) {
             >
               <ListName>
                 {listData.listName}
-                {!isOwner && listData.ownerEmail && (
-                  <OwnerTag>({listData.ownerEmail.split("@")[0]})</OwnerTag>
+                {!isOwner && ownerNickname && (
+                  <OwnerTag>({ownerNickname})</OwnerTag>
                 )}
               </ListName>
               <Chevron />

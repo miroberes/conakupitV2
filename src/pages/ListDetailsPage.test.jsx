@@ -13,12 +13,16 @@ import "../i18n";
 import { useAuth } from "../contexts/AuthContext";
 import { useLists } from "../contexts/ListsContext";
 import { useCatalog } from "../contexts/CatalogContext";
+import { fetchNicknames } from "../services/auth";
 import theme from "../theme";
 import ListDetailsPage from "./ListDetailsPage";
 
 vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
 vi.mock("../contexts/ListsContext", () => ({ useLists: vi.fn() }));
 vi.mock("../contexts/CatalogContext", () => ({ useCatalog: vi.fn() }));
+vi.mock("../services/auth", () => ({
+  fetchNicknames: vi.fn().mockResolvedValue({}),
+}));
 vi.mock("react-router-dom", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: vi.fn() };
@@ -523,16 +527,13 @@ describe("ListDetailsPage valid list", () => {
     expect(updateList).not.toHaveBeenCalled();
   });
 
-  it("shows the owner's email tag for a non-owner member, and hides it for the owner", () => {
+  it("shows the owner's nickname tag for a non-owner member, and hides it for the owner", async () => {
+    fetchNicknames.mockResolvedValue({ "user-1": "alice" });
     useAuth.mockReturnValue({
       user: { uid: "user-2", email: "bob@example.com" },
     });
     const lists = {
-      list1: {
-        ...LIST,
-        ownerEmail: "alice@example.com",
-        members: ["user-1", "user-2"],
-      },
+      list1: { ...LIST, members: ["user-1", "user-2"] },
     };
     useLists.mockReturnValue({
       ...baseLists,
@@ -545,7 +546,7 @@ describe("ListDetailsPage valid list", () => {
 
     renderAt("/list-editor/user-1/nakup");
 
-    expect(screen.getByText("(alice)")).toBeInTheDocument();
+    expect(await screen.findByText("(alice)")).toBeInTheDocument();
   });
 
   it("marks an item done via markItemDone, and undone via markItemUndone", async () => {
