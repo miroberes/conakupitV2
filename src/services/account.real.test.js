@@ -55,6 +55,7 @@ import {
   markAccountDataDeleted,
   markAccountDeletionRequested,
   reauthenticate,
+  releaseNickname,
 } from "./account.real";
 
 function snapshot(docs) {
@@ -178,5 +179,13 @@ describe("deleteAuthUser", () => {
   it("deletes the current Firebase Auth user", async () => {
     await deleteAuthUser();
     expect(deleteUser).toHaveBeenCalledWith(getFirebaseAuth().currentUser);
+  });
+});
+
+describe("releaseNickname", () => {
+  it("deletes the nicknames/{normalizedKey} doc", async () => {
+    await releaseNickname("Miro");
+    expect(doc).toHaveBeenCalledWith({}, "nicknames", "miro");
+    expect(deleteDoc).toHaveBeenCalled();
   });
 });
