@@ -24,7 +24,10 @@ import {
 import { ListsProvider, useLists } from "./ListsContext";
 
 vi.mock("./AuthContext", () => ({
-  useAuth: () => ({ user: { uid: "test-uid", email: "alice@example.com" } }),
+  useAuth: () => ({
+    user: { uid: "test-uid", email: "alice@example.com" },
+    profile: { nickname: "alice" },
+  }),
 }));
 vi.mock("../services/lists", () => ({
   subscribeToLists: vi.fn(),
@@ -310,8 +313,29 @@ describe("ListsContext shareList", () => {
   });
 });
 
+describe("ListsContext shareList success", () => {
+  it("calls the service layer with only the invitee's uid, not their email", async () => {
+    findUserByEmail.mockResolvedValueOnce({
+      uid: "invitee-uid",
+      email: "carol@example.com",
+    });
+    shareList.mockResolvedValueOnce(undefined);
+
+    render(
+      <ListsProvider>
+        <ShareListProbe listId="list-1" email="carol@example.com" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+
+    await userEvent.click(screen.getByText("share"));
+
+    expect(shareList).toHaveBeenCalledWith("list-1", "invitee-uid");
+  });
+});
+
 describe("ListsContext createList", () => {
-  it("passes the given slug through to the service layer", async () => {
+  it("passes the given slug through to the service layer, without an email", async () => {
     render(
       <ListsProvider>
         <CreateListProbe />
@@ -323,7 +347,6 @@ describe("ListsContext createList", () => {
 
     expect(createList).toHaveBeenCalledWith(
       "test-uid",
-      "alice@example.com",
       "Nový zoznam",
       "novy-zoznam",
     );
@@ -485,7 +508,7 @@ describe("ListsContext createItem", () => {
 });
 
 describe("ListsContext markItemDone / markItemUndone", () => {
-  it("marks an item done, passing the current user's uid and email", async () => {
+  it("marks an item done, passing the current user's uid and nickname", async () => {
     render(
       <ListsProvider>
         <CanDeleteListProbe listId="list-1" listName="Nákup" />
@@ -501,11 +524,11 @@ describe("ListsContext markItemDone / markItemUndone", () => {
       "list-1",
       "item-1",
       "test-uid",
-      "alice@example.com",
+      "alice",
     );
   });
 
-  it("marks an item undone, passing the current user's uid and email", async () => {
+  it("marks an item undone, passing the current user's uid and nickname", async () => {
     render(
       <ListsProvider>
         <CanDeleteListProbe listId="list-1" listName="Nákup" />
@@ -521,7 +544,7 @@ describe("ListsContext markItemDone / markItemUndone", () => {
       "list-1",
       "item-1",
       "test-uid",
-      "alice@example.com",
+      "alice",
     );
   });
 });
@@ -570,7 +593,7 @@ describe("ListsContext notes", () => {
     expect(screen.getByTestId("noteCount")).toHaveTextContent("null");
   });
 
-  it("addNote calls the service layer with the current list, open item, uid, and email", async () => {
+  it("addNote calls the service layer with the current list, open item, uid, and nickname", async () => {
     render(
       <ListsProvider>
         <CanDeleteListProbe listId="list-1" listName="Nákup" />
@@ -588,7 +611,7 @@ describe("ListsContext notes", () => {
       "item-1",
       "Skús eshop X",
       "test-uid",
-      "alice@example.com",
+      "alice",
     );
   });
 

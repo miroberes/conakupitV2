@@ -35,7 +35,7 @@ import { useAuth } from "./AuthContext";
 const ListsContext = createContext(null);
 
 export function ListsProvider({ children }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { t } = useTranslation();
   const [lists, setLists] = useState(null);
   const [loadingLists, setLoadingLists] = useState(false);
@@ -179,7 +179,7 @@ export function ListsProvider({ children }) {
 
   const createList = async (name, listSlug) => {
     if (!user) return;
-    await serviceCreateList(user.uid, user.email, name, listSlug);
+    await serviceCreateList(user.uid, name, listSlug);
   };
 
   const updateList = async (listId, name, listSlug, notesEnabled) => {
@@ -226,11 +226,21 @@ export function ListsProvider({ children }) {
   };
 
   const markItemDone = async (itemId) => {
-    await serviceMarkItemDone(currentListId, itemId, user.uid, user.email);
+    await serviceMarkItemDone(
+      currentListId,
+      itemId,
+      user.uid,
+      profile.nickname,
+    );
   };
 
   const markItemUndone = async (itemId) => {
-    await serviceMarkItemUndone(currentListId, itemId, user.uid, user.email);
+    await serviceMarkItemUndone(
+      currentListId,
+      itemId,
+      user.uid,
+      profile.nickname,
+    );
   };
 
   const openNotes = (itemId) => {
@@ -283,7 +293,7 @@ export function ListsProvider({ children }) {
       openNotesItemId,
       text,
       user.uid,
-      user.email,
+      profile.nickname,
     );
   };
 
@@ -312,7 +322,7 @@ export function ListsProvider({ children }) {
       setListsError(t("share.userNotFound"));
       return;
     }
-    await serviceShareList(listId, invitee.uid, invitee.email);
+    await serviceShareList(listId, invitee.uid);
   };
 
   const removeShare = async (listId, uid) => {
