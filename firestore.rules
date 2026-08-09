@@ -100,12 +100,34 @@ service cloud.firestore {
       }
     }
 
+    match /nicknames/{key} {
+      // Read is required for the client's pre-check (checkNicknameAvailable)
+      // and for resolving other members' nicknames (fetchNicknames reads
+      // users/{uid} directly, but this collection itself must also be
+      // readable for the pre-check) — the spec's rule snippet omitted this,
+      // but a client-side getDoc pre-check cannot function without it.
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid
+                    && resource == null;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.uid;
+    }
+
     match /users/{uid} {
+      function validNicknameField() {
+        return !('nickname' in request.resource.data)
+          || (request.resource.data.nickname is string
+              && request.resource.data.nickname.size() >= 2
+              && request.resource.data.nickname.size() <= 20);
+      }
+
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid == uid
-                    && !('role' in request.resource.data);
+                    && !('role' in request.resource.data)
+                    && validNicknameField();
       allow update: if request.auth != null && request.auth.uid == uid
-                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+                    && validNicknameField();
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
