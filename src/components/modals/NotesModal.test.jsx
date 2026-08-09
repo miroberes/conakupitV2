@@ -38,7 +38,7 @@ describe("NotesModal", () => {
     expect(screen.getByText("Zatiaľ žiadne poznámky")).toBeInTheDocument();
   });
 
-  it("renders each note's text and author email", () => {
+  it("renders each note's text and, for a legacy note with no nickname, the email's local part (not the full email)", () => {
     renderModal({
       notes: {
         "note-1": {
@@ -51,7 +51,8 @@ describe("NotesModal", () => {
     });
 
     expect(screen.getByText("Skús eshop X")).toBeInTheDocument();
-    expect(screen.getByText(/bob@example.com/)).toBeInTheDocument();
+    expect(screen.getByText(/^bob –/)).toBeInTheDocument();
+    expect(screen.queryByText(/bob@example\.com/)).not.toBeInTheDocument();
   });
 
   it("renders a note with a pending (null) createdAt without throwing or showing an absurd relative time", () => {
@@ -67,7 +68,7 @@ describe("NotesModal", () => {
     });
 
     expect(screen.getByText("Čerstvá poznámka")).toBeInTheDocument();
-    const meta = screen.getByText(/bob@example.com/);
+    const meta = screen.getByText(/^bob –/);
     expect(meta.textContent).not.toMatch(/56/);
   });
 
@@ -84,7 +85,23 @@ describe("NotesModal", () => {
     });
 
     expect(screen.getByText("Poznámka s timestampom")).toBeInTheDocument();
-    expect(screen.getByText(/bob@example.com/)).toBeInTheDocument();
+    expect(screen.getByText(/^bob –/)).toBeInTheDocument();
+  });
+
+  it("prefers createdByNickname over the email-derived fallback when both are present", () => {
+    renderModal({
+      notes: {
+        "note-1": {
+          noteText: "Skús eshop X",
+          createdBy: "bob-uid",
+          createdByNickname: "Bobík",
+          createdByEmail: "bob@example.com",
+          createdAt: 1000,
+        },
+      },
+    });
+
+    expect(screen.getByText(/^Bobík –/)).toBeInTheDocument();
   });
 
   it("shows an error and keeps the typed text when onAddNote rejects", async () => {
