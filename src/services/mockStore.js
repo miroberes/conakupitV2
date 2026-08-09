@@ -151,7 +151,6 @@ function seed() {
     listName: "Nákup",
     listSlug: "nakup",
     ownerId: aliceUid,
-    ownerEmail: "alice@example.com",
     members: [aliceUid, bobUid, adminUid],
     sharedWith: {
       [bobUid]: "bob@example.com",
@@ -183,7 +182,6 @@ function seed() {
     listName: "Drogéria",
     listSlug: "drogeria",
     ownerId: bobUid,
-    ownerEmail: "bob@example.com",
     members: [bobUid],
     sharedWith: {},
     createdAt: nextCreatedAt(),
@@ -206,7 +204,6 @@ function seed() {
     listName: "Darčeky",
     listSlug: "darceky",
     ownerId: aliceUid,
-    ownerEmail: "alice@example.com",
     members: [aliceUid],
     sharedWith: {},
     createdAt: nextCreatedAt(),
