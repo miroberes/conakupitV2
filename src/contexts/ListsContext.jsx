@@ -226,6 +226,7 @@ export function ListsProvider({ children }) {
   };
 
   const markItemDone = async (itemId) => {
+    if (!user || !profile?.nickname) return;
     await serviceMarkItemDone(
       currentListId,
       itemId,
@@ -235,6 +236,7 @@ export function ListsProvider({ children }) {
   };
 
   const markItemUndone = async (itemId) => {
+    if (!user || !profile?.nickname) return;
     await serviceMarkItemUndone(
       currentListId,
       itemId,
@@ -287,7 +289,8 @@ export function ListsProvider({ children }) {
   };
 
   const addNote = async (text) => {
-    if (!currentListId || !openNotesItemId || !user) return;
+    if (!currentListId || !openNotesItemId || !user || !profile?.nickname)
+      return;
     await serviceCreateNote(
       currentListId,
       openNotesItemId,

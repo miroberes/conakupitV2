@@ -111,6 +111,17 @@ function getUserProfileTopic(uid) {
 const CROSS_TAB_SYNC_CHANNEL_NAME = "conakupit.mockStore.userSync";
 let userSyncChannel = null;
 
+// The `MODE === "mock"` check is load-bearing for TEST ISOLATION, not just
+// correctness: without it, this process-global BroadcastChannel would also
+// activate during `vitest run`, where multiple test files can share a
+// worker process, and would leak usersById writes between concurrently
+// running, supposedly-independent test files. This only syncs usersById
+// profile/nickname data — it deliberately does NOT sync nicknamesByKey (so
+// in dev:mock, a nickname claimed in one tab can transiently still show as
+// "available" in another tab until that tab's own claim/check happens) or
+// any list/item/note/catalog state. It's scoped narrowly to what the
+// nickname-adoption e2e coverage needs, not a general cross-tab sync
+// mechanism.
 function crossTabSyncEnabled() {
   return (
     typeof BroadcastChannel !== "undefined" && import.meta.env.MODE === "mock"

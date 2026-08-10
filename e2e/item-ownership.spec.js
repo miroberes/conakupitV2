@@ -86,7 +86,7 @@ test.describe("shared-list item ownership", () => {
     await expect(page.getByText("Položka od Boba")).toHaveCount(0);
   });
 
-  test("toggling an item done as Bob (non-owner) makes his email appear in the history log", async ({
+  test("toggling an item done as Bob (non-owner) makes his nickname appear in the history log", async ({
     page,
   }) => {
     await login(page, BOB);

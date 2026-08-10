@@ -179,6 +179,14 @@ describe("ProfilePage nickname card", () => {
     expect(screen.getByText("Uložiť prezývku")).toBeDisabled();
   });
 
+  it('keeps the save button disabled at rest for an account mid-deletion with no nickname yet (regression: "" !== undefined used to render it enabled)', () => {
+    renderPage({
+      profile: { accountDeletionRequestedAt: 123 },
+    });
+
+    expect(screen.getByText("Uložiť prezývku")).toBeDisabled();
+  });
+
   it("enables save once the nickname changes, and calls updateNickname with the new value", async () => {
     const updateNickname = vi.fn().mockResolvedValue();
     renderPage({ updateNickname });

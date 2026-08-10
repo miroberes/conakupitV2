@@ -56,9 +56,8 @@ Two React Contexts carry all state — no Redux:
 lists/{listId}
   listName: string
   ownerId: string (uid)
-  ownerEmail: string
   members: string[]      ← uid array; used in security rules for array-contains queries
-  sharedWith: { [uid]: email }   ← uid → email map; only owner can modify
+  sharedWith: { [uid]: true }   ← uid → true marker; membership only, no denormalized data — owner/member display names are resolved live via users/{uid}.nickname
   createdAt: Timestamp
 
 lists/{listId}/items/{itemId}
@@ -66,20 +65,24 @@ lists/{listId}/items/{itemId}
   listItemDone: boolean
   createdAt: Timestamp
   createdBy: string (uid)        ← who added the item; only they or the list owner may edit/delete it
-  doneBy: { uid, email, at }[]   ← appended each time the item is marked done
-  undoneBy: { uid, email, at }[] ← appended each time the item is marked undone
+  doneBy: { uid, nickname, at }[]   ← appended each time the item is marked done (field renamed from `email`; entries written before nickname adoption keep the old `email` field forever, rendered via a fallback)
+  undoneBy: { uid, nickname, at }[] ← appended each time the item is marked undone (same pre-existing-`email` caveat as doneBy)
 
 lists/{listId}/items/{itemId}/notes/{noteId}
   noteText: string
   createdBy: string (uid)        ← authoritative identifier for permission checks
-  createdByEmail: string         ← denormalized, display-only
+  createdByNickname: string      ← denormalized, display-only; new notes only — old notes (pre-nickname-adoption) keep `createdByEmail` instead forever, since notes are immutable
   createdAt: Timestamp
 
 users/{uid}
   email: string
+  nickname: string       ← required for new accounts; gated via a blocking login flow for pre-existing accounts without one; editable anytime via the profile page
+
+nicknames/{normalizedKey}
+  uid: string             ← enforces app-wide nickname uniqueness via Firestore rules (no Cloud Functions); normalizedKey is the nickname lowercased/diacritic-folded/whitespace-collapsed
 ```
 
-Security rules: any `members` uid can read and toggle-done items; only the `ownerId` or the item's `createdBy` uid may edit or delete an item; only the `ownerId` can modify `sharedWith`/`members` or delete the list. Notes follow the same member/owner/author split: any member can read and create a note (as its own author), and either the note's author or the list owner may delete it; notes are immutable (no update rule) and are removed atomically alongside their item on item deletion.
+Security rules: any `members` uid can read and toggle-done items; only the `ownerId` or the item's `createdBy` uid may edit or delete an item; only the `ownerId` can modify `sharedWith`/`members` or delete the list. Notes follow the same member/owner/author split: any member can read and create a note (as its own author), and either the note's author or the list owner may delete it; notes are immutable (no update rule) and are removed atomically alongside their item on item deletion. `nicknames/{key}` docs may only be created by the uid they name and deleted by that same uid; `users/{uid}.nickname` is guarded by a type/length check (2–20 chars) on create and update.
 
 ### UI structure
 

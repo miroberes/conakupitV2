@@ -40,7 +40,12 @@ const Trigger = styled.button`
   }
 `;
 
-function UserMenu({ nickname, close, unreadNoteItems = [], onSelectUnreadItem }) {
+function UserMenu({
+  nickname,
+  close,
+  unreadNoteItems = [],
+  onSelectUnreadItem,
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);

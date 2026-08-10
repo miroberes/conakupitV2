@@ -228,7 +228,6 @@ export function AuthProvider({ children }) {
           ...manifest.ownedLists.map((l) => deleteList(l.id)),
           ...manifest.memberOnlyLists.map((l) => removeShare(l.id, user.uid)),
           ...manifest.ownCategories.map((c) => deleteOwnCategory(c.id)),
-          ...(profile?.nickname ? [releaseNickname(profile.nickname)] : []),
         ]);
         const failed = results.filter((r) => r.status === "rejected");
         if (failed.length > 0) {
@@ -237,6 +236,18 @@ export function AuthProvider({ children }) {
             t("profile.deleteAccountPartialFailure", { count: failed.length }),
           );
           return;
+        }
+        // Best-effort: fires unconditionally right before deleting the
+        // profile doc (rather than inside the allSettled cascade above) so a
+        // retry after a partial-failure never re-runs it against an
+        // already-released reservation — profile.nickname only becomes
+        // available again once markAccountDataDeleted/deleteUserProfile
+        // rewrites the doc, so on retry it would still hold the OLD
+        // (already-released) value, and Firestore's delete rule denies a
+        // delete on a nonexistent doc. A stray dangling reservation is a far
+        // cheaper failure mode than a permanently bricked deletion.
+        if (profile?.nickname) {
+          await releaseNickname(profile.nickname).catch(() => {});
         }
         await deleteUserProfile(user.uid);
       }

@@ -485,6 +485,13 @@ describe("AuthContext deleteAccount", () => {
     expect(removeShare).toHaveBeenCalledWith("list-2", "u1");
     expect(deleteOwnCategory).toHaveBeenCalledWith("cat-1");
     expect(releaseNickname).toHaveBeenCalledWith("bob");
+    // releaseNickname must run as a best-effort step right before
+    // deleteUserProfile — not inside the allSettled cascade above — so a
+    // retry after a partial cascade failure never re-fires it against an
+    // already-released reservation.
+    expect(releaseNickname.mock.invocationCallOrder[0]).toBeLessThan(
+      deleteUserProfile.mock.invocationCallOrder[0],
+    );
     expect(deleteUserProfile).toHaveBeenCalledWith("u1");
     expect(reauthenticate).toHaveBeenCalledWith("bob@example.com", "pw");
     expect(deleteAuthUser).toHaveBeenCalled();
@@ -545,6 +552,33 @@ describe("AuthContext deleteAccount", () => {
     expect(deleteUserProfile).not.toHaveBeenCalled();
     expect(deleteAuthUser).not.toHaveBeenCalled();
     expect(screen.getByTestId("error").textContent).not.toBe("");
+  });
+
+  it("does not call releaseNickname when part of the cascade fails (regression: it used to fire as part of the settled array, breaking retry)", async () => {
+    fetchOwnershipManifest.mockResolvedValue({
+      ownedLists: [{ id: "list-1", listName: "Nákup" }],
+      memberOnlyLists: [],
+      ownCategories: [],
+    });
+    deleteList.mockRejectedValue(new Error("network error"));
+    reauthenticate.mockResolvedValue();
+
+    render(
+      <AuthProvider>
+        <DeleteAccountProbe />
+      </AuthProvider>,
+    );
+    emitUser({ uid: "u1", email: "bob@example.com" });
+    act(() => {
+      latestProfileOnNext({ email: "bob@example.com", nickname: "bob" });
+    });
+
+    await act(async () => {
+      screen.getByText("delete").click();
+    });
+
+    expect(releaseNickname).not.toHaveBeenCalled();
+    expect(deleteUserProfile).not.toHaveBeenCalled();
   });
 
   it("reauthenticates before touching any data, and never invokes the cascade when reauthenticate rejects", async () => {

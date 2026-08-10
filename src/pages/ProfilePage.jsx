@@ -98,7 +98,7 @@ function NicknameCard({ profile, t }) {
       <ButtonRow>
         <Button
           visible
-          disabled={submitting || nickname === profile?.nickname}
+          disabled={submitting || nickname === (profile?.nickname ?? "")}
           clicked={submit}
         >
           {t("profile.nicknameSave")}
