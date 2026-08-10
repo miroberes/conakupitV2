@@ -3,7 +3,12 @@ import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import "../../i18n";
 import theme from "../../theme";
+import { fetchNicknames } from "../../services/auth";
 import ShareListModal from "./ShareListModal";
+
+vi.mock("../../services/auth", () => ({
+  fetchNicknames: vi.fn().mockResolvedValue({}),
+}));
 
 function renderModal(props = {}) {
   const onShare = vi.fn().mockResolvedValue();
@@ -35,12 +40,14 @@ describe("ShareListModal translated labels", () => {
     expect(screen.getByText("Zatvoriť")).toBeInTheDocument();
   });
 
-  it("shows the translated 'shared with' label and remove button for a member", () => {
+  it("shows the translated 'shared with' label, the member's live nickname, and remove button for a member", async () => {
+    fetchNicknames.mockResolvedValue({ "member-uid": "bob" });
     renderModal({
-      listData: { sharedWith: { "member-uid": "bob@example.com" } },
+      listData: { sharedWith: { "member-uid": true } },
     });
 
     expect(screen.getByText("Zdieľané s:")).toBeInTheDocument();
+    expect(await screen.findByText("bob")).toBeInTheDocument();
     expect(screen.getByText("Odobrať")).toBeInTheDocument();
   });
 });
