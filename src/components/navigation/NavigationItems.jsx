@@ -28,7 +28,7 @@ function NavigationItems({
   onSelectUnreadItem,
   showUnreadNotes = true,
 }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { t } = useTranslation();
   return (
     <NavigationItemsUl>
@@ -39,7 +39,7 @@ function NavigationItems({
       <ThemeSwitcher />
       {isAuthenticated && user ? (
         <UserMenu
-          user={user}
+          nickname={profile?.nickname}
           close={close}
           unreadNoteItems={showUnreadNotes ? unreadNoteItems : []}
           onSelectUnreadItem={onSelectUnreadItem}

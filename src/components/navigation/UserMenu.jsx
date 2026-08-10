@@ -40,11 +40,10 @@ const Trigger = styled.button`
   }
 `;
 
-function UserMenu({ user, close, unreadNoteItems = [], onSelectUnreadItem }) {
+function UserMenu({ nickname, close, unreadNoteItems = [], onSelectUnreadItem }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const nickname = user.email.split("@")[0];
 
   useEffect(() => {
     const handleClickOutside = (e) => {
