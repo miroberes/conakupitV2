@@ -108,6 +108,35 @@ function getUserProfileTopic(uid) {
   return userProfileTopics.get(uid);
 }
 
+const CROSS_TAB_SYNC_CHANNEL_NAME = "conakupit.mockStore.userSync";
+let userSyncChannel = null;
+
+function crossTabSyncEnabled() {
+  return (
+    typeof BroadcastChannel !== "undefined" && import.meta.env.MODE === "mock"
+  );
+}
+
+function getUserSyncChannel() {
+  if (!crossTabSyncEnabled()) return null;
+  if (!userSyncChannel) {
+    userSyncChannel = new BroadcastChannel(CROSS_TAB_SYNC_CHANNEL_NAME);
+    userSyncChannel.onmessage = (event) => {
+      ensureStore();
+      const { uid, profile } = event.data;
+      usersById.set(uid, profile);
+      getUserProfileTopic(uid).publish();
+    };
+  }
+  return userSyncChannel;
+}
+
+function broadcastUserProfile(uid) {
+  const channel = getUserSyncChannel();
+  if (!channel) return;
+  channel.postMessage({ uid, profile: usersById.get(uid) });
+}
+
 function seed() {
   const aliceUid = "mock-alice";
   const bobUid = "mock-bob";
@@ -357,6 +386,7 @@ export function upsertUser(uid, email) {
   ensureStore();
   usersById.set(uid, { ...usersById.get(uid), email });
   getUserProfileTopic(uid).publish();
+  broadcastUserProfile(uid);
 }
 
 export function subscribeToUserProfile(uid, onNext) {
@@ -403,6 +433,7 @@ export function claimNickname(uid, nickname, { email, previousNickname } = {}) {
   if (email) fields.email = email;
   usersById.set(uid, { ...usersById.get(uid), ...fields });
   getUserProfileTopic(uid).publish();
+  broadcastUserProfile(uid);
 }
 
 export function releaseNickname(nickname) {
