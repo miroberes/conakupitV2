@@ -243,7 +243,7 @@ describe("mockStore lists and items", () => {
       aliceLists = data;
     });
 
-    store.createList(alice.uid, alice.email, "Nový zoznam");
+    store.createList(alice.uid, "Nový zoznam");
 
     const created = Object.values(aliceLists).find(
       (l) => l.listName === "Nový zoznam",
@@ -259,7 +259,7 @@ describe("mockStore lists and items", () => {
       aliceLists = data;
     });
 
-    store.createList(alice.uid, alice.email, "Nový zoznam", "novy-zoznam");
+    store.createList(alice.uid, "Nový zoznam", "novy-zoznam");
 
     const created = Object.values(aliceLists).find(
       (l) => l.listName === "Nový zoznam",
@@ -273,7 +273,7 @@ describe("mockStore lists and items", () => {
     store.subscribeToLists(alice.uid, (data) => {
       aliceLists = data;
     });
-    store.createList(alice.uid, alice.email, "Starý názov", "stary-nazov");
+    store.createList(alice.uid, "Starý názov", "stary-nazov");
     const listId = Object.keys(aliceLists).find(
       (id) => aliceLists[id].listName === "Starý názov",
     );
@@ -290,7 +290,7 @@ describe("mockStore lists and items", () => {
     store.subscribeToLists(alice.uid, (data) => {
       aliceLists = data;
     });
-    store.createList(alice.uid, alice.email, "Testovací zoznam");
+    store.createList(alice.uid, "Testovací zoznam");
     const listId = Object.keys(aliceLists).find(
       (id) => aliceLists[id].listName === "Testovací zoznam",
     );
@@ -320,7 +320,7 @@ describe("mockStore lists and items", () => {
     store.subscribeToLists(alice.uid, (data) => {
       aliceLists = data;
     });
-    store.createList(alice.uid, alice.email, "Testovací zoznam 2");
+    store.createList(alice.uid, "Testovací zoznam 2");
     const listId = Object.keys(aliceLists).find(
       (id) => aliceLists[id].listName === "Testovací zoznam 2",
     );
@@ -342,7 +342,7 @@ describe("mockStore lists and items", () => {
     store.subscribeToLists(alice.uid, (data) => {
       aliceLists = data;
     });
-    store.createList(alice.uid, alice.email, "Testovací zoznam 3");
+    store.createList(alice.uid, "Testovací zoznam 3");
     const listId = Object.keys(aliceLists).find(
       (id) => aliceLists[id].listName === "Testovací zoznam 3",
     );
@@ -354,21 +354,21 @@ describe("mockStore lists and items", () => {
     store.createItem(listId, "Položka", alice.uid);
     const [itemId] = Object.keys(items);
 
-    store.markItemDone(listId, itemId, bob.uid, bob.email);
+    store.markItemDone(listId, itemId, bob.uid, "bob");
     expect(items[itemId].listItemDone).toBe(true);
     expect(items[itemId].doneBy).toHaveLength(1);
     expect(items[itemId].doneBy[0]).toMatchObject({
       uid: bob.uid,
-      email: bob.email,
+      nickname: "bob",
     });
     expect(typeof items[itemId].doneBy[0].at).toBe("number");
 
-    store.markItemUndone(listId, itemId, alice.uid, alice.email);
+    store.markItemUndone(listId, itemId, alice.uid, "alice");
     expect(items[itemId].listItemDone).toBe(false);
     expect(items[itemId].undoneBy).toHaveLength(1);
     expect(items[itemId].undoneBy[0]).toMatchObject({
       uid: alice.uid,
-      email: alice.email,
+      nickname: "alice",
     });
 
     // doneBy history is preserved across the undo
@@ -381,7 +381,7 @@ describe("mockStore lists and items", () => {
     store.subscribeToLists(alice.uid, (data) => {
       aliceLists = data;
     });
-    store.createList(alice.uid, alice.email, "Na zmazanie");
+    store.createList(alice.uid, "Na zmazanie");
     const listId = Object.keys(aliceLists).find(
       (id) => aliceLists[id].listName === "Na zmazanie",
     );
@@ -392,7 +392,7 @@ describe("mockStore lists and items", () => {
     });
     store.createItem(listId, "Mlieko", alice.uid);
     const [itemId] = Object.keys(items);
-    store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
+    store.createNote(listId, itemId, "Skús eshop X", alice.uid, "alice");
 
     store.deleteList(listId);
 
@@ -418,7 +418,7 @@ describe("mockStore lists and items", () => {
     store.subscribeToLists(alice.uid, (data) => {
       aliceLists = data;
     });
-    store.createList(alice.uid, alice.email, "Zdieľaný zoznam");
+    store.createList(alice.uid, "Zdieľaný zoznam");
     const listId = Object.keys(aliceLists).find(
       (id) => aliceLists[id].listName === "Zdieľaný zoznam",
     );
@@ -427,9 +427,9 @@ describe("mockStore lists and items", () => {
     store.subscribeToLists(bob.uid, (data) => {
       bobLists = data;
     });
-    store.shareList(listId, bob.uid, bob.email);
+    store.shareList(listId, bob.uid);
     expect(bobLists[listId]).toBeDefined();
-    expect(bobLists[listId].sharedWith[bob.uid]).toBe(bob.email);
+    expect(bobLists[listId].sharedWith[bob.uid]).toBe(true);
 
     store.removeShare(listId, bob.uid);
     expect(bobLists[listId]).toBeUndefined();
@@ -449,11 +449,11 @@ describe("mockStore lists and items", () => {
     store.subscribeToLists(alice.uid, (data) => {
       aliceLists = data;
     });
-    store.createList(alice.uid, alice.email, "Nový súkromný zoznam");
+    store.createList(alice.uid, "Nový súkromný zoznam");
     const listId = Object.keys(aliceLists).find(
       (id) => aliceLists[id].listName === "Nový súkromný zoznam",
     );
-    store.shareList(listId, "carol-uid", "carol@example.com");
+    store.shareList(listId, "carol-uid");
 
     expect(carolCategories.some((c) => c.id === categoryId)).toBe(true);
 
@@ -470,7 +470,7 @@ describe("mockStore notes", () => {
     store.subscribeToLists(alice.uid, (data) => {
       aliceLists = data;
     });
-    store.createList(alice.uid, alice.email, "Zoznam s poznámkami");
+    store.createList(alice.uid, "Zoznam s poznámkami");
     const listId = Object.keys(aliceLists).find(
       (id) => aliceLists[id].listName === "Zoznam s poznámkami",
     );
@@ -487,7 +487,7 @@ describe("mockStore notes", () => {
     const { alice, listId, itemId } = setupListWithItem();
 
     expect(() =>
-      store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
+      store.createNote(listId, itemId, "Skús eshop X", alice.uid, "alice"),
     ).not.toThrow();
   });
 
@@ -501,7 +501,7 @@ describe("mockStore notes", () => {
     );
 
     expect(() =>
-      store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
+      store.createNote(listId, itemId, "Skús eshop X", alice.uid, "alice"),
     ).toThrow();
   });
 
@@ -510,7 +510,7 @@ describe("mockStore notes", () => {
     store.updateItem(listId, itemId, { notesEnabled: false });
 
     expect(() =>
-      store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
+      store.createNote(listId, itemId, "Skús eshop X", alice.uid, "alice"),
     ).toThrow();
   });
 
@@ -530,7 +530,7 @@ describe("mockStore notes", () => {
     );
 
     expect(() =>
-      store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
+      store.createNote(listId, itemId, "Skús eshop X", alice.uid, "alice"),
     ).not.toThrow();
   });
 
@@ -540,11 +540,11 @@ describe("mockStore notes", () => {
     store.updateItem(listId, itemId, { notesEnabled: true });
 
     expect(() =>
-      store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email),
+      store.createNote(listId, itemId, "Skús eshop X", alice.uid, "alice"),
     ).not.toThrow();
   });
 
-  it("creates and lists notes in createdAt order, stamping createdBy/createdByEmail", () => {
+  it("creates and lists notes in createdAt order, stamping createdBy/createdByNickname", () => {
     const { alice, listId, itemId } = setupListWithItem();
     const bob = store.findUserByEmail("bob@example.com");
 
@@ -553,8 +553,8 @@ describe("mockStore notes", () => {
       notes = data;
     });
 
-    store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
-    store.createNote(listId, itemId, "Radšej lacnejšie", bob.uid, bob.email);
+    store.createNote(listId, itemId, "Skús eshop X", alice.uid, "alice");
+    store.createNote(listId, itemId, "Radšej lacnejšie", bob.uid, "bob");
 
     const values = Object.values(notes);
     expect(values.map((n) => n.noteText)).toEqual([
@@ -562,7 +562,7 @@ describe("mockStore notes", () => {
       "Radšej lacnejšie",
     ]);
     expect(values[0].createdBy).toBe(alice.uid);
-    expect(values[0].createdByEmail).toBe(alice.email);
+    expect(values[0].createdByNickname).toBe("alice");
   });
 
   it("deletes a single note", () => {
@@ -571,7 +571,7 @@ describe("mockStore notes", () => {
     store.subscribeToNotes(listId, itemId, (data) => {
       notes = data;
     });
-    store.createNote(listId, itemId, "Poznámka", alice.uid, alice.email);
+    store.createNote(listId, itemId, "Poznámka", alice.uid, "alice");
     const [noteId] = Object.keys(notes);
 
     store.deleteNote(listId, itemId, noteId);
@@ -585,7 +585,7 @@ describe("mockStore notes", () => {
     store.subscribeToNotes(listId, itemId, (data) => {
       notes = data;
     });
-    store.createNote(listId, itemId, "Poznámka", alice.uid, alice.email);
+    store.createNote(listId, itemId, "Poznámka", alice.uid, "alice");
     expect(Object.keys(notes)).toHaveLength(1);
 
     store.deleteItem(listId, itemId);
@@ -600,7 +600,7 @@ describe("mockStore notes", () => {
       items = data;
     });
 
-    store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
+    store.createNote(listId, itemId, "Skús eshop X", alice.uid, "alice");
 
     expect(items[itemId].lastNoteAt).toBeDefined();
     expect(items[itemId].notesViewedBy[alice.uid]).toBe(
@@ -616,7 +616,7 @@ describe("mockStore notes", () => {
       items = data;
     });
 
-    store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
+    store.createNote(listId, itemId, "Skús eshop X", alice.uid, "alice");
 
     expect(items[itemId].notesViewedBy[bob.uid]).toBeUndefined();
   });
@@ -624,7 +624,7 @@ describe("mockStore notes", () => {
   it("markNotesViewed stamps just the given user's notesViewedBy key to now", () => {
     const { alice, listId, itemId } = setupListWithItem();
     const bob = store.findUserByEmail("bob@example.com");
-    store.createNote(listId, itemId, "Skús eshop X", bob.uid, bob.email);
+    store.createNote(listId, itemId, "Skús eshop X", bob.uid, "bob");
 
     let items;
     store.subscribeToItems(listId, (data) => {
@@ -638,7 +638,7 @@ describe("mockStore notes", () => {
 
   it("markNotesUnread clears only the given user's notesViewedBy key", () => {
     const { alice, listId, itemId } = setupListWithItem();
-    store.createNote(listId, itemId, "Skús eshop X", alice.uid, alice.email);
+    store.createNote(listId, itemId, "Skús eshop X", alice.uid, "alice");
 
     let items;
     store.subscribeToItems(listId, (data) => {
@@ -658,11 +658,11 @@ describe("mockStore notes", () => {
       items = data;
     });
 
-    store.createNote(listId, itemId, "Skús eshop X", bob.uid, bob.email);
+    store.createNote(listId, itemId, "Skús eshop X", bob.uid, "bob");
     store.markNotesViewed(listId, itemId, alice.uid);
     const viewedAt = items[itemId].notesViewedBy[alice.uid];
 
-    store.createNote(listId, itemId, "Radšej lacnejšie", bob.uid, bob.email);
+    store.createNote(listId, itemId, "Radšej lacnejšie", bob.uid, "bob");
 
     expect(items[itemId].lastNoteAt).toBeGreaterThan(viewedAt);
     expect(items[itemId].notesViewedBy[alice.uid]).toBe(viewedAt);
@@ -862,7 +862,7 @@ describe("mockStore catalog mutation and profile", () => {
       profile = data;
     });
 
-    expect(profile).toEqual({ email: "alice@example.com" });
+    expect(profile).toEqual({ email: "alice@example.com", nickname: "alice" });
   });
 
   it("upsertUser merges the email without discarding other profile fields", () => {
@@ -874,7 +874,10 @@ describe("mockStore catalog mutation and profile", () => {
 
     store.upsertUser(alice.uid, "alice+new@example.com");
 
-    expect(profile).toEqual({ email: "alice+new@example.com" });
+    expect(profile).toEqual({
+      email: "alice+new@example.com",
+      nickname: "alice",
+    });
   });
 
   it("notifies subscribeToUserProfile subscribers when upsertUser runs again", () => {
@@ -885,7 +888,10 @@ describe("mockStore catalog mutation and profile", () => {
     store.upsertUser(alice.uid, "alice+updated@example.com");
 
     expect(seen).toHaveLength(2);
-    expect(seen[1]).toEqual({ email: "alice+updated@example.com" });
+    expect(seen[1]).toEqual({
+      email: "alice+updated@example.com",
+      nickname: "alice",
+    });
   });
 });
 
@@ -992,5 +998,69 @@ describe("mockStore account deletion", () => {
     expect(() =>
       store.loginWithCredentials("bob@example.com", "Bob12345"),
     ).toThrow();
+  });
+});
+
+describe("mockStore nicknames", () => {
+  it("seeds alice/bob/admin with nicknames matching their local-part convention", () => {
+    expect(
+      store.getUser(store.findUserByEmail("alice@example.com").uid).nickname,
+    ).toBe("alice");
+    expect(
+      store.getUser(store.findUserByEmail("bob@example.com").uid).nickname,
+    ).toBe("bob");
+    expect(
+      store.getUser(store.findUserByEmail("admin@example.com").uid).nickname,
+    ).toBe("admin");
+  });
+
+  it("seeds a legacy account with credentials but no nickname", () => {
+    const legacy = store.findUserByEmail("legacy@example.com");
+    expect(legacy).not.toBeNull();
+    expect(store.getUser(legacy.uid).nickname).toBeUndefined();
+  });
+
+  it("reports a nickname available before it's claimed, and unavailable after", () => {
+    expect(store.checkNicknameAvailable("Zuzka")).toBe(true);
+    store.claimNickname("mock-legacy", "Zuzka");
+    expect(store.checkNicknameAvailable("Zuzka")).toBe(false);
+  });
+
+  it("treats near-duplicate (diacritic/case) nicknames as the same reservation", () => {
+    store.claimNickname("mock-legacy", "Miro");
+    expect(store.checkNicknameAvailable("míro")).toBe(false);
+  });
+
+  it("rejects claiming a nickname already owned by someone else", () => {
+    expect(() => store.claimNickname("mock-legacy", "bob")).toThrow();
+  });
+
+  it("allows re-claiming your own current nickname with different casing", () => {
+    store.claimNickname("mock-legacy", "Miro");
+    expect(() =>
+      store.claimNickname("mock-legacy", "míro", { previousNickname: "Miro" }),
+    ).not.toThrow();
+    expect(store.getUser("mock-legacy").nickname).toBe("míro");
+  });
+
+  it("frees the old reservation when changing to a genuinely different nickname", () => {
+    store.claimNickname("mock-legacy", "Miro");
+    store.claimNickname("mock-legacy", "Zuzka", { previousNickname: "Miro" });
+    expect(store.checkNicknameAvailable("Miro")).toBe(true);
+  });
+
+  it("releaseNickname frees a reservation outright", () => {
+    store.claimNickname("mock-legacy", "Miro");
+    store.releaseNickname("Miro");
+    expect(store.checkNicknameAvailable("Miro")).toBe(true);
+  });
+
+  it("fetchNicknames returns a uid -> nickname map, undefined for uids with none", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const legacy = store.findUserByEmail("legacy@example.com");
+    expect(store.fetchNicknames([alice.uid, legacy.uid])).toEqual({
+      [alice.uid]: "alice",
+      [legacy.uid]: undefined,
+    });
   });
 });

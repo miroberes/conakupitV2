@@ -31,3 +31,7 @@ export async function reauthenticate(email, password) {
 export async function deleteAuthUser() {
   store.deleteCurrentUserAccount();
 }
+
+export async function releaseNickname(nickname) {
+  store.releaseNickname(nickname);
+}

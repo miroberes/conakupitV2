@@ -17,6 +17,7 @@ import {
 } from "firebase/auth";
 import { getFirebaseAuth, getFirebaseDb } from "../firebase";
 import { deleteCategory } from "./catalog.real";
+import { normalizeNicknameKey } from "../utils/nickname";
 
 export async function fetchOwnershipManifest(uid) {
   const db = getFirebaseDb();
@@ -98,4 +99,10 @@ export async function reauthenticate(email, password) {
 
 export async function deleteAuthUser() {
   await deleteUser(getFirebaseAuth().currentUser);
+}
+
+export async function releaseNickname(nickname) {
+  await deleteDoc(
+    doc(getFirebaseDb(), "nicknames", normalizeNicknameKey(nickname)),
+  );
 }

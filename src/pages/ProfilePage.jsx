@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
+import { useNicknameClaim } from "../hooks/useNicknameClaim";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import Spinner from "../components/ui/Spinner";
@@ -79,6 +80,34 @@ function DeletionPreview({ manifest, loading, t }) {
   );
 }
 
+function NicknameCard({ profile, t }) {
+  const { nickname, setNickname, error, submitting, submit } = useNicknameClaim(
+    { initialNickname: profile?.nickname ?? "" },
+  );
+
+  return (
+    <Card>
+      <CardTitle>{t("profile.nicknameTitle")}</CardTitle>
+      <p>{t("profile.nicknameCurrent", { nickname: profile?.nickname })}</p>
+      <Input
+        placeholder={t("nickname.placeholder")}
+        value={nickname}
+        inputChanged={(e) => setNickname(e.target.value)}
+      />
+      {error && <ErrorText>{error}</ErrorText>}
+      <ButtonRow>
+        <Button
+          visible
+          disabled={submitting || nickname === (profile?.nickname ?? "")}
+          clicked={submit}
+        >
+          {t("profile.nicknameSave")}
+        </Button>
+      </ButtonRow>
+    </Card>
+  );
+}
+
 function ProfilePage() {
   const { t } = useTranslation();
   const {
@@ -124,6 +153,8 @@ function ProfilePage() {
           {t("profile.logout")}
         </Button>
       </Card>
+
+      <NicknameCard profile={profile} t={t} />
 
       <DangerCard>
         <CardTitle>{t("profile.dangerZone")}</CardTitle>

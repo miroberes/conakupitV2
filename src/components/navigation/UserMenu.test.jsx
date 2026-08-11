@@ -7,8 +7,6 @@ import "../../i18n";
 import theme from "../../theme";
 import UserMenu from "./UserMenu";
 
-const USER = { email: "alice@example.com" };
-
 const UNREAD_ITEMS = [
   {
     listId: "list-1",
@@ -25,7 +23,7 @@ function renderUserMenu(props = {}) {
   return render(
     <MemoryRouter>
       <ThemeProvider theme={theme}>
-        <UserMenu user={USER} close={() => {}} {...props} />
+        <UserMenu nickname="alice" close={() => {}} {...props} />
       </ThemeProvider>
     </MemoryRouter>,
   );
@@ -69,5 +67,10 @@ describe("UserMenu", () => {
     expect(close).toHaveBeenCalled();
     // The dropdown itself closed too (profile link no longer rendered).
     expect(screen.queryByText("Profil")).not.toBeInTheDocument();
+  });
+
+  it("renders a different displayed nickname than a plain email local-part when given one with different casing", () => {
+    renderUserMenu({ nickname: "Zuzka22" });
+    expect(screen.getByText("Zuzka22")).toBeInTheDocument();
   });
 });

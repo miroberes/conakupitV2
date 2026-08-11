@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
 import Modal from "../ui/Modal";
+import { useUserNicknames } from "../../hooks/useUserNicknames";
 
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
@@ -41,7 +42,7 @@ const MemberRow = styled.div`
   border-bottom: 1px solid ${(props) => props.theme.colors.border};
 `;
 
-const MemberEmail = styled.span`
+const MemberNickname = styled.span`
   color: ${(props) => props.theme.colors.text};
   font-size: 0.88rem;
 `;
@@ -82,12 +83,10 @@ function ShareListModal({
   const [localError, setLocalError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const members = listData?.sharedWith
-    ? Object.entries(listData.sharedWith).map(([uid, memberEmail]) => ({
-        uid,
-        email: memberEmail,
-      }))
+  const memberUids = listData?.sharedWith
+    ? Object.keys(listData.sharedWith)
     : [];
+  const nicknames = useUserNicknames(memberUids);
 
   const handleShare = async () => {
     if (!email.trim()) return;
@@ -120,14 +119,14 @@ function ShareListModal({
         </Button>
       </Field>
 
-      {members.length > 0 && (
+      {memberUids.length > 0 && (
         <MembersList>
           <MembersHeading>{t("share.sharedWith")}</MembersHeading>
-          {members.map((member) => (
-            <MemberRow key={member.uid}>
-              <MemberEmail>{member.email}</MemberEmail>
-              {member.uid !== ownerId && (
-                <RemoveBtn onClick={() => onRemoveShare(listId, member.uid)}>
+          {memberUids.map((uid) => (
+            <MemberRow key={uid}>
+              <MemberNickname>{nicknames[uid] ?? "…"}</MemberNickname>
+              {uid !== ownerId && (
+                <RemoveBtn onClick={() => onRemoveShare(listId, uid)}>
                   {t("share.remove")}
                 </RemoveBtn>
               )}

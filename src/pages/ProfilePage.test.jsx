@@ -12,8 +12,9 @@ vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
 
 const baseAuth = {
   user: { uid: "u1", email: "bob@example.com" },
-  profile: { email: "bob@example.com" },
+  profile: { email: "bob@example.com", nickname: "bob" },
   logout: vi.fn(),
+  updateNickname: vi.fn(),
   deletionManifest: null,
   loadingDeletionManifest: false,
   loadDeletionManifest: vi.fn(),
@@ -167,5 +168,52 @@ describe("ProfilePage", () => {
   it("shows the deleteAccountError when present", () => {
     renderPage({ deleteAccountError: "niečo zlyhalo" });
     expect(screen.getByText("niečo zlyhalo")).toBeInTheDocument();
+  });
+});
+
+describe("ProfilePage nickname card", () => {
+  it("shows the current nickname and a disabled save button until the value changes", () => {
+    renderPage();
+
+    expect(screen.getByText("Aktuálna prezývka: bob")).toBeInTheDocument();
+    expect(screen.getByText("Uložiť prezývku")).toBeDisabled();
+  });
+
+  it('keeps the save button disabled at rest for an account mid-deletion with no nickname yet (regression: "" !== undefined used to render it enabled)', () => {
+    renderPage({
+      profile: { accountDeletionRequestedAt: 123 },
+    });
+
+    expect(screen.getByText("Uložiť prezývku")).toBeDisabled();
+  });
+
+  it("enables save once the nickname changes, and calls updateNickname with the new value", async () => {
+    const updateNickname = vi.fn().mockResolvedValue();
+    renderPage({ updateNickname });
+
+    const input = screen.getByPlaceholderText("Prezývka");
+    await userEvent.clear(input);
+    await userEvent.type(input, "bobik");
+    expect(screen.getByText("Uložiť prezývku")).toBeEnabled();
+
+    await userEvent.click(screen.getByText("Uložiť prezývku"));
+
+    expect(updateNickname).toHaveBeenCalledWith("bobik");
+  });
+
+  it("shows the error message when updateNickname rejects", async () => {
+    const updateNickname = vi
+      .fn()
+      .mockRejectedValue(new Error("Táto prezývka je už obsadená."));
+    renderPage({ updateNickname });
+
+    const input = screen.getByPlaceholderText("Prezývka");
+    await userEvent.clear(input);
+    await userEvent.type(input, "alice");
+    await userEvent.click(screen.getByText("Uložiť prezývku"));
+
+    expect(
+      await screen.findByText("Táto prezývka je už obsadená."),
+    ).toBeInTheDocument();
   });
 });

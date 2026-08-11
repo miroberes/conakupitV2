@@ -1,6 +1,7 @@
 export const ALICE = { email: "alice@example.com", password: "Alice1234" };
 export const BOB = { email: "bob@example.com", password: "Bob12345" };
 export const ADMIN = { email: "admin@example.com", password: "Admin1234" };
+export const LEGACY = { email: "legacy@example.com", password: "Legacy1234" };
 
 export async function login(page, { email, password } = ALICE) {
   await page.goto("/login");

@@ -21,11 +21,10 @@ import {
   updateItem,
   updateList,
 } from "../services/lists";
+import { useAuth } from "./AuthContext";
 import { ListsProvider, useLists } from "./ListsContext";
 
-vi.mock("./AuthContext", () => ({
-  useAuth: () => ({ user: { uid: "test-uid", email: "alice@example.com" } }),
-}));
+vi.mock("./AuthContext", () => ({ useAuth: vi.fn() }));
 vi.mock("../services/lists", () => ({
   subscribeToLists: vi.fn(),
   subscribeToItems: vi.fn(),
@@ -57,6 +56,12 @@ beforeEach(() => {
   latestItemsOnNext = null;
   itemsOnNextByListId = {};
 
+  useAuth.mockReset();
+  useAuth.mockReturnValue({
+    user: { uid: "test-uid", email: "alice@example.com" },
+    profile: { nickname: "alice" },
+  });
+
   subscribeToLists.mockReset();
   subscribeToLists.mockImplementation((uid, onNext) => {
     latestListsOnNext = onNext;
@@ -76,6 +81,8 @@ beforeEach(() => {
   findUserByEmail.mockReset();
   shareList.mockReset();
   createList.mockClear();
+  markItemDone.mockReset();
+  markItemUndone.mockReset();
 
   subscribeToNotes.mockReset();
   subscribeToNotes.mockImplementation((listId, itemId, onNext) => {
@@ -310,8 +317,29 @@ describe("ListsContext shareList", () => {
   });
 });
 
+describe("ListsContext shareList success", () => {
+  it("calls the service layer with only the invitee's uid, not their email", async () => {
+    findUserByEmail.mockResolvedValueOnce({
+      uid: "invitee-uid",
+      email: "carol@example.com",
+    });
+    shareList.mockResolvedValueOnce(undefined);
+
+    render(
+      <ListsProvider>
+        <ShareListProbe listId="list-1" email="carol@example.com" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+
+    await userEvent.click(screen.getByText("share"));
+
+    expect(shareList).toHaveBeenCalledWith("list-1", "invitee-uid");
+  });
+});
+
 describe("ListsContext createList", () => {
-  it("passes the given slug through to the service layer", async () => {
+  it("passes the given slug through to the service layer, without an email", async () => {
     render(
       <ListsProvider>
         <CreateListProbe />
@@ -323,7 +351,6 @@ describe("ListsContext createList", () => {
 
     expect(createList).toHaveBeenCalledWith(
       "test-uid",
-      "alice@example.com",
       "Nový zoznam",
       "novy-zoznam",
     );
@@ -485,7 +512,7 @@ describe("ListsContext createItem", () => {
 });
 
 describe("ListsContext markItemDone / markItemUndone", () => {
-  it("marks an item done, passing the current user's uid and email", async () => {
+  it("marks an item done, passing the current user's uid and nickname", async () => {
     render(
       <ListsProvider>
         <CanDeleteListProbe listId="list-1" listName="Nákup" />
@@ -501,11 +528,11 @@ describe("ListsContext markItemDone / markItemUndone", () => {
       "list-1",
       "item-1",
       "test-uid",
-      "alice@example.com",
+      "alice",
     );
   });
 
-  it("marks an item undone, passing the current user's uid and email", async () => {
+  it("marks an item undone, passing the current user's uid and nickname", async () => {
     render(
       <ListsProvider>
         <CanDeleteListProbe listId="list-1" listName="Nákup" />
@@ -521,8 +548,48 @@ describe("ListsContext markItemDone / markItemUndone", () => {
       "list-1",
       "item-1",
       "test-uid",
-      "alice@example.com",
+      "alice",
     );
+  });
+
+  it("markItemDone is a no-op when the profile has no nickname (e.g. an account mid-deletion)", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "test-uid", email: "alice@example.com" },
+      profile: { accountDeletionRequestedAt: 123 },
+    });
+
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <MarkDoneProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+
+    await userEvent.click(screen.getByText("mark done"));
+
+    expect(markItemDone).not.toHaveBeenCalled();
+  });
+
+  it("markItemUndone is a no-op when the profile has no nickname (e.g. an account mid-deletion)", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "test-uid", email: "alice@example.com" },
+      profile: { accountDeletionRequestedAt: 123 },
+    });
+
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <MarkUndoneProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+
+    await userEvent.click(screen.getByText("mark undone"));
+
+    expect(markItemUndone).not.toHaveBeenCalled();
   });
 });
 
@@ -570,7 +637,7 @@ describe("ListsContext notes", () => {
     expect(screen.getByTestId("noteCount")).toHaveTextContent("null");
   });
 
-  it("addNote calls the service layer with the current list, open item, uid, and email", async () => {
+  it("addNote calls the service layer with the current list, open item, uid, and nickname", async () => {
     render(
       <ListsProvider>
         <CanDeleteListProbe listId="list-1" listName="Nákup" />
@@ -588,8 +655,29 @@ describe("ListsContext notes", () => {
       "item-1",
       "Skús eshop X",
       "test-uid",
-      "alice@example.com",
+      "alice",
     );
+  });
+
+  it("addNote is a no-op when the profile has no nickname (e.g. an account mid-deletion)", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "test-uid", email: "alice@example.com" },
+      profile: { accountDeletionRequestedAt: 123 },
+    });
+
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <NotesProbe itemId="item-1" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+    await userEvent.click(screen.getByText("select"));
+    await userEvent.click(screen.getByText("open notes"));
+
+    await userEvent.click(screen.getByText("add note"));
+
+    expect(createNote).not.toHaveBeenCalled();
   });
 
   it("removeNote calls the service layer with the current list, open item, and note id", async () => {

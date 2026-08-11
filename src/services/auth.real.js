@@ -5,8 +5,15 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
-import { doc, onSnapshot, setDoc } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  onSnapshot,
+  setDoc,
+  writeBatch,
+} from "firebase/firestore";
 import { getFirebaseAuth, getFirebaseDb } from "../firebase";
+import { normalizeNicknameKey } from "../utils/nickname";
 
 export function subscribeToAuthState(onUserChanged) {
   return onAuthStateChanged(getFirebaseAuth(), (firebaseUser) => {
@@ -60,4 +67,53 @@ export function subscribeToUserProfile(uid, onNext) {
   return onSnapshot(doc(getFirebaseDb(), "users", uid), (snapshot) => {
     onNext(snapshot.exists() ? snapshot.data() : null);
   });
+}
+
+export async function checkNicknameAvailable(nickname) {
+  const key = normalizeNicknameKey(nickname);
+  const snap = await getDoc(doc(getFirebaseDb(), "nicknames", key));
+  return !snap.exists();
+}
+
+export async function claimNickname(
+  uid,
+  nickname,
+  { email, previousNickname } = {},
+) {
+  const db = getFirebaseDb();
+  const key = normalizeNicknameKey(nickname);
+  const previousKey = previousNickname
+    ? normalizeNicknameKey(previousNickname)
+    : null;
+  const batch = writeBatch(db);
+  if (previousKey !== key) {
+    batch.set(doc(db, "nicknames", key), { uid });
+    if (previousKey) {
+      batch.delete(doc(db, "nicknames", previousKey));
+    }
+  }
+  const userFields = { nickname };
+  if (email) userFields.email = email;
+  batch.set(doc(db, "users", uid), userFields, { merge: true });
+  try {
+    await batch.commit();
+  } catch (err) {
+    if (err.code === "permission-denied") {
+      const takenError = new Error("Nickname already taken");
+      takenError.code = "nickname/taken";
+      throw takenError;
+    }
+    throw err;
+  }
+}
+
+export async function fetchNicknames(uids) {
+  const db = getFirebaseDb();
+  const entries = await Promise.all(
+    uids.map(async (uid) => {
+      const snap = await getDoc(doc(db, "users", uid));
+      return [uid, snap.exists() ? snap.data().nickname : undefined];
+    }),
+  );
+  return Object.fromEntries(entries);
 }

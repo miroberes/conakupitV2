@@ -1,5 +1,8 @@
+import { normalizeNicknameKey } from "../utils/nickname";
+
 let usersById;
 let credentialsByEmail;
+let nicknamesByKey;
 let listsById;
 let itemsByListId;
 let catalogItems;
@@ -105,13 +108,60 @@ function getUserProfileTopic(uid) {
   return userProfileTopics.get(uid);
 }
 
+const CROSS_TAB_SYNC_CHANNEL_NAME = "conakupit.mockStore.userSync";
+let userSyncChannel = null;
+
+// The `MODE === "mock"` check is load-bearing for TEST ISOLATION, not just
+// correctness: without it, this process-global BroadcastChannel would also
+// activate during `vitest run`, where multiple test files can share a
+// worker process, and would leak usersById writes between concurrently
+// running, supposedly-independent test files. This only syncs usersById
+// profile/nickname data — it deliberately does NOT sync nicknamesByKey (so
+// in dev:mock, a nickname claimed in one tab can transiently still show as
+// "available" in another tab until that tab's own claim/check happens) or
+// any list/item/note/catalog state. It's scoped narrowly to what the
+// nickname-adoption e2e coverage needs, not a general cross-tab sync
+// mechanism.
+function crossTabSyncEnabled() {
+  return (
+    typeof BroadcastChannel !== "undefined" && import.meta.env.MODE === "mock"
+  );
+}
+
+function getUserSyncChannel() {
+  if (!crossTabSyncEnabled()) return null;
+  if (!userSyncChannel) {
+    userSyncChannel = new BroadcastChannel(CROSS_TAB_SYNC_CHANNEL_NAME);
+    userSyncChannel.onmessage = (event) => {
+      ensureStore();
+      const { uid, profile } = event.data;
+      usersById.set(uid, profile);
+      getUserProfileTopic(uid).publish();
+    };
+  }
+  return userSyncChannel;
+}
+
+function broadcastUserProfile(uid) {
+  const channel = getUserSyncChannel();
+  if (!channel) return;
+  channel.postMessage({ uid, profile: usersById.get(uid) });
+}
+
 function seed() {
   const aliceUid = "mock-alice";
   const bobUid = "mock-bob";
   const adminUid = "mock-admin";
-  usersById.set(aliceUid, { email: "alice@example.com" });
-  usersById.set(bobUid, { email: "bob@example.com" });
-  usersById.set(adminUid, { email: "admin@example.com", role: "admin" });
+  usersById.set(aliceUid, { email: "alice@example.com", nickname: "alice" });
+  usersById.set(bobUid, { email: "bob@example.com", nickname: "bob" });
+  usersById.set(adminUid, {
+    email: "admin@example.com",
+    role: "admin",
+    nickname: "admin",
+  });
+  nicknamesByKey.set("alice", aliceUid);
+  nicknamesByKey.set("bob", bobUid);
+  nicknamesByKey.set("admin", adminUid);
   credentialsByEmail.set("alice@example.com", {
     uid: aliceUid,
     password: "Alice1234",
@@ -125,16 +175,26 @@ function seed() {
     password: "Admin1234",
   });
 
+  // Represents an account created before this feature shipped: has
+  // credentials and a users/ doc, but no nickname yet — exercises the
+  // login-gate flow under dev:mock/Playwright without a real Firestore
+  // project.
+  const legacyUid = "mock-legacy";
+  usersById.set(legacyUid, { email: "legacy@example.com" });
+  credentialsByEmail.set("legacy@example.com", {
+    uid: legacyUid,
+    password: "Legacy1234",
+  });
+
   const nakupId = nextId();
   listsById.set(nakupId, {
     listName: "Nákup",
     listSlug: "nakup",
     ownerId: aliceUid,
-    ownerEmail: "alice@example.com",
     members: [aliceUid, bobUid, adminUid],
     sharedWith: {
-      [bobUid]: "bob@example.com",
-      [adminUid]: "admin@example.com",
+      [bobUid]: true,
+      [adminUid]: true,
     },
     createdAt: nextCreatedAt(),
   });
@@ -162,7 +222,6 @@ function seed() {
     listName: "Drogéria",
     listSlug: "drogeria",
     ownerId: bobUid,
-    ownerEmail: "bob@example.com",
     members: [bobUid],
     sharedWith: {},
     createdAt: nextCreatedAt(),
@@ -185,7 +244,6 @@ function seed() {
     listName: "Darčeky",
     listSlug: "darceky",
     ownerId: aliceUid,
-    ownerEmail: "alice@example.com",
     members: [aliceUid],
     sharedWith: {},
     createdAt: nextCreatedAt(),
@@ -257,6 +315,7 @@ function seed() {
 export function resetStore() {
   usersById = new Map();
   credentialsByEmail = new Map();
+  nicknamesByKey = new Map();
   listsById = new Map();
   itemsByListId = new Map();
   catalogItems = new Map();
@@ -338,6 +397,7 @@ export function upsertUser(uid, email) {
   ensureStore();
   usersById.set(uid, { ...usersById.get(uid), email });
   getUserProfileTopic(uid).publish();
+  broadcastUserProfile(uid);
 }
 
 export function subscribeToUserProfile(uid, onNext) {
@@ -359,6 +419,46 @@ export function findUserByEmail(email) {
   return { uid: entry.uid, email };
 }
 
+export function checkNicknameAvailable(nickname) {
+  ensureStore();
+  return !nicknamesByKey.has(normalizeNicknameKey(nickname));
+}
+
+export function claimNickname(uid, nickname, { email, previousNickname } = {}) {
+  ensureStore();
+  const key = normalizeNicknameKey(nickname);
+  const previousKey = previousNickname
+    ? normalizeNicknameKey(previousNickname)
+    : null;
+  if (previousKey !== key) {
+    const owner = nicknamesByKey.get(key);
+    if (owner && owner !== uid) {
+      const err = new Error("Nickname already taken");
+      err.code = "nickname/taken";
+      throw err;
+    }
+    if (previousKey) nicknamesByKey.delete(previousKey);
+    nicknamesByKey.set(key, uid);
+  }
+  const fields = { nickname };
+  if (email) fields.email = email;
+  usersById.set(uid, { ...usersById.get(uid), ...fields });
+  getUserProfileTopic(uid).publish();
+  broadcastUserProfile(uid);
+}
+
+export function releaseNickname(nickname) {
+  ensureStore();
+  nicknamesByKey.delete(normalizeNicknameKey(nickname));
+}
+
+export function fetchNicknames(uids) {
+  ensureStore();
+  return Object.fromEntries(
+    uids.map((uid) => [uid, usersById.get(uid)?.nickname]),
+  );
+}
+
 // ---- Lists ----
 
 export function subscribeToLists(uid, onNext) {
@@ -374,14 +474,13 @@ export function subscribeToLists(uid, onNext) {
   });
 }
 
-export function createList(uid, ownerEmail, name, listSlug) {
+export function createList(uid, name, listSlug) {
   ensureStore();
   const id = nextId();
   listsById.set(id, {
     listName: name,
     listSlug,
     ownerId: uid,
-    ownerEmail,
     members: [uid],
     sharedWith: {},
     createdAt: nextCreatedAt(),
@@ -419,13 +518,13 @@ export function deleteList(listId) {
   listsTopic.publish();
 }
 
-export function shareList(listId, inviteeUid, inviteeEmail) {
+export function shareList(listId, inviteeUid) {
   ensureStore();
   const list = listsById.get(listId);
   listsById.set(listId, {
     ...list,
     members: [...new Set([...list.members, inviteeUid])],
-    sharedWith: { ...list.sharedWith, [inviteeUid]: inviteeEmail },
+    sharedWith: { ...list.sharedWith, [inviteeUid]: true },
   });
   listsTopic.publish();
 }
@@ -479,26 +578,26 @@ export function updateItem(listId, itemId, fields) {
   getItemsTopic(listId).publish();
 }
 
-export function markItemDone(listId, itemId, uid, email) {
+export function markItemDone(listId, itemId, uid, nickname) {
   ensureStore();
   const items = itemsByListId.get(listId);
   const item = items.get(itemId);
   items.set(itemId, {
     ...item,
     listItemDone: true,
-    doneBy: [...(item.doneBy || []), { uid, email, at: Date.now() }],
+    doneBy: [...(item.doneBy || []), { uid, nickname, at: Date.now() }],
   });
   getItemsTopic(listId).publish();
 }
 
-export function markItemUndone(listId, itemId, uid, email) {
+export function markItemUndone(listId, itemId, uid, nickname) {
   ensureStore();
   const items = itemsByListId.get(listId);
   const item = items.get(itemId);
   items.set(itemId, {
     ...item,
     listItemDone: false,
-    undoneBy: [...(item.undoneBy || []), { uid, email, at: Date.now() }],
+    undoneBy: [...(item.undoneBy || []), { uid, nickname, at: Date.now() }],
   });
   getItemsTopic(listId).publish();
 }
@@ -529,7 +628,7 @@ export function subscribeToNotes(listId, itemId, onNext) {
   });
 }
 
-export function createNote(listId, itemId, noteText, uid, email) {
+export function createNote(listId, itemId, noteText, uid, nickname) {
   ensureStore();
   const list = listsById.get(listId);
   const item = itemsByListId.get(listId).get(itemId);
@@ -541,7 +640,7 @@ export function createNote(listId, itemId, noteText, uid, email) {
   notesByItemKey.get(key).set(nextId(), {
     noteText,
     createdBy: uid,
-    createdByEmail: email,
+    createdByNickname: nickname,
     createdAt: nextCreatedAt(),
   });
   getNotesTopic(listId, itemId).publish();

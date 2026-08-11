@@ -12,4 +12,7 @@ export const {
   upsertUserProfile,
   subscribeToUserProfile,
   updateListMateUids,
+  checkNicknameAvailable,
+  claimNickname,
+  fetchNicknames,
 } = impl;

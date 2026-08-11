@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useLists } from "../contexts/ListsContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useCatalog } from "../contexts/CatalogContext";
+import { useUserNicknames } from "../hooks/useUserNicknames";
 import ListOfItems from "../components/lists/ListOfItems";
 import ListEditorForm from "../components/ListEditorForm/ListEditorForm";
 import Modal from "../components/ui/Modal";
@@ -138,6 +139,10 @@ function ListDetailsPage() {
   const list = useMemo(
     () => findListBySlug(userId, listSlug),
     [findListBySlug, userId, listSlug],
+  );
+
+  const ownerNicknames = useUserNicknames(
+    list && list.ownerId !== user.uid ? [list.ownerId] : [],
   );
 
   useEffect(() => {
@@ -600,8 +605,8 @@ function ListDetailsPage() {
         />
         <ListNameHeading>
           {list.listName}
-          {!isCurrentListOwner && list.ownerEmail && (
-            <OwnerTag>({list.ownerEmail.split("@")[0]})</OwnerTag>
+          {!isCurrentListOwner && ownerNicknames[list.ownerId] && (
+            <OwnerTag>({ownerNicknames[list.ownerId]})</OwnerTag>
           )}
         </ListNameHeading>
         {isCurrentListOwner && (

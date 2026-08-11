@@ -9,6 +9,8 @@ import {
   subscribeToUserProfile,
   updateListMateUids,
   upsertUserProfile,
+  checkNicknameAvailable,
+  claimNickname,
 } from "../services/auth";
 import { deleteList, removeShare, subscribeToLists } from "../services/lists";
 import {
@@ -20,7 +22,9 @@ import {
   markAccountDataDeleted,
   markAccountDeletionRequested,
   reauthenticate,
+  releaseNickname,
 } from "../services/account";
+import { isValidNickname, normalizeNicknameKey } from "../utils/nickname";
 
 const MIGRATION_HINT_ERROR_CODES = [
   "auth/invalid-credential",
@@ -37,6 +41,7 @@ export function AuthProvider({ children }) {
   const [showMigrationNotice, setShowMigrationNotice] = useState(false);
   const [passwordResetSent, setPasswordResetSent] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [listMateUids, setListMateUids] = useState([]);
   const listMateUidsRef = useRef([]);
   const { t } = useTranslation();
@@ -60,11 +65,15 @@ export function AuthProvider({ children }) {
     setDeletionManifest(null);
     setDeleteAccountError(null);
     setDeletingAccount(false);
+    setProfileLoaded(false);
     if (!user) {
       setProfile(null);
       return undefined;
     }
-    const unsubscribe = subscribeToUserProfile(user.uid, setProfile);
+    const unsubscribe = subscribeToUserProfile(user.uid, (nextProfile) => {
+      setProfile(nextProfile);
+      setProfileLoaded(true);
+    });
     return unsubscribe;
   }, [user]);
 
@@ -112,14 +121,63 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const signup = async (email, password) => {
+  const signup = async (email, password, nickname) => {
     setAuthError(null);
     setShowMigrationNotice(false);
+    if (!isValidNickname(nickname)) {
+      setAuthError(t("nickname.invalid"));
+      return;
+    }
     try {
+      const available = await checkNicknameAvailable(nickname);
+      if (!available) {
+        setAuthError(t("nickname.taken"));
+        return;
+      }
       const signedUpUser = await authSignup(email, password);
-      await upsertUserProfile(signedUpUser.uid, signedUpUser.email);
+      try {
+        await claimNickname(signedUpUser.uid, nickname, {
+          email: signedUpUser.email,
+        });
+      } catch (err) {
+        setAuthError(
+          err.code === "nickname/taken" ? t("nickname.taken") : err.message,
+        );
+      }
     } catch (err) {
       setAuthError(err.message);
+    }
+  };
+
+  // Allows changing only the casing/diacritics of your own current
+  // nickname (e.g. "Miro" -> "míro") without a false "already taken"
+  // rejection: normalizeNicknameKey treats them as the same reservation,
+  // which the pre-check's getDoc can't distinguish from "taken by someone
+  // else" — so skip it entirely when the normalized key hasn't changed.
+  const updateNickname = async (nickname) => {
+    if (!user) return;
+    if (nickname === profile?.nickname) return;
+    if (!isValidNickname(nickname)) {
+      throw new Error(t("nickname.invalid"));
+    }
+    const sameKey =
+      profile?.nickname &&
+      normalizeNicknameKey(nickname) === normalizeNicknameKey(profile.nickname);
+    if (!sameKey) {
+      const available = await checkNicknameAvailable(nickname);
+      if (!available) {
+        throw new Error(t("nickname.taken"));
+      }
+    }
+    try {
+      await claimNickname(user.uid, nickname, {
+        previousNickname: profile?.nickname,
+      });
+    } catch (err) {
+      if (err.code === "nickname/taken") {
+        throw new Error(t("nickname.taken"));
+      }
+      throw err;
     }
   };
 
@@ -179,6 +237,18 @@ export function AuthProvider({ children }) {
           );
           return;
         }
+        // Best-effort: fires unconditionally right before deleting the
+        // profile doc (rather than inside the allSettled cascade above) so a
+        // retry after a partial-failure never re-runs it against an
+        // already-released reservation — profile.nickname only becomes
+        // available again once markAccountDataDeleted/deleteUserProfile
+        // rewrites the doc, so on retry it would still hold the OLD
+        // (already-released) value, and Firestore's delete rule denies a
+        // delete on a nonexistent doc. A stray dangling reservation is a far
+        // cheaper failure mode than a permanently bricked deletion.
+        if (profile?.nickname) {
+          await releaseNickname(profile.nickname).catch(() => {});
+        }
         await deleteUserProfile(user.uid);
       }
       await deleteAuthUser();
@@ -222,10 +292,13 @@ export function AuthProvider({ children }) {
     passwordResetSent,
     isAdmin,
     listMateUids,
+    profile,
+    profileLoaded,
     login,
     signup,
     logout,
     resetPassword,
+    updateNickname,
     clearAuthError,
     deletionManifest,
     loadingDeletionManifest,

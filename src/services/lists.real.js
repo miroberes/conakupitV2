@@ -6,7 +6,6 @@ import {
   deleteDoc,
   deleteField,
   doc,
-  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -28,30 +27,11 @@ export function subscribeToLists(uid, onNext, onError) {
 
   return onSnapshot(
     listsQuery,
-    async (snapshot) => {
+    (snapshot) => {
       const data = {};
-      const ownerIdsToFetch = new Set();
       snapshot.forEach((d) => {
-        const listData = d.data();
-        data[d.id] = listData;
-        if (listData.ownerId !== uid && !listData.ownerEmail) {
-          ownerIdsToFetch.add(listData.ownerId);
-        }
+        data[d.id] = d.data();
       });
-      if (ownerIdsToFetch.size > 0) {
-        await Promise.all(
-          [...ownerIdsToFetch].map(async (ownerId) => {
-            const userDoc = await getDoc(doc(db, "users", ownerId));
-            if (userDoc.exists()) {
-              Object.entries(data).forEach(([id, listData]) => {
-                if (listData.ownerId === ownerId) {
-                  data[id] = { ...listData, ownerEmail: userDoc.data().email };
-                }
-              });
-            }
-          }),
-        );
-      }
       onNext(data);
     },
     onError,
@@ -78,13 +58,12 @@ export function subscribeToItems(listId, onNext, onError) {
   );
 }
 
-export async function createList(uid, ownerEmail, name, listSlug) {
+export async function createList(uid, name, listSlug) {
   const db = getFirebaseDb();
   await addDoc(collection(db, "lists"), {
     listName: name,
     listSlug,
     ownerId: uid,
-    ownerEmail,
     members: [uid],
     sharedWith: {},
     createdAt: serverTimestamp(),
@@ -177,7 +156,7 @@ export function subscribeToNotes(listId, itemId, onNext, onError) {
   );
 }
 
-export async function createNote(listId, itemId, noteText, uid, email) {
+export async function createNote(listId, itemId, noteText, uid, nickname) {
   const db = getFirebaseDb();
   const batch = writeBatch(db);
   const noteRef = doc(
@@ -186,7 +165,7 @@ export async function createNote(listId, itemId, noteText, uid, email) {
   batch.set(noteRef, {
     noteText,
     createdBy: uid,
-    createdByEmail: email,
+    createdByNickname: nickname,
     createdAt: serverTimestamp(),
   });
   batch.update(doc(db, "lists", listId, "items", itemId), {
@@ -214,17 +193,17 @@ export async function markNotesUnread(listId, itemId, uid) {
   });
 }
 
-export async function markItemDone(listId, itemId, uid, email) {
+export async function markItemDone(listId, itemId, uid, nickname) {
   await updateDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId), {
     listItemDone: true,
-    doneBy: arrayUnion({ uid, email, at: Date.now() }),
+    doneBy: arrayUnion({ uid, nickname, at: Date.now() }),
   });
 }
 
-export async function markItemUndone(listId, itemId, uid, email) {
+export async function markItemUndone(listId, itemId, uid, nickname) {
   await updateDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId), {
     listItemDone: false,
-    undoneBy: arrayUnion({ uid, email, at: Date.now() }),
+    undoneBy: arrayUnion({ uid, nickname, at: Date.now() }),
   });
 }
 
@@ -251,9 +230,9 @@ export async function findUserByEmail(email) {
   return { uid: userDoc.id, email: userDoc.data().email };
 }
 
-export async function shareList(listId, inviteeUid, inviteeEmail) {
+export async function shareList(listId, inviteeUid) {
   await updateDoc(doc(getFirebaseDb(), "lists", listId), {
-    [`sharedWith.${inviteeUid}`]: inviteeEmail,
+    [`sharedWith.${inviteeUid}`]: true,
     members: arrayUnion(inviteeUid),
   });
 }

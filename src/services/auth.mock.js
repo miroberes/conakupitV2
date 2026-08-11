@@ -5,6 +5,9 @@ import {
   subscribeToAuthState as storeSubscribeToAuthState,
   subscribeToUserProfile as storeSubscribeToUserProfile,
   upsertUser,
+  checkNicknameAvailable as storeCheckNicknameAvailable,
+  claimNickname as storeClaimNickname,
+  fetchNicknames as storeFetchNicknames,
 } from "./mockStore";
 
 export function subscribeToAuthState(onUserChanged) {
@@ -39,4 +42,16 @@ export async function updateListMateUids() {
 
 export function subscribeToUserProfile(uid, onNext) {
   return storeSubscribeToUserProfile(uid, onNext);
+}
+
+export async function checkNicknameAvailable(nickname) {
+  return storeCheckNicknameAvailable(nickname);
+}
+
+export async function claimNickname(uid, nickname, options) {
+  storeClaimNickname(uid, nickname, options);
+}
+
+export async function fetchNicknames(uids) {
+  return storeFetchNicknames(uids);
 }

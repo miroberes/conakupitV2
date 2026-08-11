@@ -181,7 +181,8 @@ function NotesModal({
                 <NoteBody>
                   <NoteText>{note.noteText}</NoteText>
                   <NoteMeta>
-                    {note.createdByEmail}
+                    {note.createdByNickname ??
+                      note.createdByEmail.split("@")[0]}
                     {" – "}
                     {formatRelativeTime(
                       noteTimestampMs(note.createdAt),

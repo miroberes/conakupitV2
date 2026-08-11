@@ -4,12 +4,17 @@ import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import theme from "../../theme";
 import "../../i18n";
+import { fetchNicknames } from "../../services/auth";
 import ListOfLists from "./ListOfLists";
 
 const CURRENT_USER = { uid: "current-user-uid" };
 
 vi.mock("../../contexts/AuthContext", () => ({
   useAuth: () => ({ user: CURRENT_USER }),
+}));
+
+vi.mock("../../services/auth", () => ({
+  fetchNicknames: vi.fn().mockResolvedValue({}),
 }));
 
 function renderLists(lists, clicked = () => {}) {
@@ -40,17 +45,17 @@ describe("ListOfLists navigation", () => {
     expect(clicked).toHaveBeenCalledWith("list1", listData);
   });
 
-  it("shows the owner's email tag for a list you don't own", () => {
+  it("shows the owner's nickname tag for a list you don't own", async () => {
+    fetchNicknames.mockResolvedValue({ "someone-else-uid": "bob" });
     renderLists({
       list1: {
         listName: "Zdieľaný",
         ownerId: "someone-else-uid",
-        ownerEmail: "bob@example.com",
         listSlug: "zdielany",
       },
     });
 
-    expect(screen.getByText("(bob)")).toBeInTheDocument();
+    expect(await screen.findByText("(bob)")).toBeInTheDocument();
   });
 
   it("does not show an owner tag for a list you own", () => {

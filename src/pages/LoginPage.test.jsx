@@ -139,4 +139,29 @@ describe("LoginPage", () => {
 
     expect(baseAuth.clearAuthError).toHaveBeenCalled();
   });
+
+  it("shows a nickname field only in signup mode, and submits signup with the typed nickname", async () => {
+    const signup = vi.fn();
+    useAuth.mockReturnValue({ ...baseAuth, signup });
+
+    renderLoginPage();
+    expect(screen.queryByPlaceholderText("Prezývka")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Zaregistrovať sa"));
+    expect(screen.getByPlaceholderText("Prezývka")).toBeInTheDocument();
+
+    await userEvent.type(
+      screen.getByPlaceholderText("e-mailová adresa"),
+      "nova@example.com",
+    );
+    await userEvent.type(screen.getByPlaceholderText("heslo"), "Heslo1234");
+    await userEvent.type(screen.getByPlaceholderText("Prezývka"), "Novacka");
+    await userEvent.click(screen.getByText("Registrácia"));
+
+    expect(signup).toHaveBeenCalledWith(
+      "nova@example.com",
+      "Heslo1234",
+      "Novacka",
+    );
+  });
 });

@@ -132,7 +132,7 @@ function ListRow({
                   ? "item.historyDone"
                   : "item.historyUndone",
                 {
-                  email: entry.email.split("@")[0],
+                  name: entry.nickname ?? entry.email.split("@")[0],
                   time: formatRelativeTime(entry.at, i18n.language),
                 },
               )}

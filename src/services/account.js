@@ -12,4 +12,5 @@ export const {
   markAccountDataDeleted,
   reauthenticate,
   deleteAuthUser,
+  releaseNickname,
 } = impl;
