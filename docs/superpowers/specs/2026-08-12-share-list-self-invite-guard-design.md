@@ -52,3 +52,19 @@ No UI component changes — `ShareListModal` already renders `listsError` inline
 ## Rollout
 
 Normal PR: lint + build on CI, no rules change, no deploy-order concerns. Per standing project practice, every PR bumps `package.json`'s version — include a patch bump here too, regardless of how small the change is.
+
+## Addendum: gate/maintenance page font fix
+
+Bundled into this same branch/PR at the user's request, unrelated to the self-invite guard above but small enough not to warrant a separate spec cycle.
+
+### Bug
+
+`NicknameGatePage.jsx` and `MaintenancePage.jsx` both bypass `Layout` entirely (the same "nothing else mounts" pattern intentionally used for both — see `App.jsx`), wrapping only their own `ThemeProvider`. `Layout.jsx`'s `GlobalStyle` is what normally sets `body`'s `font-family` to `theme.font.body` (Inter); since `Layout` never mounts for these two pages, that never applies. Each page's `Title` explicitly sets its own `font-family: theme.font.display` (Manrope) so it renders correctly, but nothing else on either page sets a font-family — `Body`, and (on `NicknameGatePage`) `Input`, `Button`, and `ErrorText` (all of which use `font: inherit`) — so they fall back to the browser's default UI font instead of Inter, visibly mismatched from the rest of the app.
+
+### Fix
+
+Add a `font-family: ${(props) => props.theme.font.body};` declaration to each page's outermost `Wrapper` styled component (not to `Body` alone), so it cascades to every descendant the same way `body`'s `font-family` does inside `Layout`. One line per file, no other changes.
+
+### Testing
+
+Both `NicknameGatePage.test.jsx` and `MaintenancePage.test.jsx` gain one test each asserting the `Wrapper` styled-component's template literal contains a `font-family` declaration sourced from `theme.font.body` — following the same source-inspection pattern already used elsewhere in this codebase for CSS assertions jsdom can't verify by computed style (e.g. `ListRow.test.jsx`'s `align-self: stretch` check).
