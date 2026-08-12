@@ -1,3 +1,6 @@
+import { readFileSync } from "fs";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
@@ -53,5 +56,14 @@ describe("NicknameGatePage", () => {
     expect(
       await screen.findByText("Táto prezývka je už obsadená."),
     ).toBeInTheDocument();
+  });
+
+  it("sets the app's body font on the page wrapper, since this page bypasses Layout's GlobalStyle", () => {
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = dirname(__filename);
+    const source = readFileSync(join(__dirname, "./NicknameGatePage.jsx"), "utf-8");
+
+    const wrapperBlock = source.match(/const Wrapper = styled\.div`[^`]*`/)[0];
+    expect(wrapperBlock).toMatch(/font-family:\s*\$\{\(props\) => props\.theme\.font\.body\}/);
   });
 });
