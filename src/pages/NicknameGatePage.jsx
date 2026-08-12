@@ -11,6 +11,7 @@ const Wrapper = styled.div`
   display: flex;
   flex-direction: column;
   gap: 14px;
+  font-family: ${(props) => props.theme.font.body};
 `;
 
 const Title = styled.h1`

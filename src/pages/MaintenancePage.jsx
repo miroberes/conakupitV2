@@ -6,6 +6,7 @@ const Wrapper = styled.div`
   margin: 64px auto;
   padding: 0 16px;
   text-align: center;
+  font-family: ${(props) => props.theme.font.body};
 `;
 
 const Title = styled.h1`

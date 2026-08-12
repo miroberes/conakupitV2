@@ -107,6 +107,7 @@
   "share.sharedWith": "Zdieľané s:",
   "share.remove": "Odobrať",
   "share.userNotFound": "Používateľ s týmto e-mailom neexistuje.",
+  "share.cannotShareWithSelf": "Zoznam nemôžete zdieľať sami so sebou.",
 
   "notes.title": "Diskusia: {{itemText}}",
   "notes.empty": "Zatiaľ žiadne poznámky",
