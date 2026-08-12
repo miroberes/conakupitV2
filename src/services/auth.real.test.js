@@ -22,11 +22,12 @@ vi.mock("../firebase", () => ({
   getFirebaseDb: vi.fn(() => ({})),
 }));
 
-import { doc, getDoc, writeBatch } from "firebase/firestore";
+import { doc, getDoc, setDoc, writeBatch } from "firebase/firestore";
 import {
   checkNicknameAvailable,
   claimNickname,
   fetchNicknames,
+  upsertUserProfile,
 } from "./auth.real";
 
 let batchOps;
@@ -136,6 +137,28 @@ describe("claimNickname", () => {
     await expect(claimNickname("uid-1", "Miro", {})).rejects.toThrow(
       "network down",
     );
+  });
+});
+
+describe("upsertUserProfile", () => {
+  it("reads the doc before merge-writing the email, so a client with no local cache entry for this doc doesn't compute the merge against an unknown base and drop existing fields like nickname", async () => {
+    const calls = [];
+    getDoc.mockImplementation(async (ref) => {
+      calls.push(`getDoc:${ref.path}`);
+      return { exists: () => true, data: () => ({ nickname: "Miro" }) };
+    });
+    setDoc.mockImplementation(async (ref, data, opts) => {
+      calls.push(
+        `setDoc:${ref.path}:${JSON.stringify(data)}:${JSON.stringify(opts)}`,
+      );
+    });
+
+    await upsertUserProfile("uid-1", "miro@example.com");
+
+    expect(calls).toEqual([
+      "getDoc:users/uid-1",
+      'setDoc:users/uid-1:{"email":"miro@example.com"}:{"merge":true}',
+    ]);
   });
 });
 

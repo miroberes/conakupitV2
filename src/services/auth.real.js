@@ -52,7 +52,19 @@ export async function resetPassword(email) {
 }
 
 export async function upsertUserProfile(uid, email) {
-  await setDoc(doc(getFirebaseDb(), "users", uid), { email }, { merge: true });
+  const ref = doc(getFirebaseDb(), "users", uid);
+  // On a client with no local cache entry for this doc yet (a fresh
+  // browser/device), a merge write's optimistic local view is computed
+  // against an unknown base — it shows ONLY the fields just written,
+  // silently dropping pre-existing ones like `nickname` until the
+  // server round-trip completes moments later. Any profile listener
+  // already attached (e.g. AuthContext's nickname-gate check) sees that
+  // incomplete snapshot first, so the gate flashes for an account that
+  // already has a nickname. Reading the doc first warms the local cache
+  // with the full document, so the merge write's local view — and any
+  // listener watching the same path — always reflects existing fields.
+  await getDoc(ref);
+  await setDoc(ref, { email }, { merge: true });
 }
 
 export async function updateListMateUids(uid, listMateUids) {
