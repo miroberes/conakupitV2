@@ -146,7 +146,17 @@ export function ListsProvider({ children }) {
       otherListsUnsubsRef.current[listId] = subscribeToItems(
         listId,
         (data) => setOtherListsItems((prev) => ({ ...prev, [listId]: data })),
-        (err) => setListsError(err.message),
+        // Deliberately swallowed, not surfaced via setListsError: this
+        // subscription only feeds the cross-list unread-note badge, a
+        // best-effort background feature, not anything the user is
+        // actively doing. A brand-new list's items query can transiently
+        // permission-deny once (isMember()'s get() on the parent list doc
+        // racing the list write's consistency) before onSnapshot's own
+        // automatic retry succeeds — surfacing that as a scary "Missing or
+        // insufficient permissions" banner alarms the user over something
+        // that fixes itself within moments and never affects anything they
+        // can see or interact with.
+        () => {},
       );
     });
 

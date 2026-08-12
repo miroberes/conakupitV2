@@ -49,12 +49,14 @@ vi.mock("../services/lists", () => ({
 let latestListsOnNext;
 let latestItemsOnNext;
 let itemsOnNextByListId;
+let itemsOnErrorByListId;
 let latestNotesOnNext;
 
 beforeEach(() => {
   latestListsOnNext = null;
   latestItemsOnNext = null;
   itemsOnNextByListId = {};
+  itemsOnErrorByListId = {};
 
   useAuth.mockReset();
   useAuth.mockReturnValue({
@@ -69,11 +71,13 @@ beforeEach(() => {
   });
 
   subscribeToItems.mockReset();
-  subscribeToItems.mockImplementation((listId, onNext) => {
+  subscribeToItems.mockImplementation((listId, onNext, onError) => {
     latestItemsOnNext = onNext;
     itemsOnNextByListId[listId] = onNext;
+    itemsOnErrorByListId[listId] = onError;
     return () => {
       delete itemsOnNextByListId[listId];
+      delete itemsOnErrorByListId[listId];
     };
   });
 
@@ -118,6 +122,12 @@ function emitNotes(notes) {
 function emitItemsForList(listId, items) {
   act(() => {
     itemsOnNextByListId[listId](items);
+  });
+}
+
+function emitItemsErrorForList(listId, err) {
+  act(() => {
+    itemsOnErrorByListId[listId](err);
   });
 }
 
@@ -781,12 +791,13 @@ describe("ListsContext notes", () => {
 });
 
 function UnreadNoteItemsProbe() {
-  const { unreadNoteItems, selectList } = useLists();
+  const { unreadNoteItems, selectList, listsError } = useLists();
   return (
     <div>
       <button type="button" onClick={() => selectList("list-1", "Nákup")}>
         select list-1
       </button>
+      <span data-testid="error">{listsError ?? ""}</span>
       <ul>
         {unreadNoteItems.map((entry) => (
           <li
@@ -832,6 +843,29 @@ describe("ListsContext unreadNoteItems", () => {
       expect.any(Function),
       expect.any(Function),
     );
+  });
+
+  it("does not surface listsError when an other-list items subscription errors, since it only feeds the best-effort unread-note badge", async () => {
+    render(
+      <ListsProvider>
+        <UnreadNoteItemsProbe />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": { listName: "Nákup", ownerId: "test-uid", listSlug: "nakup" },
+      "list-2": {
+        listName: "Darčeky",
+        ownerId: "test-uid",
+        listSlug: "darceky",
+      },
+    });
+
+    emitItemsErrorForList(
+      "list-2",
+      new Error("Missing or insufficient permissions."),
+    );
+
+    expect(screen.getByTestId("error")).toHaveTextContent("");
   });
 
   it("aggregates unread items from the current list and other lists, sorted by lastNoteAt descending", async () => {
