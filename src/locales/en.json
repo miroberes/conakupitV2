@@ -107,6 +107,7 @@
   "share.sharedWith": "Shared with:",
   "share.remove": "Remove",
   "share.userNotFound": "No user found with this email address.",
+  "share.cannotShareWithSelf": "You can't share a list with yourself.",
 
   "notes.title": "Discussion: {{itemText}}",
   "notes.empty": "No notes yet",

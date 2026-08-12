@@ -315,6 +315,27 @@ describe("ListsContext shareList", () => {
       "Používateľ s týmto e-mailom neexistuje.",
     );
   });
+
+  it("surfaces the translated self-share error and does not call the service layer", async () => {
+    findUserByEmail.mockResolvedValueOnce({
+      uid: "test-uid",
+      email: "alice@example.com",
+    });
+
+    render(
+      <ListsProvider>
+        <ShareListProbe listId="list-1" email="alice@example.com" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+
+    await userEvent.click(screen.getByText("share"));
+
+    expect(screen.getByTestId("error")).toHaveTextContent(
+      "Zoznam nemôžete zdieľať sami so sebou.",
+    );
+    expect(shareList).not.toHaveBeenCalled();
+  });
 });
 
 describe("ListsContext shareList success", () => {

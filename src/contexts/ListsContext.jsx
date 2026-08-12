@@ -325,6 +325,10 @@ export function ListsProvider({ children }) {
       setListsError(t("share.userNotFound"));
       return;
     }
+    if (invitee.uid === user.uid) {
+      setListsError(t("share.cannotShareWithSelf"));
+      return;
+    }
     await serviceShareList(listId, invitee.uid);
   };
 
