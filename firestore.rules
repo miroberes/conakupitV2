@@ -89,13 +89,28 @@ service cloud.firestore {
           function isNoteCreator() {
             return resource.data.get('createdBy', null) == request.auth.uid;
           }
+          // Deliberately re-fetches the item doc rather than reusing the
+          // outer isCreator(): inside this match block, `resource` is the
+          // note being requested, not the item, so the outer function's
+          // resource.data.createdBy would read the note's own createdBy —
+          // indistinguishable from isNoteCreator() — not the item's.
+          function isItemCreator() {
+            return get(/databases/$(database)/documents/lists/$(listId)/items/$(itemId))
+              .data.get('createdBy', null) == request.auth.uid;
+          }
 
           allow read: if request.auth != null && isMember();
           allow create: if request.auth != null && isMember()
                         && request.resource.data.createdBy == request.auth.uid
                         && notesEnabled();
+          // isItemCreator() is included here, not just
+          // isNoteCreator()/isListOwner(), because deleteItem() batches a
+          // note delete with the item delete: anyone else can leave a note
+          // on your item, and without this an item-delete batch containing
+          // a foreign-authored note gets rejected atomically, silently
+          // blocking a delete the item rule above already permits.
           allow delete: if request.auth != null && isMember()
-                        && (isListOwner() || isNoteCreator());
+                        && (isListOwner() || isNoteCreator() || isItemCreator());
         }
       }
     }
