@@ -443,7 +443,15 @@ function ListDetailsPage() {
     const categoryId = await resolveCategoryId(categoryName);
     if (!categoryId) return false;
     if (mode === "markDone") {
-      await updateItem(itemId, { categoryId });
+      // Only the list owner or the item's own creator may set categoryId on
+      // it (firestore.rules); a non-owner, non-creator member can still
+      // pick a category here to save the item into their own catalog, but
+      // must not attempt to persist it onto someone else's list item.
+      const canEditItem =
+        isCurrentListOwner || items[itemId]?.createdBy === user.uid;
+      if (canEditItem) {
+        await updateItem(itemId, { categoryId });
+      }
       if (canSaveToCatalog) {
         setPendingCatalogSave({ text, categoryName, categoryId });
       }
