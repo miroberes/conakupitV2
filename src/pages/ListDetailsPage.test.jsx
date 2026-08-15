@@ -1415,6 +1415,52 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
     expect(createItem).not.toHaveBeenCalled();
   });
 
+  it("confirming the mark-done prompt for a shared list member who neither owns the list nor created the item saves to the catalog without calling updateItem (issue #197: firestore.rules reject categoryId writes from non-owner, non-creator members)", async () => {
+    const SHARED_LIST = {
+      listName: "Nákup",
+      ownerId: "user-1",
+      listSlug: "nakup",
+      members: ["user-1", "user-2"],
+    };
+    const updateItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
+    useAuth.mockReturnValue({
+      user: { uid: "user-2", email: "bob@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: SHARED_LIST },
+      items: {
+        item1: {
+          createdBy: "user-1",
+          listItemText: "Jogurt",
+          listItemDone: false,
+          categoryId: undefined,
+        },
+      },
+      findListBySlug: findListBySlugFor({ list1: SHARED_LIST }),
+      updateItem,
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      isInCatalog: () => false,
+      saveToCatalog,
+      resolveCategoryId,
+    });
+    renderAt("/list-editor/user-1/nakup");
+
+    await clickMarkDone();
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
+    expect(updateItem).not.toHaveBeenCalled();
+    // The prompt must actually close, not get stuck re-showing itself.
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+  });
+
   it("skipping the mark-done prompt does not touch the catalog or the item's categoryId", async () => {
     const updateItem = vi.fn();
     const saveToCatalog = vi.fn();
