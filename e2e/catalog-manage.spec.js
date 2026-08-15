@@ -239,4 +239,41 @@ test.describe("catalogue manage view", () => {
 
     await page.getByText("Zatvoriť", { exact: true }).click();
   });
+
+  test("alice can search across her catalog and edit an item from the flat results", async ({
+    page,
+  }) => {
+    await login(page, ALICE);
+
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    await page.getByLabel("Vybrať z katalógu").click();
+    await page.getByText("Spravovať katalóg").click();
+
+    const modal = catalogModal(page);
+    await modal.getByPlaceholder("Hľadať v katalógu").fill("Mliečne");
+
+    // Matched via the owning category's name, not the items' own text.
+    await expect(modal.getByText("Mlieko")).toBeVisible();
+    await expect(modal.getByText("Maslo")).toBeVisible();
+    await expect(modal.getByText("Chlieb")).toHaveCount(0);
+
+    // Results are sorted by text, so "Maslo" (M-a...) sorts before
+    // "Mlieko" (M-l...) - its edit button is first.
+    await modal
+      .getByRole("button", { name: "upraviť položku katalógu" })
+      .first()
+      .click();
+    await modal.getByRole("textbox").first().fill("Maslo bezlaktózové");
+    await modal.getByText("Uložiť").click();
+
+    await expect(modal.getByText("Maslo bezlaktózové")).toBeVisible();
+
+    // Clearing the search box reverts to the (still-collapsed) accordion.
+    await modal.getByPlaceholder("Hľadať v katalógu").fill("");
+    await expect(page.getByText(headingPattern("Môj katalóg"))).toBeVisible();
+
+    await page.getByText("Zatvoriť", { exact: true }).click();
+  });
 });
