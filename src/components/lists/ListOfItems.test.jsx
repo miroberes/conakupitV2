@@ -783,6 +783,115 @@ describe("ListOfItems done section", () => {
   });
 });
 
+describe("ListOfItems clear-done button", () => {
+  const CATEGORIES = [
+    { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+  ];
+
+  it("renders the clear-done button when at least one done item is deletable by the current user", () => {
+    const listItems = {
+      item1: { listItemText: "Mlieko", listItemDone: true, createdBy: "owner-uid" },
+    };
+
+    renderListOfItems({
+      listItems,
+      currentUserId: "owner-uid",
+      isListOwner: true,
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Vymazať dokončené položky" }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the clear-done button when the done section has no items deletable by the current user", () => {
+    const listItems = {
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        createdBy: "someone-else-uid",
+      },
+    };
+
+    renderListOfItems({
+      listItems,
+      currentUserId: "member-uid",
+      isListOwner: false,
+    });
+
+    expect(
+      screen.queryByRole("button", { name: "Vymazať dokončené položky" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the clear-done button when there are no done items at all", () => {
+    const listItems = { item1: { listItemText: "Chlieb", listItemDone: false } };
+
+    renderListOfItems({
+      listItems,
+      currentUserId: "owner-uid",
+      isListOwner: true,
+    });
+
+    expect(
+      screen.queryByRole("button", { name: "Vymazať dokončené položky" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the clear-done button when the done section is collapsed", async () => {
+    const listItems = {
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        createdBy: "owner-uid",
+        categoryId: "cat-1",
+      },
+    };
+
+    renderListOfItems({
+      listItems,
+      categories: CATEGORIES,
+      currentUserId: "owner-uid",
+      isListOwner: true,
+    });
+
+    await userEvent.click(screen.getByText("Hotové (1)"));
+
+    expect(
+      screen.queryByRole("button", { name: "Vymazať dokončené položky" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("calls onClearDone with exactly the deletable subset, not the full done set, when a non-owner has done items created by others", async () => {
+    const onClearDone = vi.fn();
+    const listItems = {
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        createdBy: "member-uid",
+      },
+      item2: {
+        listItemText: "Chlieb",
+        listItemDone: true,
+        createdBy: "someone-else-uid",
+      },
+    };
+
+    renderListOfItems({
+      listItems,
+      currentUserId: "member-uid",
+      isListOwner: false,
+      onClearDone,
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vymazať dokončené položky" }),
+    );
+
+    expect(onClearDone).toHaveBeenCalledWith(["item1"]);
+  });
+});
+
 describe("ListOfItems item ownership gating", () => {
   it("hides the delete button for an item the current user did not create, when they are not the list owner", () => {
     const listItems = {

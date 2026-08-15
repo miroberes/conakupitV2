@@ -12,6 +12,7 @@ import {
   CatalogIcon,
   ChevronIcon,
   CollapseAllIcon,
+  DeleteIcon,
 } from "../ui/icons";
 import groupListItemsByCategory from "./groupListItemsByCategory";
 import hasUnreadNotes from "../../utils/hasUnreadNotes";
@@ -128,6 +129,11 @@ function ListOfItems({
   onOpenCatalogPicker,
   onAddItemToCategory,
   onOpenNotes,
+  onClearDone,
+  isClearDoneModalVisible,
+  clearDoneCount,
+  confirmClearDone,
+  cancelClearDone,
 }) {
   const { t } = useTranslation();
   const [closedCategories, setClosedCategories] = useState(() => new Set());
@@ -184,6 +190,9 @@ function ListOfItems({
         },
         [{}, {}],
       );
+      const deletableDoneIds = Object.entries(doneItems)
+        .filter(([, item]) => isListOwner || item.createdBy === currentUserId)
+        .map(([id]) => id);
       const uncategorizedLabel = t("catalog.uncategorized");
       const activeGroups = groupListItemsByCategory(
         activeItems,
@@ -272,6 +281,7 @@ function ListOfItems({
         label,
         groups,
         itemCount,
+        deletableIds,
       ) => {
         const categoryNames = groups.map((group) => group.categoryName);
         const allCollapsed = categoryNames.every((name) =>
@@ -290,18 +300,28 @@ function ListOfItems({
               {`${label} (${itemCount})`}
             </SectionToggleButton>
             {openSections[sectionKey] && (
-              <IconButton
-                icon={CollapseAllIcon}
-                open={!allCollapsed}
-                accent={accent}
-                altName={t(
-                  allCollapsed
-                    ? "item.expandAllCategories"
-                    : "item.collapseAllCategories",
-                  { section: label },
+              <>
+                <IconButton
+                  icon={CollapseAllIcon}
+                  open={!allCollapsed}
+                  accent={accent}
+                  altName={t(
+                    allCollapsed
+                      ? "item.expandAllCategories"
+                      : "item.collapseAllCategories",
+                    { section: label },
+                  )}
+                  clicked={() => toggleAllInSection(sectionKey, categoryNames)}
+                />
+                {sectionKey === "done" && deletableIds.length > 0 && (
+                  <IconButton
+                    icon={DeleteIcon}
+                    accent={accent}
+                    altName={t("item.clearDone")}
+                    clicked={() => onClearDone(deletableIds)}
+                  />
                 )}
-                clicked={() => toggleAllInSection(sectionKey, categoryNames)}
-              />
+              </>
             )}
           </SectionBanner>
         );
@@ -315,6 +335,13 @@ function ListOfItems({
             cancel={cancelDelete}
             listItemDeleting={listItems[listItemDeletingKey]}
           />
+          <DeleteModal
+            visible={isClearDoneModalVisible}
+            confirm={confirmClearDone}
+            cancel={cancelClearDone}
+            caption={t("item.clearDoneCaption", { count: clearDoneCount })}
+            warning={t("item.clearDoneWarning")}
+          />
           {triggerRow}
           {activeGroups.length > 0 &&
             renderSectionBanner(
@@ -323,6 +350,7 @@ function ListOfItems({
               t("item.activeHeading"),
               activeGroups,
               Object.keys(activeItems).length,
+              [],
             )}
           {openSections.active && renderGroups(activeGroups, "active")}
           {doneGroups.length > 0 && (
@@ -333,6 +361,7 @@ function ListOfItems({
                 t("item.doneHeading"),
                 doneGroups,
                 Object.keys(doneItems).length,
+                deletableDoneIds,
               )}
               {openSections.done && renderGroups(doneGroups, "done")}
             </>
