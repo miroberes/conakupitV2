@@ -3,9 +3,11 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
+import Input from "../ui/Input";
 import CategoryGroup from "./CategoryGroup";
 import CatalogSection from "./CatalogSection";
 import groupCatalogItemsByCategory from "./groupCatalogItemsByCategory";
+import filterCatalogItems from "./filterCatalogItems";
 
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
@@ -37,6 +39,27 @@ const ItemButton = styled.button`
   &:hover {
     color: ${(props) => props.theme.colors.ink};
   }
+`;
+
+const SearchRow = styled.div`
+  margin-bottom: 12px;
+`;
+
+const SearchResults = styled.div`
+  margin-bottom: 8px;
+`;
+
+const ResultRow = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+`;
+
+const CategoryLabel = styled.span`
+  font-size: 0.75rem;
+  color: ${(props) => props.theme.colors.textMuted};
+  flex-shrink: 0;
 `;
 
 const FooterRow = styled.div`
@@ -74,6 +97,7 @@ function CatalogPickerModal({
   const { t } = useTranslation();
   const [openSection, setOpenSection] = useState(null); // null | "my" | "system"
   const [openCategoryId, setOpenCategoryId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   if (!visible) return null;
 
@@ -92,6 +116,14 @@ function CatalogPickerModal({
   ).filter((group) => group.items.length > 0 || !group.category.isSystem);
   const myGroups = groups.filter(({ category }) => !category.isSystem);
   const systemGroups = groups.filter(({ category }) => category.isSystem);
+
+  const categoryById = new Map(
+    relevantCategories.map((category) => [category.id, category]),
+  );
+  const isSearching = searchQuery.trim().length > 0;
+  const searchResults = isSearching
+    ? filterCatalogItems(catalogItems, relevantCategories, searchQuery)
+    : [];
 
   const renderGroup = ({ category, items }) => (
     <CategoryGroup
@@ -118,25 +150,54 @@ function CatalogPickerModal({
           {t("common.errorPrefix", { message: errorMessage })}
         </ErrorText>
       )}
-      {myGroups.length > 0 && (
-        <CatalogSection
-          title={t("catalog.myCatalog")}
-          count={myGroups.length}
-          open={openSection === "my"}
-          onToggle={() => toggleSection("my")}
-        >
-          {myGroups.map(renderGroup)}
-        </CatalogSection>
-      )}
-      {systemGroups.length > 0 && (
-        <CatalogSection
-          title={t("catalog.systemCatalog")}
-          count={systemGroups.length}
-          open={openSection === "system"}
-          onToggle={() => toggleSection("system")}
-        >
-          {systemGroups.map(renderGroup)}
-        </CatalogSection>
+      <SearchRow>
+        <Input
+          type="search"
+          placeholder={t("catalog.searchPlaceholder")}
+          value={searchQuery}
+          inputChanged={(e) => setSearchQuery(e.target.value)}
+        />
+      </SearchRow>
+      {isSearching ? (
+        <SearchResults>
+          {searchResults.map((item) => (
+            <ItemButton
+              key={item.id}
+              type="button"
+              onClick={() => onPick(item)}
+            >
+              <ResultRow>
+                <span>{item.text}</span>
+                <CategoryLabel>
+                  {categoryById.get(item.categoryId).name}
+                </CategoryLabel>
+              </ResultRow>
+            </ItemButton>
+          ))}
+        </SearchResults>
+      ) : (
+        <>
+          {myGroups.length > 0 && (
+            <CatalogSection
+              title={t("catalog.myCatalog")}
+              count={myGroups.length}
+              open={openSection === "my"}
+              onToggle={() => toggleSection("my")}
+            >
+              {myGroups.map(renderGroup)}
+            </CatalogSection>
+          )}
+          {systemGroups.length > 0 && (
+            <CatalogSection
+              title={t("catalog.systemCatalog")}
+              count={systemGroups.length}
+              open={openSection === "system"}
+              onToggle={() => toggleSection("system")}
+            >
+              {systemGroups.map(renderGroup)}
+            </CatalogSection>
+          )}
+        </>
       )}
       <FooterRow>
         <ManageLink type="button" onClick={onManage}>

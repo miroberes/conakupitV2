@@ -106,6 +106,7 @@
   "catalog.locked": "Only this category's owner can edit it",
   "catalog.myCatalog": "My catalog",
   "catalog.systemCatalog": "System catalog",
+  "catalog.searchPlaceholder": "Search catalog",
 
   "share.invite": "Invite",
   "share.sharedWith": "Shared with:",
