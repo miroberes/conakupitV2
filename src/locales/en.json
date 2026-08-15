@@ -107,6 +107,7 @@
   "catalog.myCatalog": "My catalog",
   "catalog.systemCatalog": "System catalog",
   "catalog.searchPlaceholder": "Search catalog",
+  "catalog.noSearchResults": "No items match your search",
 
   "share.invite": "Invite",
   "share.sharedWith": "Shared with:",
