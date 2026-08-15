@@ -24,6 +24,13 @@ jobs:
 
       - run: npm run lint
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - run: npm run test:rules
+
       - name: Build
         run: npm run build
         env:

@@ -13,6 +13,7 @@ npm run lint:fix   # auto-fix lint issues
 npm run format     # prettier on all JS/JSX/JSON/CSS/MD
 npm test           # Vitest unit/component tests
 npm run test:e2e   # Playwright end-to-end scenarios (starts dev:mock automatically)
+npm run test:rules # firestore.rules unit tests via @firebase/rules-unit-testing (starts/stops the Firestore emulator automatically; needs a JDK on PATH)
 npm run migrate:list-slugs   # one-time: backfill listSlug on existing Firestore lists (see scripts/backfill-list-slugs.mjs)
 npm run backup:firestore     # snapshot conakupit-v2's Firestore data to backups/ (see scripts/backup-firestore.mjs)
 npm run restore:firestore -- <snapshot-file> --yes conakupit-v2   # wipe + restore from a snapshot (see scripts/restore-firestore.mjs)
