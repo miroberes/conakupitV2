@@ -44,7 +44,7 @@
   "item.expandAllCategories": "{{section}} – rozbaliť všetky kategórie",
   "item.clearDone": "Vymazať dokončené položky",
   "item.clearDoneCaption": "{{count}} dokončených položiek",
-  "item.clearDoneWarning": "Nekatalogizované položky budú vymazané bez ponuky na uloženie do katalógu. Ak na tom záleží, zmažte ich jednotlivo.",
+  "item.clearDoneWarning": "Niektoré z týchto položiek ešte nie sú vo vašom katalógu. Ak niektorú chcete najprv uložiť do katalógu, zmažte ju samostatne – hromadné mazanie ponuku na uloženie neponúka.",
   "item.clearDonePartialFailure": "{{succeeded}} z {{total}} položiek vymazaných, zvyšné zlyhali.",
 
   "list.myLists": "Moje zoznamy",

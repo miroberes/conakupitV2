@@ -30,7 +30,7 @@ test.describe("clear done items", () => {
     const confirmDialog = page.getByText(/Naozaj chcete zmazať/);
     await expect(confirmDialog).toBeVisible();
     await expect(
-      page.getByText(/Nekatalogizované položky budú vymazané/),
+      page.getByText(/nie sú vo vašom katalógu/),
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Zmazať", exact: true }).click();
