@@ -155,8 +155,13 @@ export function CatalogProvider({ children }) {
     try {
       assertNotReserved(categoryName);
       const trimmedName = categoryName.trim();
-      const manageable = categories.filter((c) => canManageCategory(c));
-      const existing = manageable.find(
+      // Unlike canManageCategory, admins don't get a pass here: this always
+      // resolves/creates the *personal* category for the current user, even
+      // for admins, so a same-named system category is never reused.
+      const own = categories.filter(
+        (c) => !c.isSystem && c.createdBy === user?.uid,
+      );
+      const existing = own.find(
         (c) =>
           normalizeForComparison(c.name) ===
           normalizeForComparison(trimmedName),

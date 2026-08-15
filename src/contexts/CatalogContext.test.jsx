@@ -804,6 +804,34 @@ describe("CatalogContext resolveOwnCategoryId", () => {
     expect(screen.getByTestId("result")).toHaveTextContent("cat-new");
   });
 
+  it("forks a new own category for an admin too, even when the name matches a system category (#200)", async () => {
+    useAuth.mockReturnValue({ user: { uid: "admin-uid" }, isAdmin: true });
+    createCategory.mockResolvedValueOnce("cat-new-admin");
+    render(
+      <CatalogProvider>
+        <ResolveOwnCategoryIdProbe />
+      </CatalogProvider>,
+    );
+    emitCategories([
+      {
+        id: "cat-sys",
+        name: "Mliečne",
+        createdBy: "admin-uid",
+        isSystem: true,
+      },
+    ]);
+    emitCatalog([]);
+
+    await userEvent.click(screen.getByText("resolve-own"));
+
+    expect(createCategory).toHaveBeenCalledWith(
+      "Mliečne",
+      "admin-uid",
+      false,
+    );
+    expect(screen.getByTestId("result")).toHaveTextContent("cat-new-admin");
+  });
+
   it("returns null and surfaces the error message when creating the category fails", async () => {
     createCategory.mockRejectedValueOnce(new Error("permission denied"));
     render(
