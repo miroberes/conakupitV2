@@ -165,6 +165,24 @@ describe("ProfilePage", () => {
     expect(screen.getByText("Dokončiť vymazanie účtu")).toBeInTheDocument();
   });
 
+  it("renders a real date, not 'Invalid Date', when dataDeletedAt is a Firestore Timestamp", () => {
+    const deletedAtMs = new Date(2026, 7, 8).getTime();
+    renderPage({
+      profile: {
+        accountDeletionRequestedAt: 123,
+        allDataDeleted: true,
+        dataDeletedAt: { toMillis: () => deletedAtMs },
+      },
+    });
+
+    expect(screen.queryByText(/Invalid Date/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(new Date(deletedAtMs).toLocaleString(), {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("shows the deleteAccountError when present", () => {
     renderPage({ deleteAccountError: "niečo zlyhalo" });
     expect(screen.getByText("niečo zlyhalo")).toBeInTheDocument();
