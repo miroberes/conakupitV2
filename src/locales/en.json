@@ -45,6 +45,7 @@
   "item.clearDone": "Clear done items",
   "item.clearDoneCaption": "{{count}} done items",
   "item.clearDoneWarning": "Uncatalogued items will be deleted without the usual catalog-save prompt. If that matters, delete them individually instead.",
+  "item.clearDonePartialFailure": "{{succeeded}} of {{total}} items deleted, the rest failed.",
 
   "list.myLists": "My lists",
   "list.createNew": "Create new list",

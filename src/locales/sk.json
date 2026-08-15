@@ -45,6 +45,7 @@
   "item.clearDone": "Vymazať dokončené položky",
   "item.clearDoneCaption": "{{count}} dokončených položiek",
   "item.clearDoneWarning": "Nekatalogizované položky budú vymazané bez ponuky na uloženie do katalógu. Ak na tom záleží, zmažte ich jednotlivo.",
+  "item.clearDonePartialFailure": "{{succeeded}} z {{total}} položiek vymazaných, zvyšné zlyhali.",
 
   "list.myLists": "Moje zoznamy",
   "list.createNew": "Vytvoriť nový zoznam",

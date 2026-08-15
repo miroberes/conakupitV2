@@ -238,6 +238,7 @@ function ListDetailsPage() {
   const [catalogCategoryName, setCatalogCategoryName] = useState("");
   const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
   const [isCatalogManageVisible, setIsCatalogManageVisible] = useState(false);
+  const [clearingDoneIds, setClearingDoneIds] = useState(null);
 
   if (loadingLists) return <Spinner />;
 
@@ -402,6 +403,25 @@ function ListDetailsPage() {
   };
 
   const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
+
+  const clearDoneClickHandler = (ids) => setClearingDoneIds(ids);
+
+  const confirmClearDoneHandler = async () => {
+    const ids = clearingDoneIds;
+    const results = await Promise.allSettled(ids.map((id) => deleteItem(id)));
+    const failedCount = results.filter((r) => r.status === "rejected").length;
+    if (failedCount > 0) {
+      setLocalError(
+        t("item.clearDonePartialFailure", {
+          succeeded: ids.length - failedCount,
+          total: ids.length,
+        }),
+      );
+    }
+    setClearingDoneIds(null);
+  };
+
+  const cancelClearDoneHandler = () => setClearingDoneIds(null);
 
   const isCataloguedInCategory = (item) => {
     const catalogItem = findOwnCatalogItemByText(item.listItemText);
@@ -819,6 +839,11 @@ function ListDetailsPage() {
         onOpenCatalogPicker={handleOpenCatalogPicker}
         onAddItemToCategory={handleAddItemToCategoryClick}
         onOpenNotes={openNotes}
+        onClearDone={clearDoneClickHandler}
+        isClearDoneModalVisible={!!clearingDoneIds}
+        clearDoneCount={clearingDoneIds?.length}
+        confirmClearDone={confirmClearDoneHandler}
+        cancelClearDone={cancelClearDoneHandler}
       />
 
       {isSharing && (
