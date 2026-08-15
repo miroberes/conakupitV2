@@ -859,8 +859,9 @@ function ListDetailsPage() {
         clearDoneUncataloguedNames={
           clearingDoneIds
             ? clearingDoneIds
-                .filter((id) => !isCataloguedInCategory(items[id]))
-                .map((id) => items[id].listItemText)
+                .map((id) => items[id])
+                .filter((item) => item && !isCataloguedInCategory(item))
+                .map((item) => item.listItemText)
             : []
         }
         confirmClearDone={confirmClearDoneHandler}

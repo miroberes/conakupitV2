@@ -29,6 +29,9 @@ test.describe("clear done items", () => {
 
     const confirmDialog = page.getByText(/Naozaj chcete zmazať/);
     await expect(confirmDialog).toBeVisible();
+    await expect(
+      page.getByText("Počet položiek na zmazanie: 3"),
+    ).toBeVisible();
     // Mlieko is done from the seed data but its list item was never linked
     // to its catalog category (only its text matches a catalog entry), so
     // it also counts as "not catalogued" here alongside the uncategorized

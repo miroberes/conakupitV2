@@ -43,7 +43,8 @@
   "item.collapseAllCategories": "{{section}} – collapse all categories",
   "item.expandAllCategories": "{{section}} – expand all categories",
   "item.clearDone": "Clear done items",
-  "item.clearDoneCaption": "{{count}} done items",
+  "item.clearDoneCaption": "all done items",
+  "item.clearDoneCountLabel": "Number of items to delete: {{count}}",
   "item.clearDoneWarning": "Items not yet in your catalog: {{items}}. If you want to save one to your catalog first, delete it individually — bulk delete skips that prompt.",
   "item.clearDonePartialFailure": "{{succeeded}} of {{total}} items deleted, the rest failed.",
 
