@@ -44,7 +44,7 @@
   "item.expandAllCategories": "{{section}} – expand all categories",
   "item.clearDone": "Clear done items",
   "item.clearDoneCaption": "{{count}} done items",
-  "item.clearDoneWarning": "Uncatalogued items will be deleted without the usual catalog-save prompt. If that matters, delete them individually instead.",
+  "item.clearDoneWarning": "Items not yet in your catalog: {{items}}. If you want to save one to your catalog first, delete it individually — bulk delete skips that prompt.",
   "item.clearDonePartialFailure": "{{succeeded}} of {{total}} items deleted, the rest failed.",
 
   "list.myLists": "My lists",

@@ -1679,6 +1679,101 @@ describe("ListDetailsPage clear done items", () => {
     expect(screen.queryByText(/do katalógu\?/)).not.toBeInTheDocument();
   });
 
+  it("shows the uncatalogued-items warning naming the item when a done item being cleared isn't catalogued yet", async () => {
+    const deleteItem = vi.fn().mockResolvedValue(undefined);
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+      },
+      deleteItem,
+      { findOwnCatalogItemByText: () => null },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vymazať dokončené položky" }),
+    );
+
+    expect(
+      screen.getByText(
+        /Položky, ktoré ešte nie sú vo vašom katalógu: Mlieko\./,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names only the uncatalogued items in the warning, not the already-catalogued ones", async () => {
+    const deleteItem = vi.fn().mockResolvedValue(undefined);
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+        item2: {
+          listItemText: "Chlieb",
+          listItemDone: true,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+      },
+      deleteItem,
+      {
+        findOwnCatalogItemByText: (text) =>
+          text === "Chlieb"
+            ? { id: "ci-1", text: "Chlieb", categoryId: "cat-1" }
+            : null,
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vymazať dokončené položky" }),
+    );
+
+    expect(
+      screen.getByText(
+        /Položky, ktoré ešte nie sú vo vašom katalógu: Mlieko\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Chlieb, Mlieko/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Mlieko, Chlieb/)).not.toBeInTheDocument();
+  });
+
+  it("hides the uncatalogued-items warning when every done item being cleared is already catalogued", async () => {
+    const deleteItem = vi.fn().mockResolvedValue(undefined);
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+      },
+      deleteItem,
+      {
+        findOwnCatalogItemByText: () => ({
+          id: "ci-1",
+          text: "Mlieko",
+          categoryId: "cat-1",
+        }),
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vymazať dokončené položky" }),
+    );
+
+    expect(
+      screen.queryByText(/nie sú vo vašom katalógu/),
+    ).not.toBeInTheDocument();
+  });
+
   it("clears a stale partial-failure banner once a later clear-done fully succeeds", async () => {
     let failItem2 = true;
     const deleteItem = vi.fn((id) => {

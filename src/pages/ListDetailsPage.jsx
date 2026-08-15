@@ -856,6 +856,13 @@ function ListDetailsPage() {
         onClearDone={clearDoneClickHandler}
         isClearDoneModalVisible={!!clearingDoneIds}
         clearDoneCount={clearingDoneIds?.length}
+        clearDoneUncataloguedNames={
+          clearingDoneIds
+            ? clearingDoneIds
+                .filter((id) => !isCataloguedInCategory(items[id]))
+                .map((id) => items[id].listItemText)
+            : []
+        }
         confirmClearDone={confirmClearDoneHandler}
         cancelClearDone={cancelClearDoneHandler}
       />

@@ -132,6 +132,7 @@ function ListOfItems({
   onClearDone,
   isClearDoneModalVisible,
   clearDoneCount,
+  clearDoneUncataloguedNames = [],
   confirmClearDone,
   cancelClearDone,
 }) {
@@ -340,7 +341,13 @@ function ListOfItems({
             confirm={confirmClearDone}
             cancel={cancelClearDone}
             caption={t("item.clearDoneCaption", { count: clearDoneCount })}
-            warning={t("item.clearDoneWarning")}
+            warning={
+              clearDoneUncataloguedNames.length > 0
+                ? t("item.clearDoneWarning", {
+                    items: clearDoneUncataloguedNames.join(", "),
+                  })
+                : undefined
+            }
           />
           {triggerRow}
           {activeGroups.length > 0 &&
