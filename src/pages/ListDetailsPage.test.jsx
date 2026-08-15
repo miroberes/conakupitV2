@@ -1632,6 +1632,46 @@ describe("ListDetailsPage clear done items", () => {
     expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
     expect(screen.queryByText(/do katalógu\?/)).not.toBeInTheDocument();
   });
+
+  it("clears a stale partial-failure banner once a later clear-done fully succeeds", async () => {
+    let failItem2 = true;
+    const deleteItem = vi.fn((id) => {
+      if (id === "item2" && failItem2) {
+        return Promise.reject(new Error("nope"));
+      }
+      return Promise.resolve();
+    });
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+        },
+        item2: {
+          listItemText: "Chlieb",
+          listItemDone: true,
+          createdBy: "user-1",
+        },
+      },
+      deleteItem,
+    );
+
+    await clearDone();
+
+    expect(
+      await screen.findByText(
+        "Chyba: 1 z 2 položiek vymazaných, zvyšné zlyhali.",
+      ),
+    ).toBeInTheDocument();
+
+    failItem2 = false;
+    await clearDone();
+
+    expect(
+      screen.queryByText("Chyba: 1 z 2 položiek vymazaných, zvyšné zlyhali."),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("ListDetailsPage item reassignment", () => {

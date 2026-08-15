@@ -404,7 +404,11 @@ function ListDetailsPage() {
 
   const listItemDeleteCanceledHandler = () => setDeletingItemId(null);
 
-  const clearDoneClickHandler = (ids) => setClearingDoneIds(ids);
+  const clearDoneClickHandler = (ids) => {
+    setClearingDoneIds(ids);
+    setLocalError(null);
+    clearListsError();
+  };
 
   const confirmClearDoneHandler = async () => {
     const ids = clearingDoneIds;
@@ -417,6 +421,8 @@ function ListDetailsPage() {
           total: ids.length,
         }),
       );
+    } else {
+      setLocalError(null);
     }
     setClearingDoneIds(null);
   };

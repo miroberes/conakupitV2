@@ -790,7 +790,11 @@ describe("ListOfItems clear-done button", () => {
 
   it("renders the clear-done button when at least one done item is deletable by the current user", () => {
     const listItems = {
-      item1: { listItemText: "Mlieko", listItemDone: true, createdBy: "owner-uid" },
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        createdBy: "owner-uid",
+      },
     };
 
     renderListOfItems({
@@ -825,7 +829,9 @@ describe("ListOfItems clear-done button", () => {
   });
 
   it("hides the clear-done button when there are no done items at all", () => {
-    const listItems = { item1: { listItemText: "Chlieb", listItemDone: false } };
+    const listItems = {
+      item1: { listItemText: "Chlieb", listItemDone: false },
+    };
 
     renderListOfItems({
       listItems,
