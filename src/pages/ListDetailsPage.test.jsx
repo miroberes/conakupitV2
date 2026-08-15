@@ -1528,6 +1528,152 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
   });
 });
 
+describe("ListDetailsPage clear done items", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  function setup(items, deleteItemImpl, catalogOverrides = {}) {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items,
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      deleteItem: deleteItemImpl,
+    });
+    useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
+    renderAt("/list-editor/user-1/nakup");
+  }
+
+  async function clearDone() {
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vymazať dokončené položky" }),
+    );
+    await userEvent.click(screen.getByText("Zmazať", { exact: true }));
+  }
+
+  it("calls deleteItem once per deletable done item via Promise.allSettled", async () => {
+    const deleteItem = vi.fn().mockResolvedValue(undefined);
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+        },
+        item2: {
+          listItemText: "Chlieb",
+          listItemDone: true,
+          createdBy: "user-1",
+        },
+      },
+      deleteItem,
+    );
+
+    await clearDone();
+
+    expect(deleteItem).toHaveBeenCalledTimes(2);
+    expect(deleteItem).toHaveBeenCalledWith("item1");
+    expect(deleteItem).toHaveBeenCalledWith("item2");
+  });
+
+  it("sets the partial-failure error with the succeeded/total counts when some deletes fail", async () => {
+    const deleteItem = vi.fn((id) =>
+      id === "item2" ? Promise.reject(new Error("nope")) : Promise.resolve(),
+    );
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+        },
+        item2: {
+          listItemText: "Chlieb",
+          listItemDone: true,
+          createdBy: "user-1",
+        },
+      },
+      deleteItem,
+    );
+
+    await clearDone();
+
+    expect(
+      await screen.findByText(
+        "Chyba: 1 z 2 položiek vymazaných, zvyšné zlyhali.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("does not open the catalog-save prompt for any deleted item, regardless of catalog status", async () => {
+    const deleteItem = vi.fn().mockResolvedValue(undefined);
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+          categoryId: undefined,
+        },
+      },
+      deleteItem,
+      { isInCatalog: () => false },
+    );
+
+    await clearDone();
+
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+    expect(screen.queryByText(/do katalógu\?/)).not.toBeInTheDocument();
+  });
+
+  it("clears a stale partial-failure banner once a later clear-done fully succeeds", async () => {
+    let failItem2 = true;
+    const deleteItem = vi.fn((id) => {
+      if (id === "item2" && failItem2) {
+        return Promise.reject(new Error("nope"));
+      }
+      return Promise.resolve();
+    });
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+        },
+        item2: {
+          listItemText: "Chlieb",
+          listItemDone: true,
+          createdBy: "user-1",
+        },
+      },
+      deleteItem,
+    );
+
+    await clearDone();
+
+    expect(
+      await screen.findByText(
+        "Chyba: 1 z 2 položiek vymazaných, zvyšné zlyhali.",
+      ),
+    ).toBeInTheDocument();
+
+    failItem2 = false;
+    await clearDone();
+
+    expect(
+      screen.queryByText("Chyba: 1 z 2 položiek vymazaných, zvyšné zlyhali."),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("ListDetailsPage item reassignment", () => {
   const LIST = {
     listName: "Nákup",

@@ -29,6 +29,7 @@ function DeleteModal({
   listDeleting,
   listItemDeleting,
   caption,
+  warning,
 }) {
   const { t } = useTranslation();
 
@@ -46,6 +47,7 @@ function DeleteModal({
           Naozaj chcete zmazať <strong>{{ name: resolvedCaption }}</strong>?
         </Trans>
       </Message>
+      {warning && <Message>{warning}</Message>}
       <ButtonRow>
         <Button visible btnType="ghost" clicked={cancel}>
           {t("common.cancel")}

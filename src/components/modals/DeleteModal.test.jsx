@@ -79,4 +79,29 @@ describe("DeleteModal", () => {
       screen.getByText("Maslo", { selector: "strong" }),
     ).toBeInTheDocument();
   });
+
+  it("renders an optional warning line below the confirm message when provided", () => {
+    renderModal({
+      visible: true,
+      confirm: () => {},
+      cancel: () => {},
+      caption: "3 dokončených položiek",
+      warning: "Nekatalogizované položky budú vymazané.",
+    });
+
+    expect(
+      screen.getByText("Nekatalogizované položky budú vymazané."),
+    ).toBeInTheDocument();
+  });
+
+  it("renders no warning line when the warning prop is omitted", () => {
+    renderModal({
+      visible: true,
+      confirm: () => {},
+      cancel: () => {},
+      listDeleting: "Nákup",
+    });
+
+    expect(screen.queryByText(/Nekatalogizované/)).not.toBeInTheDocument();
+  });
 });
