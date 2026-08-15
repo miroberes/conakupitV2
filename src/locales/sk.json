@@ -106,6 +106,8 @@
   "catalog.locked": "Túto kategóriu môže upravovať iba jej správca",
   "catalog.myCatalog": "Môj katalóg",
   "catalog.systemCatalog": "Systémový katalóg",
+  "catalog.searchPlaceholder": "Hľadať v katalógu",
+  "catalog.noSearchResults": "Žiadne položky nezodpovedajú hľadaniu",
 
   "share.invite": "Pozvať",
   "share.sharedWith": "Zdieľané s:",

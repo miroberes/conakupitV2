@@ -50,4 +50,31 @@ test.describe("catalog picker modal counts", () => {
     // "Mliečne" is also a seeded category
     await expect(picker.getByText(categoryPattern("Mliečne"))).toBeVisible();
   });
+
+  test("search filters the picker to a flat cross-category list, and picking a result adds it to the list", async ({
+    page,
+  }) => {
+    await login(page, ALICE);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    await page.getByLabel("Vybrať z katalógu").click();
+    const picker = page.getByRole("dialog");
+
+    await picker.getByPlaceholder("Hľadať v katalógu").fill("Mliečne");
+
+    // Neither item's own text contains "Mliečne" - both match via their
+    // owning category's name, and the accordion is replaced while searching.
+    await expect(picker.getByText("Mlieko")).toBeVisible();
+    await expect(picker.getByText("Maslo")).toBeVisible();
+    await expect(picker.getByText("Chlieb")).toHaveCount(0);
+    await expect(
+      picker.getByText(catalogSectionPattern("Môj katalóg")),
+    ).toHaveCount(0);
+
+    await picker.getByText("Maslo").click();
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByText("Maslo")).toBeVisible();
+  });
 });
