@@ -1,0 +1,170 @@
+import { readFileSync } from "node:fs";
+import {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} from "@firebase/rules-unit-testing";
+import {
+  doc,
+  setDoc,
+  updateDoc,
+  deleteField,
+  serverTimestamp,
+} from "firebase/firestore";
+import { beforeAll, afterAll, beforeEach, describe, it } from "vitest";
+
+let testEnv;
+
+beforeAll(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId: "demo-conakupit-rules-test",
+    firestore: {
+      rules: readFileSync("firestore.rules", "utf8"),
+      host: "127.0.0.1",
+      port: 8080,
+    },
+  });
+});
+
+afterAll(async () => {
+  await testEnv.cleanup();
+});
+
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+});
+
+const OWNER = "owner-uid";
+const MEMBER = "member-uid";
+const OTHER = "other-uid";
+const ADMIN = "admin-uid";
+
+async function seed(setupFn) {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setupFn(context.firestore());
+  });
+}
+
+describe("lists/{listId} update rule — ownerId hijack (bug_003)", () => {
+  const LIST_ID = "list-1";
+
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "lists", LIST_ID), {
+        listName: "Nákup",
+        listSlug: "nakup",
+        ownerId: OWNER,
+        members: [OWNER, MEMBER],
+        sharedWith: { [MEMBER]: true },
+        createdAt: serverTimestamp(),
+      });
+    });
+  });
+
+  it("blocks a non-owner member from rewriting ownerId to themselves", async () => {
+    const memberDb = testEnv.authenticatedContext(MEMBER).firestore();
+    await assertFails(
+      updateDoc(doc(memberDb, "lists", LIST_ID), { ownerId: MEMBER }),
+    );
+  });
+
+  it("blocks a non-owner member from renaming the list", async () => {
+    const memberDb = testEnv.authenticatedContext(MEMBER).firestore();
+    await assertFails(
+      updateDoc(doc(memberDb, "lists", LIST_ID), { listName: "Hijacked" }),
+    );
+  });
+
+  it("blocks a non-owner member from changing listSlug", async () => {
+    const memberDb = testEnv.authenticatedContext(MEMBER).firestore();
+    await assertFails(
+      updateDoc(doc(memberDb, "lists", LIST_ID), { listSlug: "hijacked" }),
+    );
+  });
+
+  it("allows the owner to rename the list and toggle notesEnabled", async () => {
+    const ownerDb = testEnv.authenticatedContext(OWNER).firestore();
+    await assertSucceeds(
+      updateDoc(doc(ownerDb, "lists", LIST_ID), {
+        listName: "Nová Nákup",
+        listSlug: "nova-nakup",
+        notesEnabled: false,
+      }),
+    );
+  });
+
+  it("still allows a member to leave the list (self-leave)", async () => {
+    const memberDb = testEnv.authenticatedContext(MEMBER).firestore();
+    await assertSucceeds(
+      updateDoc(doc(memberDb, "lists", LIST_ID), {
+        members: [OWNER],
+        [`sharedWith.${MEMBER}`]: deleteField(),
+      }),
+    );
+  });
+
+  it("blocks a non-owner member from adding themselves to sharedWith without leaving", async () => {
+    const memberDb = testEnv.authenticatedContext(MEMBER).firestore();
+    await assertFails(
+      updateDoc(doc(memberDb, "lists", LIST_ID), {
+        members: [OWNER, MEMBER, OTHER],
+      }),
+    );
+  });
+});
+
+describe("catalogCategories/{categoryId} update rule — isSystem/createdBy escalation (bug_004)", () => {
+  const CATEGORY_ID = "cat-1";
+
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "catalogCategories", CATEGORY_ID), {
+        name: "Mliečne",
+        createdBy: MEMBER,
+        isSystem: false,
+        createdAt: serverTimestamp(),
+      });
+      // isAdmin() calls get() on users/{request.auth.uid}; that get() throws
+      // (denying the whole rule) if the doc doesn't exist, so every uid used
+      // below needs a users/ doc — not just the admin.
+      await setDoc(doc(db, "users", MEMBER), { email: "m@m.com" });
+      await setDoc(doc(db, "users", ADMIN), { email: "a@a.com", role: "admin" });
+    });
+  });
+
+  it("blocks a non-admin owner from promoting their own category to isSystem", async () => {
+    const memberDb = testEnv.authenticatedContext(MEMBER).firestore();
+    await assertFails(
+      updateDoc(doc(memberDb, "catalogCategories", CATEGORY_ID), {
+        isSystem: true,
+      }),
+    );
+  });
+
+  it("blocks a non-admin owner from reassigning createdBy to another uid", async () => {
+    const memberDb = testEnv.authenticatedContext(MEMBER).firestore();
+    await assertFails(
+      updateDoc(doc(memberDb, "catalogCategories", CATEGORY_ID), {
+        createdBy: OTHER,
+      }),
+    );
+  });
+
+  it("still allows a non-admin owner to rename their own category", async () => {
+    const memberDb = testEnv.authenticatedContext(MEMBER).firestore();
+    await assertSucceeds(
+      updateDoc(doc(memberDb, "catalogCategories", CATEGORY_ID), {
+        name: "Mliečne výrobky",
+      }),
+    );
+  });
+
+  it("allows an admin to promote a category to isSystem", async () => {
+    const adminDb = testEnv.authenticatedContext(ADMIN).firestore();
+    await assertSucceeds(
+      updateDoc(doc(adminDb, "catalogCategories", CATEGORY_ID), {
+        isSystem: true,
+      }),
+    );
+  });
+});

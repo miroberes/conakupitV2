@@ -24,12 +24,14 @@
     "format": "prettier --write \"**/*.+(js|jsx|json|css|md)\"",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-conakupit-rules-test \"vitest run --config vitest.rules.config.mjs\"",
     "migrate:list-slugs": "node scripts/backfill-list-slugs.mjs",
     "backup:firestore": "node scripts/backup-firestore.mjs",
     "restore:firestore": "node scripts/restore-firestore.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@firebase/rules-unit-testing": "^5.0.1",
     "@playwright/test": "^1.62.0",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",

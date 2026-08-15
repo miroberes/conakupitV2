@@ -24,8 +24,7 @@ service cloud.firestore {
 
       allow update: if request.auth != null && request.auth.uid in resource.data.members
                     && (
-                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['sharedWith', 'members', 'notesEnabled'])
-                      || resource.data.ownerId == request.auth.uid
+                      resource.data.ownerId == request.auth.uid
                       || isSelfLeave()
                     );
       allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
@@ -162,7 +161,14 @@ service cloud.firestore {
       allow create: if request.auth != null
                     && request.resource.data.createdBy == request.auth.uid
                     && (request.resource.data.isSystem == false || isAdmin());
-      allow update, delete: if request.auth != null
+      allow update: if request.auth != null
+                    && (isAdmin() || (
+                      resource.data.createdBy == request.auth.uid
+                      && resource.data.isSystem == false
+                      && request.resource.data.isSystem == resource.data.isSystem
+                      && request.resource.data.createdBy == resource.data.createdBy
+                    ));
+      allow delete: if request.auth != null
                     && (isAdmin() || (
                       resource.data.createdBy == request.auth.uid
                       && resource.data.isSystem == false
