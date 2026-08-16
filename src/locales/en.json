@@ -43,9 +43,11 @@
   "item.collapseAllCategories": "{{section}} – collapse all categories",
   "item.expandAllCategories": "{{section}} – expand all categories",
   "item.clearDone": "Clear done items",
-  "item.clearDoneCaption": "{{count}} done items",
-  "item.clearDoneWarning": "Uncatalogued items will be deleted without the usual catalog-save prompt. If that matters, delete them individually instead.",
+  "item.clearDoneCaption": "all done items",
+  "item.clearDoneCountLabel": "Number of items to delete: {{count}}",
+  "item.clearDoneWarning": "Items not yet in your catalog: {{items}}. If you want to save one to your catalog first, delete it individually — bulk delete skips that prompt.",
   "item.clearDonePartialFailure": "{{succeeded}} of {{total}} items deleted, the rest failed.",
+  "item.noSearchResults": "No items match your search",
 
   "list.myLists": "My lists",
   "list.createNew": "Create new list",
@@ -59,6 +61,8 @@
   "list.slugDuplicate": "A list with a similar name already exists, please choose a different name",
   "list.notFound": "List not found",
   "list.backToAll": "Back to all lists",
+  "list.search": "Search list",
+  "list.searchPlaceholder": "Search items...",
 
   "listModal.renameSubmit": "Save changes",
   "listModal.createSubmit": "Add list",
@@ -106,6 +110,8 @@
   "catalog.locked": "Only this category's owner can edit it",
   "catalog.myCatalog": "My catalog",
   "catalog.systemCatalog": "System catalog",
+  "catalog.searchPlaceholder": "Search catalog",
+  "catalog.noSearchResults": "No items match your search",
 
   "share.invite": "Invite",
   "share.sharedWith": "Shared with:",

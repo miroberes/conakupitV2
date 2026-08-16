@@ -104,4 +104,29 @@ describe("DeleteModal", () => {
 
     expect(screen.queryByText(/Nekatalogizované/)).not.toBeInTheDocument();
   });
+
+  it("renders an optional count label line below the confirm message when provided", () => {
+    renderModal({
+      visible: true,
+      confirm: () => {},
+      cancel: () => {},
+      caption: "všetky dokončené položky",
+      countLabel: "Počet položiek na zmazanie: 3",
+    });
+
+    expect(
+      screen.getByText("Počet položiek na zmazanie: 3"),
+    ).toBeInTheDocument();
+  });
+
+  it("renders no count label line when the countLabel prop is omitted", () => {
+    renderModal({
+      visible: true,
+      confirm: () => {},
+      cancel: () => {},
+      listDeleting: "Nákup",
+    });
+
+    expect(screen.queryByText(/Počet položiek/)).not.toBeInTheDocument();
+  });
 });

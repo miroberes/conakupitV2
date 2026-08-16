@@ -233,6 +233,7 @@ describe("ListDetailsPage valid list", () => {
     expect(
       screen.queryByLabelText("Upraviť názov zoznamu"),
     ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Hľadať v zozname")).toBeInTheDocument();
   });
 
   it("shows share, delete and edit icons for the owner", () => {
@@ -254,6 +255,77 @@ describe("ListDetailsPage valid list", () => {
     expect(screen.getByLabelText("Zdieľať zoznam")).toBeInTheDocument();
     expect(screen.getByLabelText("Zmazať zoznam")).toBeInTheDocument();
     expect(screen.getByLabelText("Upraviť názov zoznamu")).toBeInTheDocument();
+  });
+
+  describe("ListDetailsPage list search", () => {
+    function setup(items) {
+      useAuth.mockReturnValue({
+        user: { uid: "user-1", email: "alice@example.com" },
+      });
+      useLists.mockReturnValue({
+        ...baseLists,
+        lists: { list1: LIST },
+        items,
+        findListBySlug: findListBySlugFor({ list1: LIST }),
+      });
+      useCatalog.mockReturnValue(baseCatalog);
+      useNavigate.mockReturnValue(vi.fn());
+      renderAt("/list-editor/user-1/nakup");
+    }
+
+    it("swaps the list name heading for a search input, and hides edit/share/delete, when the search icon is clicked", async () => {
+      setup({ item1: { listItemText: "Mlieko", listItemDone: false } });
+
+      expect(screen.getByText("Nákup", { selector: "h1" })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByLabelText("Hľadať v zozname"));
+
+      expect(
+        screen.queryByText("Nákup", { selector: "h1" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText("Hľadať položku..."),
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText("Zdieľať zoznam")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Zmazať zoznam")).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText("Upraviť názov zoznamu"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("filters the item list as the user types in the search input", async () => {
+      setup({
+        item1: { listItemText: "Mlieko", listItemDone: false },
+        item2: { listItemText: "Chlieb", listItemDone: false },
+      });
+
+      await userEvent.click(screen.getByLabelText("Hľadať v zozname"));
+      await userEvent.type(
+        screen.getByPlaceholderText("Hľadať položku..."),
+        "chl",
+      );
+
+      expect(screen.getByText("Chlieb")).toBeInTheDocument();
+      expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    });
+
+    it("closes the search and restores the heading, clearing the query, when the search icon is clicked again", async () => {
+      setup({
+        item1: { listItemText: "Mlieko", listItemDone: false },
+        item2: { listItemText: "Chlieb", listItemDone: false },
+      });
+
+      await userEvent.click(screen.getByLabelText("Hľadať v zozname"));
+      await userEvent.type(
+        screen.getByPlaceholderText("Hľadať položku..."),
+        "chl",
+      );
+      await userEvent.click(screen.getByLabelText("Hľadať v zozname"));
+
+      expect(screen.getByText("Nákup", { selector: "h1" })).toBeInTheDocument();
+      expect(screen.getByText("Mlieko")).toBeInTheDocument();
+      expect(screen.getByText("Chlieb")).toBeInTheDocument();
+    });
   });
 
   describe("ListDetailsPage list deletion", () => {
@@ -1415,6 +1487,52 @@ describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
     expect(createItem).not.toHaveBeenCalled();
   });
 
+  it("confirming the mark-done prompt for a shared list member who neither owns the list nor created the item saves to the catalog without calling updateItem (issue #197: firestore.rules reject categoryId writes from non-owner, non-creator members)", async () => {
+    const SHARED_LIST = {
+      listName: "Nákup",
+      ownerId: "user-1",
+      listSlug: "nakup",
+      members: ["user-1", "user-2"],
+    };
+    const updateItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
+    useAuth.mockReturnValue({
+      user: { uid: "user-2", email: "bob@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: SHARED_LIST },
+      items: {
+        item1: {
+          createdBy: "user-1",
+          listItemText: "Jogurt",
+          listItemDone: false,
+          categoryId: undefined,
+        },
+      },
+      findListBySlug: findListBySlugFor({ list1: SHARED_LIST }),
+      updateItem,
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      isInCatalog: () => false,
+      saveToCatalog,
+      resolveCategoryId,
+    });
+    renderAt("/list-editor/user-1/nakup");
+
+    await clickMarkDone();
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Mliečne");
+    await userEvent.click(screen.getByText("Uložiť"));
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
+    expect(updateItem).not.toHaveBeenCalled();
+    // The prompt must actually close, not get stuck re-showing itself.
+    expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
+  });
+
   it("skipping the mark-done prompt does not touch the catalog or the item's categoryId", async () => {
     const updateItem = vi.fn();
     const saveToCatalog = vi.fn();
@@ -1631,6 +1749,101 @@ describe("ListDetailsPage clear done items", () => {
 
     expect(screen.queryByPlaceholderText("Kategória")).not.toBeInTheDocument();
     expect(screen.queryByText(/do katalógu\?/)).not.toBeInTheDocument();
+  });
+
+  it("shows the uncatalogued-items warning naming the item when a done item being cleared isn't catalogued yet", async () => {
+    const deleteItem = vi.fn().mockResolvedValue(undefined);
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+      },
+      deleteItem,
+      { findOwnCatalogItemByText: () => null },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vymazať dokončené položky" }),
+    );
+
+    expect(
+      screen.getByText(
+        /Položky, ktoré ešte nie sú vo vašom katalógu: Mlieko\./,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names only the uncatalogued items in the warning, not the already-catalogued ones", async () => {
+    const deleteItem = vi.fn().mockResolvedValue(undefined);
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+        item2: {
+          listItemText: "Chlieb",
+          listItemDone: true,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+      },
+      deleteItem,
+      {
+        findOwnCatalogItemByText: (text) =>
+          text === "Chlieb"
+            ? { id: "ci-1", text: "Chlieb", categoryId: "cat-1" }
+            : null,
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vymazať dokončené položky" }),
+    );
+
+    expect(
+      screen.getByText(
+        /Položky, ktoré ešte nie sú vo vašom katalógu: Mlieko\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Chlieb, Mlieko/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Mlieko, Chlieb/)).not.toBeInTheDocument();
+  });
+
+  it("hides the uncatalogued-items warning when every done item being cleared is already catalogued", async () => {
+    const deleteItem = vi.fn().mockResolvedValue(undefined);
+    setup(
+      {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: true,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+      },
+      deleteItem,
+      {
+        findOwnCatalogItemByText: () => ({
+          id: "ci-1",
+          text: "Mlieko",
+          categoryId: "cat-1",
+        }),
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vymazať dokončené položky" }),
+    );
+
+    expect(
+      screen.queryByText(/nie sú vo vašom katalógu/),
+    ).not.toBeInTheDocument();
   });
 
   it("clears a stale partial-failure banner once a later clear-done fully succeeds", async () => {

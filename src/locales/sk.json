@@ -43,9 +43,11 @@
   "item.collapseAllCategories": "{{section}} – zbaliť všetky kategórie",
   "item.expandAllCategories": "{{section}} – rozbaliť všetky kategórie",
   "item.clearDone": "Vymazať dokončené položky",
-  "item.clearDoneCaption": "{{count}} dokončených položiek",
-  "item.clearDoneWarning": "Nekatalogizované položky budú vymazané bez ponuky na uloženie do katalógu. Ak na tom záleží, zmažte ich jednotlivo.",
+  "item.clearDoneCaption": "všetky dokončené položky",
+  "item.clearDoneCountLabel": "Počet položiek na zmazanie: {{count}}",
+  "item.clearDoneWarning": "Položky, ktoré ešte nie sú vo vašom katalógu: {{items}}. Ak niektorú chcete najprv uložiť do katalógu, zmažte ju samostatne – hromadné mazanie ponuku na uloženie neponúka.",
   "item.clearDonePartialFailure": "{{succeeded}} z {{total}} položiek vymazaných, zvyšné zlyhali.",
+  "item.noSearchResults": "Žiadne položky nezodpovedajú hľadaniu",
 
   "list.myLists": "Moje zoznamy",
   "list.createNew": "Vytvoriť nový zoznam",
@@ -59,6 +61,8 @@
   "list.slugDuplicate": "Zoznam s podobným názvom už existuje, zvoľte prosím iný názov",
   "list.notFound": "Zoznam nebol nájdený",
   "list.backToAll": "Späť na všetky zoznamy",
+  "list.search": "Hľadať v zozname",
+  "list.searchPlaceholder": "Hľadať položku...",
 
   "listModal.renameSubmit": "Uložiť zmeny",
   "listModal.createSubmit": "Pridať zoznam",
@@ -106,6 +110,8 @@
   "catalog.locked": "Túto kategóriu môže upravovať iba jej správca",
   "catalog.myCatalog": "Môj katalóg",
   "catalog.systemCatalog": "Systémový katalóg",
+  "catalog.searchPlaceholder": "Hľadať v katalógu",
+  "catalog.noSearchResults": "Žiadne položky nezodpovedajú hľadaniu",
 
   "share.invite": "Pozvať",
   "share.sharedWith": "Zdieľané s:",

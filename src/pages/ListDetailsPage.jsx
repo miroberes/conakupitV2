@@ -20,11 +20,13 @@ import NotesModal from "../components/modals/NotesModal";
 import DeleteModal from "../components/modals/DeleteModal";
 import DeleteListWarningModal from "../components/modals/DeleteListWarningModal";
 import IconButton from "../components/ui/IconButton";
+import Input from "../components/ui/Input";
 import Spinner from "../components/ui/Spinner";
 import {
   BackIcon,
   DeleteIcon,
   EditIcon,
+  SearchIcon,
   ShareIcon,
 } from "../components/ui/icons";
 import { isDuplicateListItem, isNameTooShort } from "../utils/listValidation";
@@ -64,6 +66,11 @@ const OwnerTag = styled.span`
   font-weight: 400;
   color: ${(props) => props.theme.colors.textMuted};
   margin-left: 4px;
+`;
+
+const SearchInputWrapper = styled.div`
+  flex: 1;
+  min-width: 0;
 `;
 
 const ItemFormTitle = styled.h3`
@@ -239,6 +246,8 @@ function ListDetailsPage() {
   const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
   const [isCatalogManageVisible, setIsCatalogManageVisible] = useState(false);
   const [clearingDoneIds, setClearingDoneIds] = useState(null);
+  const [isSearchingList, setIsSearchingList] = useState(false);
+  const [listSearchQuery, setListSearchQuery] = useState("");
 
   if (loadingLists) return <Spinner />;
 
@@ -443,7 +452,15 @@ function ListDetailsPage() {
     const categoryId = await resolveCategoryId(categoryName);
     if (!categoryId) return false;
     if (mode === "markDone") {
-      await updateItem(itemId, { categoryId });
+      // Only the list owner or the item's own creator may set categoryId on
+      // it (firestore.rules); a non-owner, non-creator member can still
+      // pick a category here to save the item into their own catalog, but
+      // must not attempt to persist it onto someone else's list item.
+      const canEditItem =
+        isCurrentListOwner || items[itemId]?.createdBy === user.uid;
+      if (canEditItem) {
+        await updateItem(itemId, { categoryId });
+      }
       if (canSaveToCatalog) {
         setPendingCatalogSave({ text, categoryName, categoryId });
       }
@@ -609,6 +626,17 @@ function ListDetailsPage() {
     }
   };
 
+  // ---- List search ----
+
+  const toggleListSearch = () => {
+    if (isSearchingList) {
+      setIsSearchingList(false);
+      setListSearchQuery("");
+    } else {
+      setIsSearchingList(true);
+    }
+  };
+
   // ---- Render ----
 
   const error = listsError || localError;
@@ -629,27 +657,45 @@ function ListDetailsPage() {
           altName={t("list.backToAll")}
           clicked={() => navigate("/list-editor")}
         />
-        <ListNameHeading>
-          {list.listName}
-          {!isCurrentListOwner && ownerNicknames[list.ownerId] && (
-            <OwnerTag>({ownerNicknames[list.ownerId]})</OwnerTag>
-          )}
-        </ListNameHeading>
-        {isCurrentListOwner && (
+        {isSearchingList ? (
+          <SearchInputWrapper>
+            <Input
+              type="search"
+              placeholder={t("list.searchPlaceholder")}
+              value={listSearchQuery}
+              inputChanged={(e) => setListSearchQuery(e.target.value)}
+              // eslint-disable-next-line jsx-a11y/no-autofocus
+              autoFocus
+            />
+          </SearchInputWrapper>
+        ) : (
+          <ListNameHeading>
+            {list.listName}
+            {!isCurrentListOwner && ownerNicknames[list.ownerId] && (
+              <OwnerTag>({ownerNicknames[list.ownerId]})</OwnerTag>
+            )}
+          </ListNameHeading>
+        )}
+        <IconButton
+          icon={SearchIcon}
+          altName={t("list.search")}
+          clicked={toggleListSearch}
+        />
+        {!isSearchingList && isCurrentListOwner && (
           <IconButton
             icon={EditIcon}
             altName={t("list.renameTitle")}
             clicked={listUpdateClickHandler}
           />
         )}
-        {isCurrentListOwner && (
+        {!isSearchingList && isCurrentListOwner && (
           <IconButton
             icon={ShareIcon}
             altName={t("list.share")}
             clicked={() => setIsSharing(true)}
           />
         )}
-        {isCurrentListOwner && (
+        {!isSearchingList && isCurrentListOwner && (
           <IconButton
             icon={DeleteIcon}
             altName={t("list.delete")}
@@ -818,6 +864,7 @@ function ListDetailsPage() {
 
       <ListOfItems
         currentListName={list.listName}
+        searchQuery={listSearchQuery}
         listItems={items}
         categories={categories}
         currentUserId={user.uid}
@@ -848,6 +895,14 @@ function ListDetailsPage() {
         onClearDone={clearDoneClickHandler}
         isClearDoneModalVisible={!!clearingDoneIds}
         clearDoneCount={clearingDoneIds?.length}
+        clearDoneUncataloguedNames={
+          clearingDoneIds
+            ? clearingDoneIds
+                .map((id) => items[id])
+                .filter((item) => item && !isCataloguedInCategory(item))
+                .map((item) => item.listItemText)
+            : []
+        }
         confirmClearDone={confirmClearDoneHandler}
         cancelClearDone={cancelClearDoneHandler}
       />

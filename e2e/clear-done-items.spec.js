@@ -30,7 +30,16 @@ test.describe("clear done items", () => {
     const confirmDialog = page.getByText(/Naozaj chcete zmazať/);
     await expect(confirmDialog).toBeVisible();
     await expect(
-      page.getByText(/Nekatalogizované položky budú vymazané/),
+      page.getByText("Počet položiek na zmazanie: 3"),
+    ).toBeVisible();
+    // Mlieko is done from the seed data but its list item was never linked
+    // to its catalog category (only its text matches a catalog entry), so
+    // it also counts as "not catalogued" here alongside the uncategorized
+    // Vajcia — only Chlieb (categoryId set to its catalog category) doesn't.
+    await expect(
+      page.getByText(
+        /Položky, ktoré ešte nie sú vo vašom katalógu: Mlieko, Vajcia\./,
+      ),
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Zmazať", exact: true }).click();

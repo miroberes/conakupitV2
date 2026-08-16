@@ -11,6 +11,7 @@ import CatalogSection from "./CatalogSection";
 import DeleteModal from "./DeleteModal";
 import CategoryNameField from "./CategoryNameField";
 import groupCatalogItemsByCategory from "./groupCatalogItemsByCategory";
+import filterCatalogItems from "./filterCatalogItems";
 
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
@@ -89,6 +90,33 @@ const CloseRow = styled.div`
   justify-content: flex-end;
 `;
 
+const SearchRow = styled.div`
+  margin-bottom: 12px;
+`;
+
+const SearchResults = styled.div`
+  padding: 0 8px;
+`;
+
+const ItemTextGroup = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+`;
+
+const CategoryLabel = styled.span`
+  font-size: 0.75rem;
+  color: ${(props) => props.theme.colors.textMuted};
+  flex-shrink: 0;
+`;
+
+const NoResultsText = styled.p`
+  font-size: 0.9rem;
+  color: ${(props) => props.theme.colors.textMuted};
+  margin: 8px 4px;
+`;
+
 function CatalogManageModal({
   visible,
   catalogItems,
@@ -123,6 +151,7 @@ function CatalogManageModal({
   const [newCategoryError, setNewCategoryError] = useState(null);
   const [openSection, setOpenSection] = useState(null); // null | "my" | "system"
   const [openCategoryId, setOpenCategoryId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   if (!visible) return null;
 
@@ -141,6 +170,17 @@ function CatalogManageModal({
   const deletingCategory = categories.find(
     (category) => category.id === deletingCategoryId,
   );
+
+  const searchableCategories = showSystemSection
+    ? relevantCategories
+    : relevantCategories.filter((category) => !category.isSystem);
+  const categoryById = new Map(
+    searchableCategories.map((category) => [category.id, category]),
+  );
+  const isSearching = searchQuery.trim().length > 0;
+  const searchResults = isSearching
+    ? filterCatalogItems(catalogItems, searchableCategories, searchQuery)
+    : [];
 
   const startEdit = (item) => {
     setEditingId(item.id);
@@ -225,6 +265,87 @@ function CatalogManageModal({
   const toggleCategory = (categoryId) =>
     setOpenCategoryId((prev) => (prev === categoryId ? null : categoryId));
 
+  const renderItem = (item, category, { showCategoryLabel = false } = {}) => {
+    if (editingId === item.id) {
+      return (
+        <EditForm key={item.id}>
+          <Input
+            value={editText}
+            inputChanged={(e) => setEditText(e.target.value)}
+          />
+          <EditButtonRow>
+            <Button visible btnType="ghost" clicked={cancelEdit}>
+              {t("common.cancel")}
+            </Button>
+            <Button visible clicked={saveEdit}>
+              {t("catalog.save")}
+            </Button>
+          </EditButtonRow>
+        </EditForm>
+      );
+    }
+    if (movingId === item.id) {
+      return (
+        <EditForm key={item.id}>
+          <MovePrompt>
+            <Trans
+              i18nKey="catalog.moveModalPrompt"
+              values={{ itemText: item.text }}
+            >
+              Presunúť <strong>{{ itemText: item.text }}</strong> do kategórie:
+            </Trans>
+          </MovePrompt>
+          <CategoryNameField
+            value={moveCategoryName}
+            onChange={setMoveCategoryName}
+            categories={manageableCategoryNames}
+            excludeCategory={category.name}
+            onSelect={async (selectedCategory) => {
+              setMoveCategoryName(selectedCategory);
+              await saveMove(selectedCategory);
+            }}
+            placeholder={t("catalog.categoryPlaceholder")}
+          />
+          <EditButtonRow>
+            <Button visible btnType="ghost" clicked={cancelMove}>
+              {t("common.cancel")}
+            </Button>
+            <Button visible clicked={saveMove}>
+              {t("catalog.save")}
+            </Button>
+          </EditButtonRow>
+        </EditForm>
+      );
+    }
+    return (
+      <ItemRow key={item.id}>
+        <ItemTextGroup>
+          <ItemText>{item.text}</ItemText>
+          {showCategoryLabel && <CategoryLabel>{category.name}</CategoryLabel>}
+        </ItemTextGroup>
+        {canManageCatalogItem(item) && (
+          <ItemActions>
+            <IconButton
+              icon={MoveToCategoryIcon}
+              altName={t("catalog.moveItem")}
+              clicked={() => startMove(item)}
+            />
+            <IconButton
+              icon={EditIcon}
+              altName={t("catalog.edit")}
+              clicked={() => startEdit(item)}
+            />
+            <IconButton
+              icon={DeleteIcon}
+              altName={t("catalog.delete")}
+              clicked={() => setDeletingId(item.id)}
+            />
+          </ItemActions>
+        )}
+      </ItemRow>
+    );
+  };
+
   const renderGroup = ({ category, items }) => (
     <CategoryGroup
       key={category.id}
@@ -246,84 +367,7 @@ function CatalogManageModal({
         setMovingId(null);
       }}
     >
-      {items.map((item) => {
-        if (editingId === item.id) {
-          return (
-            <EditForm key={item.id}>
-              <Input
-                value={editText}
-                inputChanged={(e) => setEditText(e.target.value)}
-              />
-              <EditButtonRow>
-                <Button visible btnType="ghost" clicked={cancelEdit}>
-                  {t("common.cancel")}
-                </Button>
-                <Button visible clicked={saveEdit}>
-                  {t("catalog.save")}
-                </Button>
-              </EditButtonRow>
-            </EditForm>
-          );
-        }
-        if (movingId === item.id) {
-          return (
-            <EditForm key={item.id}>
-              <MovePrompt>
-                <Trans
-                  i18nKey="catalog.moveModalPrompt"
-                  values={{ itemText: item.text }}
-                >
-                  Presunúť <strong>{{ itemText: item.text }}</strong> do
-                  kategórie:
-                </Trans>
-              </MovePrompt>
-              <CategoryNameField
-                value={moveCategoryName}
-                onChange={setMoveCategoryName}
-                categories={manageableCategoryNames}
-                excludeCategory={category.name}
-                onSelect={async (selectedCategory) => {
-                  setMoveCategoryName(selectedCategory);
-                  await saveMove(selectedCategory);
-                }}
-                placeholder={t("catalog.categoryPlaceholder")}
-              />
-              <EditButtonRow>
-                <Button visible btnType="ghost" clicked={cancelMove}>
-                  {t("common.cancel")}
-                </Button>
-                <Button visible clicked={saveMove}>
-                  {t("catalog.save")}
-                </Button>
-              </EditButtonRow>
-            </EditForm>
-          );
-        }
-        return (
-          <ItemRow key={item.id}>
-            <ItemText>{item.text}</ItemText>
-            {canManageCatalogItem(item) && (
-              <ItemActions>
-                <IconButton
-                  icon={MoveToCategoryIcon}
-                  altName={t("catalog.moveItem")}
-                  clicked={() => startMove(item)}
-                />
-                <IconButton
-                  icon={EditIcon}
-                  altName={t("catalog.edit")}
-                  clicked={() => startEdit(item)}
-                />
-                <IconButton
-                  icon={DeleteIcon}
-                  altName={t("catalog.delete")}
-                  clicked={() => setDeletingId(item.id)}
-                />
-              </ItemActions>
-            )}
-          </ItemRow>
-        );
-      })}
+      {items.map((item) => renderItem(item, category))}
     </CategoryGroup>
   );
 
@@ -335,6 +379,14 @@ function CatalogManageModal({
           {t("common.errorPrefix", { message: catalogError || localError })}
         </ErrorText>
       )}
+      <SearchRow>
+        <Input
+          type="search"
+          placeholder={t("catalog.searchPlaceholder")}
+          value={searchQuery}
+          inputChanged={(e) => setSearchQuery(e.target.value)}
+        />
+      </SearchRow>
       <NewCategoryRow>
         {creatingCategory ? (
           <NewCategoryForm>
@@ -369,23 +421,39 @@ function CatalogManageModal({
           </Button>
         )}
       </NewCategoryRow>
-      <CatalogSection
-        title={t("catalog.myCatalog")}
-        count={myGroups.length}
-        open={openSection === "my"}
-        onToggle={() => toggleSection("my")}
-      >
-        {myGroups.map(renderGroup)}
-      </CatalogSection>
-      {showSystemSection && (
-        <CatalogSection
-          title={t("catalog.systemCatalog")}
-          count={systemGroups.length}
-          open={openSection === "system"}
-          onToggle={() => toggleSection("system")}
-        >
-          {systemGroups.map(renderGroup)}
-        </CatalogSection>
+      {isSearching ? (
+        searchResults.length > 0 ? (
+          <SearchResults>
+            {searchResults.map((item) =>
+              renderItem(item, categoryById.get(item.categoryId), {
+                showCategoryLabel: true,
+              }),
+            )}
+          </SearchResults>
+        ) : (
+          <NoResultsText>{t("catalog.noSearchResults")}</NoResultsText>
+        )
+      ) : (
+        <>
+          <CatalogSection
+            title={t("catalog.myCatalog")}
+            count={myGroups.length}
+            open={openSection === "my"}
+            onToggle={() => toggleSection("my")}
+          >
+            {myGroups.map(renderGroup)}
+          </CatalogSection>
+          {showSystemSection && (
+            <CatalogSection
+              title={t("catalog.systemCatalog")}
+              count={systemGroups.length}
+              open={openSection === "system"}
+              onToggle={() => toggleSection("system")}
+            >
+              {systemGroups.map(renderGroup)}
+            </CatalogSection>
+          )}
+        </>
       )}
       <DeleteModal
         visible={!!deletingId}

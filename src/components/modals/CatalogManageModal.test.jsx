@@ -536,4 +536,110 @@ describe("CatalogManageModal", () => {
     await userEvent.click(screen.getByText("Zatvoriť"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("shows a flat cross-category list of matches while searching, each with its category label", async () => {
+    renderModal();
+    await userEvent.type(
+      screen.getByPlaceholderText("Hľadať v katalógu"),
+      "Mliečne",
+    );
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+  });
+
+  it("keeps the edit action working on a search result", async () => {
+    const { onUpdate } = renderModal();
+    await userEvent.type(
+      screen.getByPlaceholderText("Hľadať v katalógu"),
+      "Mlieko",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "upraviť položku katalógu" }),
+    );
+    const textInput = screen.getByRole("textbox");
+    await userEvent.clear(textInput);
+    await userEvent.type(textInput, "Maslo");
+    await userEvent.click(screen.getByText("Uložiť"));
+
+    expect(onUpdate).toHaveBeenCalledWith("1", { text: "Maslo" });
+  });
+
+  it("keeps the move-to-category action working on a search result", async () => {
+    renderModal();
+    await userEvent.type(
+      screen.getByPlaceholderText("Hľadať v katalógu"),
+      "Mlieko",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
+    );
+
+    expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
+  });
+
+  it("keeps the delete action working on a search result", async () => {
+    const { onDelete } = renderModal();
+    await userEvent.type(
+      screen.getByPlaceholderText("Hľadať v katalógu"),
+      "Mlieko",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "zmazať položku katalógu" }),
+    );
+    await userEvent.click(screen.getByText("Zmazať", { exact: true }));
+
+    expect(onDelete).toHaveBeenCalledWith("1");
+  });
+
+  it("excludes system-category items from search results for a non-admin, even when they match", async () => {
+    renderModal();
+    await userEvent.type(
+      screen.getByPlaceholderText("Hľadať v katalógu"),
+      "Zľava",
+    );
+
+    expect(screen.queryByText("Zľava týždňa")).not.toBeInTheDocument();
+  });
+
+  it("includes system-category items in search results for an admin", async () => {
+    renderModal({ isAdmin: true, currentUserId: "admin" });
+    await userEvent.type(
+      screen.getByPlaceholderText("Hľadať v katalógu"),
+      "Zľava",
+    );
+
+    expect(screen.getByText("Zľava týždňa")).toBeInTheDocument();
+  });
+
+  it("shows a no-results message when the search matches nothing", async () => {
+    renderModal();
+    await userEvent.type(
+      screen.getByPlaceholderText("Hľadať v katalógu"),
+      "zzz-nonexistent",
+    );
+
+    expect(
+      screen.getByText("Žiadne položky nezodpovedajú hľadaniu"),
+    ).toBeInTheDocument();
+  });
+
+  it("restores the section/category that was open before searching, once the search box is cleared", async () => {
+    renderModal();
+    await expandMyCatalog();
+
+    const searchInput = screen.getByPlaceholderText("Hľadať v katalógu");
+    await userEvent.type(searchInput, "Mlieko");
+    expect(screen.queryByText(/^Mliečne \(/)).not.toBeInTheDocument();
+
+    await userEvent.clear(searchInput);
+
+    expect(screen.getByText(/^Mliečne \(/)).toBeInTheDocument();
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+  });
 });
