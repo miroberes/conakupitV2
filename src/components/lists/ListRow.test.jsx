@@ -351,6 +351,29 @@ describe("ListRow done/undone history", () => {
 
     expect(screen.getByText(/Zuzka/)).toBeInTheDocument();
   });
+
+  it("falls back to uid without crashing when a history entry has neither nickname nor email", async () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ListRow
+          itemKey="item-1"
+          content="Mlieko"
+          done
+          clicked={vi.fn()}
+          markdone={vi.fn()}
+          onDelete={vi.fn()}
+          doneBy={[{ uid: "u1", at: 1000 }]}
+          isSharedList
+        />
+      </ThemeProvider>,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "zobraziť históriu položky" }),
+    );
+
+    expect(screen.getByText(/u1/)).toBeInTheDocument();
+  });
 });
 
 describe("ListRow discussion icon", () => {

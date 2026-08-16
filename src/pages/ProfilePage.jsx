@@ -6,6 +6,7 @@ import { useNicknameClaim } from "../hooks/useNicknameClaim";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import Spinner from "../components/ui/Spinner";
+import { toMillis } from "../utils/hasUnreadNotes";
 
 const Page = styled.div`
   max-width: ${(props) => props.theme.maxWidth};
@@ -166,7 +167,9 @@ function ProfilePage() {
             <p>{t("profile.dataAlreadyDeletedTitle")}</p>
             <p>
               {t("profile.dataAlreadyDeletedBody", {
-                date: new Date(profile.dataDeletedAt).toLocaleString(),
+                date: profile.dataDeletedAt
+                  ? new Date(toMillis(profile.dataDeletedAt)).toLocaleString()
+                  : "",
               })}
             </p>
             <Input

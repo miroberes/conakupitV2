@@ -104,6 +104,20 @@ describe("NotesModal", () => {
     expect(screen.getByText(/^Bobík –/)).toBeInTheDocument();
   });
 
+  it("falls back to createdBy without crashing when a note has neither createdByNickname nor createdByEmail", () => {
+    renderModal({
+      notes: {
+        "note-1": {
+          noteText: "Skús eshop X",
+          createdBy: "bob-uid",
+          createdAt: 1000,
+        },
+      },
+    });
+
+    expect(screen.getByText(/^bob-uid –/)).toBeInTheDocument();
+  });
+
   it("shows an error and keeps the typed text when onAddNote rejects", async () => {
     const onAddNote = vi
       .fn()
