@@ -233,6 +233,7 @@ describe("ListDetailsPage valid list", () => {
     expect(
       screen.queryByLabelText("Upraviť názov zoznamu"),
     ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Hľadať v zozname")).toBeInTheDocument();
   });
 
   it("shows share, delete and edit icons for the owner", () => {
@@ -254,6 +255,77 @@ describe("ListDetailsPage valid list", () => {
     expect(screen.getByLabelText("Zdieľať zoznam")).toBeInTheDocument();
     expect(screen.getByLabelText("Zmazať zoznam")).toBeInTheDocument();
     expect(screen.getByLabelText("Upraviť názov zoznamu")).toBeInTheDocument();
+  });
+
+  describe("ListDetailsPage list search", () => {
+    function setup(items) {
+      useAuth.mockReturnValue({
+        user: { uid: "user-1", email: "alice@example.com" },
+      });
+      useLists.mockReturnValue({
+        ...baseLists,
+        lists: { list1: LIST },
+        items,
+        findListBySlug: findListBySlugFor({ list1: LIST }),
+      });
+      useCatalog.mockReturnValue(baseCatalog);
+      useNavigate.mockReturnValue(vi.fn());
+      renderAt("/list-editor/user-1/nakup");
+    }
+
+    it("swaps the list name heading for a search input, and hides edit/share/delete, when the search icon is clicked", async () => {
+      setup({ item1: { listItemText: "Mlieko", listItemDone: false } });
+
+      expect(screen.getByText("Nákup", { selector: "h1" })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByLabelText("Hľadať v zozname"));
+
+      expect(
+        screen.queryByText("Nákup", { selector: "h1" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText("Hľadať položku..."),
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText("Zdieľať zoznam")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Zmazať zoznam")).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText("Upraviť názov zoznamu"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("filters the item list as the user types in the search input", async () => {
+      setup({
+        item1: { listItemText: "Mlieko", listItemDone: false },
+        item2: { listItemText: "Chlieb", listItemDone: false },
+      });
+
+      await userEvent.click(screen.getByLabelText("Hľadať v zozname"));
+      await userEvent.type(
+        screen.getByPlaceholderText("Hľadať položku..."),
+        "chl",
+      );
+
+      expect(screen.getByText("Chlieb")).toBeInTheDocument();
+      expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    });
+
+    it("closes the search and restores the heading, clearing the query, when the search icon is clicked again", async () => {
+      setup({
+        item1: { listItemText: "Mlieko", listItemDone: false },
+        item2: { listItemText: "Chlieb", listItemDone: false },
+      });
+
+      await userEvent.click(screen.getByLabelText("Hľadať v zozname"));
+      await userEvent.type(
+        screen.getByPlaceholderText("Hľadať položku..."),
+        "chl",
+      );
+      await userEvent.click(screen.getByLabelText("Hľadať v zozname"));
+
+      expect(screen.getByText("Nákup", { selector: "h1" })).toBeInTheDocument();
+      expect(screen.getByText("Mlieko")).toBeInTheDocument();
+      expect(screen.getByText("Chlieb")).toBeInTheDocument();
+    });
   });
 
   describe("ListDetailsPage list deletion", () => {

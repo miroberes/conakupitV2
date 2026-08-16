@@ -20,11 +20,13 @@ import NotesModal from "../components/modals/NotesModal";
 import DeleteModal from "../components/modals/DeleteModal";
 import DeleteListWarningModal from "../components/modals/DeleteListWarningModal";
 import IconButton from "../components/ui/IconButton";
+import Input from "../components/ui/Input";
 import Spinner from "../components/ui/Spinner";
 import {
   BackIcon,
   DeleteIcon,
   EditIcon,
+  SearchIcon,
   ShareIcon,
 } from "../components/ui/icons";
 import { isDuplicateListItem, isNameTooShort } from "../utils/listValidation";
@@ -64,6 +66,11 @@ const OwnerTag = styled.span`
   font-weight: 400;
   color: ${(props) => props.theme.colors.textMuted};
   margin-left: 4px;
+`;
+
+const SearchInputWrapper = styled.div`
+  flex: 1;
+  min-width: 0;
 `;
 
 const ItemFormTitle = styled.h3`
@@ -239,6 +246,8 @@ function ListDetailsPage() {
   const [isCatalogPickerVisible, setIsCatalogPickerVisible] = useState(false);
   const [isCatalogManageVisible, setIsCatalogManageVisible] = useState(false);
   const [clearingDoneIds, setClearingDoneIds] = useState(null);
+  const [isSearchingList, setIsSearchingList] = useState(false);
+  const [listSearchQuery, setListSearchQuery] = useState("");
 
   if (loadingLists) return <Spinner />;
 
@@ -617,6 +626,17 @@ function ListDetailsPage() {
     }
   };
 
+  // ---- List search ----
+
+  const toggleListSearch = () => {
+    if (isSearchingList) {
+      setIsSearchingList(false);
+      setListSearchQuery("");
+    } else {
+      setIsSearchingList(true);
+    }
+  };
+
   // ---- Render ----
 
   const error = listsError || localError;
@@ -637,27 +657,45 @@ function ListDetailsPage() {
           altName={t("list.backToAll")}
           clicked={() => navigate("/list-editor")}
         />
-        <ListNameHeading>
-          {list.listName}
-          {!isCurrentListOwner && ownerNicknames[list.ownerId] && (
-            <OwnerTag>({ownerNicknames[list.ownerId]})</OwnerTag>
-          )}
-        </ListNameHeading>
-        {isCurrentListOwner && (
+        {isSearchingList ? (
+          <SearchInputWrapper>
+            <Input
+              type="search"
+              placeholder={t("list.searchPlaceholder")}
+              value={listSearchQuery}
+              inputChanged={(e) => setListSearchQuery(e.target.value)}
+              // eslint-disable-next-line jsx-a11y/no-autofocus
+              autoFocus
+            />
+          </SearchInputWrapper>
+        ) : (
+          <ListNameHeading>
+            {list.listName}
+            {!isCurrentListOwner && ownerNicknames[list.ownerId] && (
+              <OwnerTag>({ownerNicknames[list.ownerId]})</OwnerTag>
+            )}
+          </ListNameHeading>
+        )}
+        <IconButton
+          icon={SearchIcon}
+          altName={t("list.search")}
+          clicked={toggleListSearch}
+        />
+        {!isSearchingList && isCurrentListOwner && (
           <IconButton
             icon={EditIcon}
             altName={t("list.renameTitle")}
             clicked={listUpdateClickHandler}
           />
         )}
-        {isCurrentListOwner && (
+        {!isSearchingList && isCurrentListOwner && (
           <IconButton
             icon={ShareIcon}
             altName={t("list.share")}
             clicked={() => setIsSharing(true)}
           />
         )}
-        {isCurrentListOwner && (
+        {!isSearchingList && isCurrentListOwner && (
           <IconButton
             icon={DeleteIcon}
             altName={t("list.delete")}
@@ -826,6 +864,7 @@ function ListDetailsPage() {
 
       <ListOfItems
         currentListName={list.listName}
+        searchQuery={listSearchQuery}
         listItems={items}
         categories={categories}
         currentUserId={user.uid}

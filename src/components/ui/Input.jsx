@@ -22,13 +22,15 @@ const InputElement = styled.input`
   }
 `;
 
-function Input({ type, placeholder, value, inputChanged }) {
+function Input({ type, placeholder, value, inputChanged, autoFocus }) {
   return (
     <InputElement
       type={type}
       placeholder={placeholder}
       value={value}
       onChange={inputChanged}
+      // eslint-disable-next-line jsx-a11y/no-autofocus
+      autoFocus={autoFocus}
     />
   );
 }
