@@ -1121,16 +1121,31 @@ describe("ListOfItems search", () => {
     expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
   });
 
-  it("keeps every item in a category whose name matches, even if the item's own text doesn't", () => {
+  it("does not surface items purely because the owning category's name matches", () => {
     renderListOfItems({
       listItems: LIST_ITEMS_MIXED,
       categories: CATEGORIES,
       searchQuery: "mliec",
     });
 
-    expect(screen.getByText("Mlieko")).toBeInTheDocument();
-    expect(screen.getByText("Jogurt")).toBeInTheDocument();
-    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Žiadne položky nezodpovedajú hľadaniu"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Jogurt")).not.toBeInTheDocument();
+  });
+
+  it("does not match when the query only appears mid-word, not at the start of the item text", () => {
+    renderListOfItems({
+      listItems: LIST_ITEMS_MIXED,
+      categories: CATEGORIES,
+      searchQuery: "iek",
+    });
+
+    expect(
+      screen.getByText("Žiadne položky nezodpovedajú hľadaniu"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
   });
 
   it("auto-expands a category the user had collapsed, and restores the collapse once the search is cleared", async () => {
@@ -1220,16 +1235,14 @@ describe("ListOfItems search", () => {
     const { rerender } = renderListOfItems({
       listItems: LIST_ITEMS_MIXED,
       categories: CATEGORIES,
-      searchQuery: "mliec",
+      searchQuery: "mli",
     });
 
-    // "Mliečne" matches the query itself, so both the Active and Done
-    // sections render their own "Mliečne (1)" category toggle. Click the
-    // Active one (rendered first, and the only one with an "add item"
-    // button next to it) — the (visually expanded, forced-open) toggle
-    // while searching must not register as a real collapse.
-    const [activeCategoryToggle] = screen.getAllByText("Mliečne (1)");
-    await userEvent.click(activeCategoryToggle);
+    // Only "Mlieko" begins with "mli", so only the Active section's
+    // "Mliečne (1)" category toggle renders. Clicking it (visually
+    // expanded, forced-open while searching) must not register as a real
+    // collapse.
+    await userEvent.click(screen.getByText("Mliečne (1)"));
     expect(screen.getByText("Mlieko")).toBeInTheDocument();
 
     rerender(
