@@ -253,3 +253,17 @@ export function CheckMark(props) {
     </svg>
   );
 }
+
+export function SearchIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="8.5" cy="8.5" r="5" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M16 16l-3.8-3.8"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

@@ -61,6 +61,8 @@
   "list.slugDuplicate": "A list with a similar name already exists, please choose a different name",
   "list.notFound": "List not found",
   "list.backToAll": "Back to all lists",
+  "list.search": "Search list",
+  "list.searchPlaceholder": "Search items...",
 
   "listModal.renameSubmit": "Save changes",
   "listModal.createSubmit": "Add list",

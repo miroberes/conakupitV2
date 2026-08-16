@@ -61,6 +61,8 @@
   "list.slugDuplicate": "Zoznam s podobným názvom už existuje, zvoľte prosím iný názov",
   "list.notFound": "Zoznam nebol nájdený",
   "list.backToAll": "Späť na všetky zoznamy",
+  "list.search": "Hľadať v zozname",
+  "list.searchPlaceholder": "Hľadať položku...",
 
   "listModal.renameSubmit": "Uložiť zmeny",
   "listModal.createSubmit": "Pridať zoznam",
