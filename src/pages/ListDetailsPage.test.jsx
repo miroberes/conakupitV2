@@ -233,6 +233,7 @@ describe("ListDetailsPage valid list", () => {
     expect(
       screen.queryByLabelText("Upraviť názov zoznamu"),
     ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Hľadať v zozname")).toBeInTheDocument();
   });
 
   it("shows share, delete and edit icons for the owner", () => {

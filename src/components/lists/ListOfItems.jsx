@@ -231,7 +231,7 @@ function ListOfItems({
                 <CategoryToggleButton
                   type="button"
                   $open={isOpen}
-                  onClick={() => toggleCategory(key)}
+                  onClick={() => !isSearching && toggleCategory(key)}
                   aria-expanded={isOpen}
                 >
                   <ChevronIcon />
@@ -310,7 +310,7 @@ function ListOfItems({
               type="button"
               $accent={accent}
               $open={sectionOpen}
-              onClick={() => toggleSection(sectionKey)}
+              onClick={() => !isSearching && toggleSection(sectionKey)}
               aria-expanded={sectionOpen}
             >
               <ChevronIcon />

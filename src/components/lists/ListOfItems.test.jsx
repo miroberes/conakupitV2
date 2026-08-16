@@ -1215,4 +1215,30 @@ describe("ListOfItems search", () => {
     expect(screen.getByText("Hotové (1)")).toBeInTheDocument();
     expect(screen.queryByText(/^Aktívne/)).not.toBeInTheDocument();
   });
+
+  it("ignores clicks on category/section toggles while searching, so they don't silently collapse once the search clears", async () => {
+    const { rerender } = renderListOfItems({
+      listItems: LIST_ITEMS_MIXED,
+      categories: CATEGORIES,
+      searchQuery: "mliec",
+    });
+
+    // "Mliečne" matches the query itself, so both the Active and Done
+    // sections render their own "Mliečne (1)" category toggle. Click the
+    // Active one (rendered first, and the only one with an "add item"
+    // button next to it) — the (visually expanded, forced-open) toggle
+    // while searching must not register as a real collapse.
+    const [activeCategoryToggle] = screen.getAllByText("Mliečne (1)");
+    await userEvent.click(activeCategoryToggle);
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+
+    rerender(
+      buildListOfItems({
+        listItems: LIST_ITEMS_MIXED,
+        categories: CATEGORIES,
+        searchQuery: "",
+      }),
+    );
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+  });
 });
