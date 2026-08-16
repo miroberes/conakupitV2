@@ -340,7 +340,10 @@ function ListOfItems({
             visible={isClearDoneModalVisible}
             confirm={confirmClearDone}
             cancel={cancelClearDone}
-            caption={t("item.clearDoneCaption", { count: clearDoneCount })}
+            caption={t("item.clearDoneCaption")}
+            countLabel={t("item.clearDoneCountLabel", {
+              count: clearDoneCount,
+            })}
             warning={
               clearDoneUncataloguedNames.length > 0
                 ? t("item.clearDoneWarning", {
