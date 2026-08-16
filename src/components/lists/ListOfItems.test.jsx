@@ -10,9 +10,8 @@ const LIST_ITEMS = {
   item1: { listItemText: "Mlieko", listItemDone: false },
 };
 
-function renderListOfItems(props = {}) {
-  const onOpenCatalogPicker = vi.fn();
-  const { container } = render(
+function buildListOfItems(props = {}) {
+  return (
     <ThemeProvider theme={theme}>
       <ListOfItems
         loadingListItems={false}
@@ -30,13 +29,20 @@ function renderListOfItems(props = {}) {
         isCreateListItemButtonHidden={false}
         onCreateButtonClick={() => {}}
         isListModalVisible={false}
-        onOpenCatalogPicker={onOpenCatalogPicker}
+        onOpenCatalogPicker={() => {}}
         onAddItemToCategory={() => {}}
         {...props}
       />
-    </ThemeProvider>,
+    </ThemeProvider>
   );
-  return { onOpenCatalogPicker, container };
+}
+
+function renderListOfItems(props = {}) {
+  const onOpenCatalogPicker = vi.fn();
+  const { container, rerender } = render(
+    buildListOfItems({ onOpenCatalogPicker, ...props }),
+  );
+  return { onOpenCatalogPicker, container, rerender };
 }
 
 describe("ListOfItems catalog picker button", () => {
@@ -1081,5 +1087,132 @@ describe("ListOfItems notesDisabled computation", () => {
     expect(
       screen.getByRole("button", { name: "diskusia k položke" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ListOfItems search", () => {
+  const CATEGORIES = [
+    { id: "cat-1", name: "Mliečne", createdBy: "test-uid", isSystem: false },
+    { id: "cat-2", name: "Pekáreň", createdBy: "test-uid", isSystem: false },
+  ];
+  const LIST_ITEMS_MIXED = {
+    item1: {
+      listItemText: "Mlieko",
+      listItemDone: false,
+      categoryId: "cat-1",
+    },
+    item2: {
+      listItemText: "Chlieb",
+      listItemDone: false,
+      categoryId: "cat-2",
+    },
+    item3: { listItemText: "Jogurt", listItemDone: true, categoryId: "cat-1" },
+  };
+
+  it("filters both Active and Done groups to items whose text matches the query", () => {
+    renderListOfItems({
+      listItems: LIST_ITEMS_MIXED,
+      categories: CATEGORIES,
+      searchQuery: "jog",
+    });
+
+    expect(screen.getByText("Jogurt")).toBeInTheDocument();
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+  });
+
+  it("keeps every item in a category whose name matches, even if the item's own text doesn't", () => {
+    renderListOfItems({
+      listItems: LIST_ITEMS_MIXED,
+      categories: CATEGORIES,
+      searchQuery: "mliec",
+    });
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(screen.getByText("Jogurt")).toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+  });
+
+  it("auto-expands a category the user had collapsed, and restores the collapse once the search is cleared", async () => {
+    const { rerender } = renderListOfItems({
+      listItems: LIST_ITEMS_MIXED,
+      categories: CATEGORIES,
+    });
+
+    await userEvent.click(screen.getByText("Pekáreň (1)"));
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+
+    rerender(
+      buildListOfItems({
+        listItems: LIST_ITEMS_MIXED,
+        categories: CATEGORIES,
+        searchQuery: "chlieb",
+      }),
+    );
+    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+
+    rerender(
+      buildListOfItems({
+        listItems: LIST_ITEMS_MIXED,
+        categories: CATEGORIES,
+        searchQuery: "",
+      }),
+    );
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+  });
+
+  it("shows a no-results message when nothing matches", () => {
+    renderListOfItems({
+      listItems: LIST_ITEMS_MIXED,
+      categories: CATEGORIES,
+      searchQuery: "neexistuje",
+    });
+
+    expect(
+      screen.getByText("Žiadne položky nezodpovedajú hľadaniu"),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the collapse-all and clear-done icons while searching", () => {
+    const doneItems = {
+      item1: {
+        listItemText: "Mlieko",
+        listItemDone: false,
+        categoryId: "cat-1",
+      },
+      item2: {
+        listItemText: "Jogurt",
+        listItemDone: true,
+        categoryId: "cat-1",
+        createdBy: "test-uid",
+      },
+    };
+    renderListOfItems({
+      listItems: doneItems,
+      categories: CATEGORIES,
+      currentUserId: "test-uid",
+      isListOwner: true,
+      searchQuery: "jog",
+    });
+
+    expect(
+      screen.queryByRole("button", {
+        name: /zbaliť všetky kategórie|rozbaliť všetky kategórie/,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Vymazať dokončené položky" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the filtered count, not the section total, in the section heading while searching", () => {
+    renderListOfItems({
+      listItems: LIST_ITEMS_MIXED,
+      categories: CATEGORIES,
+      searchQuery: "jog",
+    });
+
+    expect(screen.getByText("Hotové (1)")).toBeInTheDocument();
+    expect(screen.queryByText(/^Aktívne/)).not.toBeInTheDocument();
   });
 });

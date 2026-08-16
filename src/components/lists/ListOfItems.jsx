@@ -15,6 +15,7 @@ import {
   DeleteIcon,
 } from "../ui/icons";
 import groupListItemsByCategory from "./groupListItemsByCategory";
+import filterItemGroups from "./filterItemGroups";
 import hasUnreadNotes from "../../utils/hasUnreadNotes";
 import notesDisabledScope from "../../utils/notesDisabledScope";
 
@@ -135,8 +136,10 @@ function ListOfItems({
   clearDoneUncataloguedNames = [],
   confirmClearDone,
   cancelClearDone,
+  searchQuery = "",
 }) {
   const { t } = useTranslation();
+  const isSearching = searchQuery.trim().length > 0;
   const [closedCategories, setClosedCategories] = useState(() => new Set());
   const [openSections, setOpenSections] = useState({
     active: true,
@@ -195,21 +198,33 @@ function ListOfItems({
         .filter(([, item]) => isListOwner || item.createdBy === currentUserId)
         .map(([id]) => id);
       const uncategorizedLabel = t("catalog.uncategorized");
-      const activeGroups = groupListItemsByCategory(
+      const rawActiveGroups = groupListItemsByCategory(
         activeItems,
         categories,
         uncategorizedLabel,
       );
-      const doneGroups = groupListItemsByCategory(
+      const rawDoneGroups = groupListItemsByCategory(
         doneItems,
         categories,
         uncategorizedLabel,
       );
+      const activeGroups = isSearching
+        ? filterItemGroups(rawActiveGroups, searchQuery)
+        : rawActiveGroups;
+      const doneGroups = isSearching
+        ? filterItemGroups(rawDoneGroups, searchQuery)
+        : rawDoneGroups;
+      const activeItemCount = isSearching
+        ? activeGroups.reduce((sum, g) => sum + g.entries.length, 0)
+        : Object.keys(activeItems).length;
+      const doneItemCount = isSearching
+        ? doneGroups.reduce((sum, g) => sum + g.entries.length, 0)
+        : Object.keys(doneItems).length;
 
       const renderGroups = (groups, sectionKey) =>
         groups.map(({ categoryName, categoryId, entries }) => {
           const key = `${sectionKey}:${categoryName}`;
-          const isOpen = !closedCategories.has(key);
+          const isOpen = isSearching || !closedCategories.has(key);
           return (
             <div key={categoryName}>
               <CategoryHeaderRow>
@@ -288,19 +303,20 @@ function ListOfItems({
         const allCollapsed = categoryNames.every((name) =>
           closedCategories.has(`${sectionKey}:${name}`),
         );
+        const sectionOpen = isSearching || openSections[sectionKey];
         return (
           <SectionBanner $accent={accent}>
             <SectionToggleButton
               type="button"
               $accent={accent}
-              $open={openSections[sectionKey]}
+              $open={sectionOpen}
               onClick={() => toggleSection(sectionKey)}
-              aria-expanded={openSections[sectionKey]}
+              aria-expanded={sectionOpen}
             >
               <ChevronIcon />
               {`${label} (${itemCount})`}
             </SectionToggleButton>
-            {openSections[sectionKey] && (
+            {!isSearching && openSections[sectionKey] && (
               <>
                 <IconButton
                   icon={CollapseAllIcon}
@@ -353,16 +369,22 @@ function ListOfItems({
             }
           />
           {triggerRow}
+          {isSearching &&
+            activeGroups.length === 0 &&
+            doneGroups.length === 0 && (
+              <EmptyMessage>{t("item.noSearchResults")}</EmptyMessage>
+            )}
           {activeGroups.length > 0 &&
             renderSectionBanner(
               "active",
               "ink",
               t("item.activeHeading"),
               activeGroups,
-              Object.keys(activeItems).length,
+              activeItemCount,
               [],
             )}
-          {openSections.active && renderGroups(activeGroups, "active")}
+          {(isSearching || openSections.active) &&
+            renderGroups(activeGroups, "active")}
           {doneGroups.length > 0 && (
             <>
               {renderSectionBanner(
@@ -370,10 +392,11 @@ function ListOfItems({
                 "fresh",
                 t("item.doneHeading"),
                 doneGroups,
-                Object.keys(doneItems).length,
+                doneItemCount,
                 deletableDoneIds,
               )}
-              {openSections.done && renderGroups(doneGroups, "done")}
+              {(isSearching || openSections.done) &&
+                renderGroups(doneGroups, "done")}
             </>
           )}
         </div>

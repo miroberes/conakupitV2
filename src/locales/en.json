@@ -47,6 +47,7 @@
   "item.clearDoneCountLabel": "Number of items to delete: {{count}}",
   "item.clearDoneWarning": "Items not yet in your catalog: {{items}}. If you want to save one to your catalog first, delete it individually — bulk delete skips that prompt.",
   "item.clearDonePartialFailure": "{{succeeded}} of {{total}} items deleted, the rest failed.",
+  "item.noSearchResults": "No items match your search",
 
   "list.myLists": "My lists",
   "list.createNew": "Create new list",

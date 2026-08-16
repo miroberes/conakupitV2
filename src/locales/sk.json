@@ -47,6 +47,7 @@
   "item.clearDoneCountLabel": "Počet položiek na zmazanie: {{count}}",
   "item.clearDoneWarning": "Položky, ktoré ešte nie sú vo vašom katalógu: {{items}}. Ak niektorú chcete najprv uložiť do katalógu, zmažte ju samostatne – hromadné mazanie ponuku na uloženie neponúka.",
   "item.clearDonePartialFailure": "{{succeeded}} z {{total}} položiek vymazaných, zvyšné zlyhali.",
+  "item.noSearchResults": "Žiadne položky nezodpovedajú hľadaniu",
 
   "list.myLists": "Moje zoznamy",
   "list.createNew": "Vytvoriť nový zoznam",
