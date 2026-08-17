@@ -70,4 +70,115 @@ describe("IncomingListSends", () => {
     expect(screen.getByRole("button", { name: "Prijať" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Odmietnuť" })).toBeDisabled();
   });
+
+  it("starts collapsed even when items are present", () => {
+    renderList({
+      sends: [
+        {
+          id: "send-1",
+          listName: "Nákup",
+          fromNickname: "alice",
+          items: [{ text: "Mlieko", categoryName: "Mliečne" }],
+        },
+      ],
+    });
+
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+  });
+
+  it("expands to show items grouped by category when the invite is tapped", async () => {
+    renderList({
+      sends: [
+        {
+          id: "send-1",
+          listName: "Nákup",
+          fromNickname: "alice",
+          items: [
+            { text: "Mlieko", categoryName: "Mliečne" },
+            { text: "Chlieb", categoryName: null },
+          ],
+        },
+      ],
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: /Nákup/ }));
+
+    expect(screen.getByText("Mliečne (1)")).toBeInTheDocument();
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(screen.getByText("Nezaradené (1)")).toBeInTheDocument();
+    expect(screen.getByText("Chlieb")).toBeInTheDocument();
+  });
+
+  it("collapses again on a second tap", async () => {
+    renderList({
+      sends: [
+        {
+          id: "send-1",
+          listName: "Nákup",
+          fromNickname: "alice",
+          items: [{ text: "Mlieko", categoryName: "Mliečne" }],
+        },
+      ],
+    });
+
+    const toggle = screen.getByRole("button", { name: /Nákup/ });
+    await userEvent.click(toggle);
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+
+    await userEvent.click(toggle);
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+  });
+
+  it("expands invites independently", async () => {
+    renderList({
+      sends: [
+        {
+          id: "send-1",
+          listName: "Nákup",
+          fromNickname: "alice",
+          items: [{ text: "Mlieko", categoryName: "Mliečne" }],
+        },
+        {
+          id: "send-2",
+          listName: "Darčeky",
+          fromNickname: "bob",
+          items: [{ text: "Sviečka", categoryName: null }],
+        },
+      ],
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: /Nákup/ }));
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(screen.queryByText("Sviečka")).not.toBeInTheDocument();
+  });
+
+  it("does not toggle the preview when clicking Accept or Decline", async () => {
+    const send = {
+      id: "send-1",
+      listName: "Nákup",
+      fromNickname: "alice",
+      items: [{ text: "Mlieko", categoryName: "Mliečne" }],
+    };
+    renderList({ sends: [send] });
+
+    await userEvent.click(screen.getByRole("button", { name: "Prijať" }));
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Odmietnuť" }));
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+  });
+
+  it("is not expandable when the invite has no items", () => {
+    renderList({
+      sends: [
+        { id: "send-1", listName: "Nákup", fromNickname: "alice", items: [] },
+      ],
+    });
+
+    expect(
+      screen.queryByRole("button", { name: /Nákup/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Nákup")).toBeInTheDocument();
+  });
 });
