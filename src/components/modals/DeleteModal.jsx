@@ -41,7 +41,19 @@ function DeleteModal({
   if (listDeleting) resolvedCaption = listDeleting;
 
   return (
-    <Modal onClose={cancel}>
+    <Modal
+      onClose={cancel}
+      footer={
+        <ButtonRow>
+          <Button visible btnType="ghost" clicked={cancel}>
+            {t("common.cancel")}
+          </Button>
+          <Button visible btnType="warning" clicked={confirm}>
+            {t("deleteModal.delete")}
+          </Button>
+        </ButtonRow>
+      }
+    >
       <Title>{t("deleteModal.title")}</Title>
       <Message>
         <Trans i18nKey="deleteModal.confirm" values={{ name: resolvedCaption }}>
@@ -50,14 +62,6 @@ function DeleteModal({
       </Message>
       {countLabel && <Message>{countLabel}</Message>}
       {warning && <Message>{warning}</Message>}
-      <ButtonRow>
-        <Button visible btnType="ghost" clicked={cancel}>
-          {t("common.cancel")}
-        </Button>
-        <Button visible btnType="warning" clicked={confirm}>
-          {t("deleteModal.delete")}
-        </Button>
-      </ButtonRow>
     </Modal>
   );
 }

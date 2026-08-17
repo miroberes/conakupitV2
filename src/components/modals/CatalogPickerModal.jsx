@@ -63,7 +63,6 @@ const CategoryLabel = styled.span`
 `;
 
 const FooterRow = styled.div`
-  margin-top: 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -143,7 +142,20 @@ function CatalogPickerModal({
   );
 
   return (
-    <Modal onClose={onClose} wide>
+    <Modal
+      onClose={onClose}
+      wide
+      footer={
+        <FooterRow>
+          <ManageLink type="button" onClick={onManage}>
+            {t("catalog.manage")}
+          </ManageLink>
+          <Button visible btnType="ghost" clicked={onClose}>
+            {t("common.close")}
+          </Button>
+        </FooterRow>
+      }
+    >
       <Title>{t("item.pickFromCatalog")}</Title>
       {errorMessage && (
         <ErrorText>
@@ -199,14 +211,6 @@ function CatalogPickerModal({
           )}
         </>
       )}
-      <FooterRow>
-        <ManageLink type="button" onClick={onManage}>
-          {t("catalog.manage")}
-        </ManageLink>
-        <Button visible btnType="ghost" clicked={onClose}>
-          {t("common.close")}
-        </Button>
-      </FooterRow>
     </Modal>
   );
 }

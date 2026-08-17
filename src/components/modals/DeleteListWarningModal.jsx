@@ -37,7 +37,19 @@ function DeleteListWarningModal({
   if (!visible) return null;
 
   return (
-    <Modal onClose={cancel}>
+    <Modal
+      onClose={cancel}
+      footer={
+        <ButtonRow>
+          <Button visible btnType="ghost" clicked={cancel}>
+            {t("common.cancel")}
+          </Button>
+          <Button visible clicked={onContinue}>
+            {t("deleteListWarning.continue")}
+          </Button>
+        </ButtonRow>
+      }
+    >
       <Title>{t("deleteListWarning.title")}</Title>
       <Message>
         {t("deleteListWarning.body", {
@@ -47,14 +59,6 @@ function DeleteListWarningModal({
           undone: undoneCount,
         })}
       </Message>
-      <ButtonRow>
-        <Button visible btnType="ghost" clicked={cancel}>
-          {t("common.cancel")}
-        </Button>
-        <Button visible clicked={onContinue}>
-          {t("deleteListWarning.continue")}
-        </Button>
-      </ButtonRow>
     </Modal>
   );
 }

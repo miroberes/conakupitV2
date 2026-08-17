@@ -36,7 +36,6 @@ const ButtonRow = styled.div`
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 16px;
 `;
 
 function AssignItemCategoryModal({
@@ -96,7 +95,23 @@ function AssignItemCategoryModal({
   };
 
   return (
-    <Modal onClose={handleSkip}>
+    <Modal
+      onClose={handleSkip}
+      footer={
+        <ButtonRow>
+          <Button visible btnType="ghost" clicked={handleSkip}>
+            {t("catalog.skip")}
+          </Button>
+          <Button
+            visible
+            clicked={handleConfirm}
+            disabled={submitting || !trimmedCategory}
+          >
+            {t("catalog.save")}
+          </Button>
+        </ButtonRow>
+      }
+    >
       <Title>{t("catalog.assignModalTitle")}</Title>
       <Message>
         <Trans i18nKey="catalog.assignModalPrompt" values={{ itemText }}>
@@ -121,18 +136,6 @@ function AssignItemCategoryModal({
           </ErrorText>
         )}
       </Field>
-      <ButtonRow>
-        <Button visible btnType="ghost" clicked={handleSkip}>
-          {t("catalog.skip")}
-        </Button>
-        <Button
-          visible
-          clicked={handleConfirm}
-          disabled={submitting || !trimmedCategory}
-        >
-          {t("catalog.save")}
-        </Button>
-      </ButtonRow>
     </Modal>
   );
 }

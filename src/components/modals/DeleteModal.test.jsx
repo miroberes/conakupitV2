@@ -129,4 +129,18 @@ describe("DeleteModal", () => {
 
     expect(screen.queryByText(/Počet položiek/)).not.toBeInTheDocument();
   });
+
+  it("calls cancel when the new X button is clicked", async () => {
+    const confirm = vi.fn();
+    const cancel = vi.fn();
+    renderModal({
+      visible: true,
+      confirm,
+      cancel,
+      listDeleting: "Nákup",
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Zatvoriť" }));
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
 });

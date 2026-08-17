@@ -28,7 +28,6 @@ const ButtonRow = styled.div`
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 16px;
 `;
 
 const CategorySection = styled.div`
@@ -58,7 +57,23 @@ function SaveItemToCatalogModal({
   if (!visible) return null;
 
   return (
-    <Modal onClose={onSkip}>
+    <Modal
+      onClose={onSkip}
+      footer={
+        <ButtonRow>
+          <Button visible btnType="ghost" clicked={onSkip}>
+            {t("catalog.skip")}
+          </Button>
+          <Button
+            visible
+            clicked={() => onSave(categoryName)}
+            disabled={!categoryName.trim()}
+          >
+            {t("catalog.save")}
+          </Button>
+        </ButtonRow>
+      }
+    >
       <Title>{t("catalog.saveModalTitle")}</Title>
       <Prompt>
         <Trans i18nKey="catalog.saveModalPrompt" values={{ itemText }}>
@@ -75,18 +90,6 @@ function SaveItemToCatalogModal({
           placeholder={t("catalog.categoryPlaceholder")}
         />
       </CategorySection>
-      <ButtonRow>
-        <Button visible btnType="ghost" clicked={onSkip}>
-          {t("catalog.skip")}
-        </Button>
-        <Button
-          visible
-          clicked={() => onSave(categoryName)}
-          disabled={!categoryName.trim()}
-        >
-          {t("catalog.save")}
-        </Button>
-      </ButtonRow>
     </Modal>
   );
 }

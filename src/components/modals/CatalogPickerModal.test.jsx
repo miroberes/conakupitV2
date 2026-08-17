@@ -228,4 +228,15 @@ describe("CatalogPickerModal", () => {
     expect(screen.getByText(/^Môj katalóg/)).toBeInTheDocument();
     expect(screen.queryByText("Jogurt")).not.toBeInTheDocument();
   });
+
+  it("calls onClose when the new X button is clicked (distinct from the footer Close button)", async () => {
+    const onClose = vi.fn();
+    renderModal(vi.fn(), { onClose });
+
+    const closeButtons = screen.getAllByRole("button", { name: "Zatvoriť" });
+    expect(closeButtons).toHaveLength(2);
+
+    await userEvent.click(closeButtons[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

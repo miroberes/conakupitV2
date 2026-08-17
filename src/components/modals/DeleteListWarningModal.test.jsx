@@ -53,4 +53,12 @@ describe("DeleteListWarningModal", () => {
     await userEvent.click(screen.getByText("Zrušiť"));
     expect(cancel).toHaveBeenCalledTimes(1);
   });
+
+  it("calls cancel when the new X button is clicked", async () => {
+    const cancel = vi.fn();
+    renderModal({ ...baseProps, cancel });
+
+    await userEvent.click(screen.getByRole("button", { name: "Zatvoriť" }));
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
 });

@@ -65,7 +65,6 @@ const RemoveBtn = styled.button`
 `;
 
 const CloseRow = styled.div`
-  margin-top: 20px;
   display: flex;
   justify-content: flex-end;
 `;
@@ -103,7 +102,16 @@ function ShareListModal({
   };
 
   return (
-    <Modal onClose={onClose}>
+    <Modal
+      onClose={onClose}
+      footer={
+        <CloseRow>
+          <Button visible btnType="ghost" clicked={onClose}>
+            {t("common.close")}
+          </Button>
+        </CloseRow>
+      }
+    >
       <Title>{t("list.share")}</Title>
 
       <Field>
@@ -134,12 +142,6 @@ function ShareListModal({
           ))}
         </MembersList>
       )}
-
-      <CloseRow>
-        <Button visible btnType="ghost" clicked={onClose}>
-          {t("common.close")}
-        </Button>
-      </CloseRow>
     </Modal>
   );
 }
