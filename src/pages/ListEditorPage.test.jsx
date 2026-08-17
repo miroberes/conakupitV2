@@ -2,15 +2,17 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import "../i18n";
 import { useAuth } from "../contexts/AuthContext";
 import { useLists } from "../contexts/ListsContext";
+import { useCatalog } from "../contexts/CatalogContext";
 import theme from "../theme";
 import ListEditorPage from "./ListEditorPage";
 
 vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
 vi.mock("../contexts/ListsContext", () => ({ useLists: vi.fn() }));
+vi.mock("../contexts/CatalogContext", () => ({ useCatalog: vi.fn() }));
 vi.mock("react-router-dom", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: vi.fn() };
@@ -23,7 +25,21 @@ const baseLists = {
   listsError: null,
   clearListsError: vi.fn(),
   unreadNoteItems: [],
+  incomingListSends: [],
+  acceptListSend: vi.fn(),
+  declineListSend: vi.fn(),
 };
+
+const baseCatalog = {
+  categories: [],
+  isInCatalog: () => false,
+  saveToCatalog: vi.fn(),
+  resolveOwnCategoryId: vi.fn(),
+};
+
+beforeEach(() => {
+  useCatalog.mockReturnValue(baseCatalog);
+});
 
 function renderPage() {
   return render(
@@ -254,5 +270,125 @@ describe("ListEditorPage unread notification dot", () => {
     renderPage();
 
     expect(screen.queryByTestId("unread-dot")).not.toBeInTheDocument();
+  });
+});
+
+describe("ListEditorPage incoming list sends", () => {
+  function setup(listsOverrides = {}, catalogOverrides = {}) {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({ ...baseLists, ...listsOverrides });
+    useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
+    useNavigate.mockReturnValue(vi.fn());
+  }
+
+  it("renders a pending invite and hides the section when there are none", () => {
+    setup();
+    renderPage();
+    expect(screen.queryByText("Čakajúce pozvánky")).not.toBeInTheDocument();
+  });
+
+  it("shows a pending invite with its sender", () => {
+    setup({
+      incomingListSends: [
+        { id: "send-1", listName: "Chalupa", fromNickname: "bob", items: [] },
+      ],
+    });
+    renderPage();
+
+    expect(screen.getByText("Čakajúce pozvánky")).toBeInTheDocument();
+    expect(screen.getByText("Chalupa")).toBeInTheDocument();
+    expect(screen.getByText("od bob")).toBeInTheDocument();
+  });
+
+  it("declines an invite by id", async () => {
+    const declineListSend = vi.fn().mockResolvedValue();
+    setup({
+      incomingListSends: [
+        { id: "send-1", listName: "Chalupa", fromNickname: "bob", items: [] },
+      ],
+      declineListSend,
+    });
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: "Odmietnuť" }));
+
+    expect(declineListSend).toHaveBeenCalledWith("send-1");
+  });
+
+  it("accepts an invite: resolves each unique category once, skips catalog items already in the catalog, and computes a collision-safe slug", async () => {
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-mliecne");
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-mliecne");
+    const acceptListSend = vi.fn().mockResolvedValue();
+    setup(
+      {
+        lists: {
+          list1: {
+            listName: "Chalupa",
+            ownerId: "user-1",
+            listSlug: "chalupa",
+          },
+        },
+        acceptListSend,
+        incomingListSends: [
+          {
+            id: "send-1",
+            listName: "Chalupa",
+            fromNickname: "bob",
+            items: [
+              { text: "Mlieko", categoryName: "Mliečne" },
+              { text: "Maslo", categoryName: "Mliečne" },
+              { text: "Baterka", categoryName: null },
+            ],
+          },
+        ],
+      },
+      { resolveOwnCategoryId, saveToCatalog, isInCatalog: () => false },
+    );
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: "Prijať" }));
+
+    expect(resolveOwnCategoryId).toHaveBeenCalledTimes(1);
+    expect(resolveOwnCategoryId).toHaveBeenCalledWith("Mliečne");
+    expect(saveToCatalog).toHaveBeenCalledTimes(2);
+    expect(saveToCatalog).toHaveBeenCalledWith("Mlieko", "Mliečne");
+    expect(saveToCatalog).toHaveBeenCalledWith("Maslo", "Mliečne");
+    expect(acceptListSend).toHaveBeenCalledWith(
+      "send-1",
+      [
+        { text: "Mlieko", categoryId: "cat-mliecne" },
+        { text: "Maslo", categoryId: "cat-mliecne" },
+        { text: "Baterka", categoryId: null },
+      ],
+      "Chalupa",
+      "chalupa-2",
+    );
+  });
+
+  it("skips the catalog save for an item already in the recipient's catalog", async () => {
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-1");
+    const acceptListSend = vi.fn().mockResolvedValue();
+    setup(
+      {
+        acceptListSend,
+        incomingListSends: [
+          {
+            id: "send-1",
+            listName: "Chalupa",
+            fromNickname: "bob",
+            items: [{ text: "Mlieko", categoryName: "Mliečne" }],
+          },
+        ],
+      },
+      { resolveOwnCategoryId, saveToCatalog, isInCatalog: () => true },
+    );
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: "Prijať" }));
+
+    expect(saveToCatalog).not.toHaveBeenCalled();
   });
 });

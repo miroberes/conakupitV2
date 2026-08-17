@@ -4,8 +4,10 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { useLists } from "../contexts/ListsContext";
 import { useAuth } from "../contexts/AuthContext";
+import { useCatalog } from "../contexts/CatalogContext";
 import ListOfLists from "../components/lists/ListOfLists";
 import ListModal from "../components/modals/ListModal";
+import IncomingListSends from "../components/lists/IncomingListSends";
 import { isNameTooShort } from "../utils/listValidation";
 import { hasSlugCollision, slugify } from "../utils/slug";
 
@@ -43,11 +45,16 @@ function ListEditorPage() {
     listsError,
     clearListsError,
     unreadNoteItems,
+    incomingListSends,
+    acceptListSend,
+    declineListSend,
   } = useLists();
+  const { resolveOwnCategoryId, isInCatalog, saveToCatalog } = useCatalog();
 
   const [newListName, setNewListName] = useState("");
   const [isListModalVisible, setIsListModalVisible] = useState(false);
   const [localError, setLocalError] = useState(null);
+  const [respondingSendId, setRespondingSendId] = useState(null);
 
   if (!user) {
     return (
@@ -105,6 +112,68 @@ function ListEditorPage() {
     clearListsError();
   };
 
+  const declineSendHandler = async (sendId) => {
+    setRespondingSendId(sendId);
+    try {
+      await declineListSend(sendId);
+    } catch (err) {
+      setLocalError(err.message);
+    } finally {
+      setRespondingSendId(null);
+    }
+  };
+
+  const acceptSendHandler = async (send) => {
+    setRespondingSendId(send.id);
+    try {
+      const resolvedCategoryIds = new Map();
+      const addedToCatalog = new Set();
+      const resolvedItems = [];
+
+      for (let i = 0; i < send.items.length; i += 1) {
+        const item = send.items[i];
+        let categoryId = null;
+        if (item.categoryName) {
+          if (resolvedCategoryIds.has(item.categoryName)) {
+            categoryId = resolvedCategoryIds.get(item.categoryName);
+          } else {
+            // Sequential on purpose: resolveOwnCategoryId reads/creates
+            // against Firestore, and this loop's local resolvedCategoryIds
+            // cache only stays correct if each name is resolved before the
+            // next lookup runs. React's `categories` state won't reflect a
+            // just-created category until the next snapshot round-trip, so
+            // parallel calls for the same name would each miss it and
+            // create duplicate categories.
+            // eslint-disable-next-line no-await-in-loop
+            categoryId = await resolveOwnCategoryId(item.categoryName);
+            resolvedCategoryIds.set(item.categoryName, categoryId);
+          }
+          const catalogKey = item.text.trim().toLowerCase();
+          if (!isInCatalog(item.text) && !addedToCatalog.has(catalogKey)) {
+            // eslint-disable-next-line no-await-in-loop
+            await saveToCatalog(item.text, item.categoryName);
+            addedToCatalog.add(catalogKey);
+          }
+        }
+        resolvedItems.push({ text: item.text, categoryId });
+      }
+
+      const baseSlug = slugify(send.listName);
+      let slug = baseSlug;
+      let suffix = 2;
+      while (hasSlugCollision(lists, user.uid, slug)) {
+        slug = `${baseSlug}-${suffix}`;
+        suffix += 1;
+      }
+
+      await acceptListSend(send.id, resolvedItems, send.listName, slug);
+    } catch (err) {
+      setLocalError(err.message);
+    } finally {
+      setRespondingSendId(null);
+    }
+  };
+
   const error = listsError || localError;
   const unreadListIds = new Set(unreadNoteItems.map((entry) => entry.listId));
 
@@ -121,6 +190,13 @@ function ListEditorPage() {
         listModalInputChangeHandler={(e) => setNewListName(e.target.value)}
         listNameModalInputValue={newListName}
         onListSubmit={listCreateSubmitHandler}
+      />
+
+      <IncomingListSends
+        sends={incomingListSends}
+        respondingId={respondingSendId}
+        onAccept={acceptSendHandler}
+        onDecline={declineSendHandler}
       />
 
       <ListOfLists
