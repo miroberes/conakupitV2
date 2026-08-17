@@ -13,6 +13,7 @@ const colors = {
     freshTint: "rgba(63, 122, 82, 0.1)",
     danger: "#b3261e",
     dangerTint: "rgba(179, 38, 30, 0.08)",
+    clay: "#b5651d",
   },
   dark: {
     bg: "#17181a",
@@ -28,6 +29,7 @@ const colors = {
     freshTint: "rgba(116, 181, 132, 0.14)",
     danger: "#e5877e",
     dangerTint: "rgba(229, 135, 126, 0.12)",
+    clay: "#e0955a",
   },
 };
 

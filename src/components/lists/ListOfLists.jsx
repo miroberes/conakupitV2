@@ -70,7 +70,7 @@ const UnreadDot = styled.span`
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: ${(props) => props.theme.colors.ink};
+  background: ${(props) => props.theme.colors.clay};
 `;
 
 const EmptyState = styled.div`
