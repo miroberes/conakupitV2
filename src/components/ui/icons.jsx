@@ -99,6 +99,26 @@ export function ShareIcon(props) {
   );
 }
 
+export function SendIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path
+        d="M3 10L17 3.5 12.5 17 9.5 11.5 3 10Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M17 3.5L9.5 11.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function LogoutIcon(props) {
   return (
     <svg {...base} {...props}>
