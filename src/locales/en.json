@@ -121,6 +121,11 @@
   "share.userNotFound": "No user found with this email address.",
   "share.cannotShareWithSelf": "You can't share a list with yourself.",
 
+  "listSends.pendingTitle": "Pending invites",
+  "listSends.from": "from {{nickname}}",
+  "listSends.accept": "Accept",
+  "listSends.decline": "Decline",
+
   "notes.title": "Discussion: {{itemText}}",
   "notes.empty": "No notes yet",
   "notes.placeholder": "Write a note...",
