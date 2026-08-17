@@ -11,6 +11,7 @@ import ListEditorForm from "../components/ListEditorForm/ListEditorForm";
 import Modal from "../components/ui/Modal";
 import ListModal from "../components/modals/ListModal";
 import ShareListModal from "../components/modals/ShareListModal";
+import SendListModal from "../components/modals/SendListModal";
 import AssignItemCategoryModal from "../components/modals/AssignItemCategoryModal";
 import SaveItemToCatalogModal from "../components/modals/SaveItemToCatalogModal";
 import MoveItemCategoryForm from "../components/modals/MoveItemCategoryForm";
@@ -27,6 +28,7 @@ import {
   DeleteIcon,
   EditIcon,
   SearchIcon,
+  SendIcon,
   ShareIcon,
 } from "../components/ui/icons";
 import { isDuplicateListItem, isNameTooShort } from "../utils/listValidation";
@@ -108,6 +110,7 @@ function ListDetailsPage() {
     markItemDone,
     markItemUndone,
     shareList,
+    sendList,
     removeShare,
     clearListsError,
     openNotesItemId,
@@ -236,6 +239,7 @@ function ListDetailsPage() {
   const [isListModalVisible, setIsListModalVisible] = useState(false);
   const [listDeleteStep, setListDeleteStep] = useState(null); // null | "warning" | "confirm"
   const [isSharing, setIsSharing] = useState(false);
+  const [isSendingList, setIsSendingList] = useState(false);
   const [localError, setLocalError] = useState(null);
   const [pendingCategoryAssignment, setPendingCategoryAssignment] =
     useState(null);
@@ -626,6 +630,23 @@ function ListDetailsPage() {
     }
   };
 
+  const buildListSendSnapshot = () => {
+    const itemsArray = items ? Object.values(items) : [];
+    return itemsArray.map((item) => ({
+      text: item.listItemText,
+      categoryName:
+        categories.find((c) => c.id === item.categoryId)?.name ?? null,
+    }));
+  };
+
+  const handleSendList = async (email) => {
+    try {
+      await sendList(list.listName, buildListSendSnapshot(), email);
+    } catch (err) {
+      setLocalError(err.message);
+    }
+  };
+
   // ---- List search ----
 
   const toggleListSearch = () => {
@@ -693,6 +714,13 @@ function ListDetailsPage() {
             icon={ShareIcon}
             altName={t("list.share")}
             clicked={() => setIsSharing(true)}
+          />
+        )}
+        {!isSearchingList && isCurrentListOwner && (
+          <IconButton
+            icon={SendIcon}
+            altName={t("list.send")}
+            clicked={() => setIsSendingList(true)}
           />
         )}
         {!isSearchingList && isCurrentListOwner && (
@@ -915,6 +943,13 @@ function ListDetailsPage() {
           onShare={handleShare}
           onRemoveShare={handleRemoveShare}
           onClose={() => setIsSharing(false)}
+        />
+      )}
+
+      {isSendingList && (
+        <SendListModal
+          onSend={handleSendList}
+          onClose={() => setIsSendingList(false)}
         />
       )}
 
