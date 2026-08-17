@@ -117,10 +117,10 @@ describe("IconButton", () => {
     ).toBeInTheDocument();
   });
 
-  it("colors the badge dot with the ink theme token", () => {
+  it("colors the badge dot with the clay theme token", () => {
     const { container } = renderButton({ badge: true });
     expect(container.querySelector('[data-testid="unread-dot"]')).toHaveStyle({
-      background: theme.colors.ink,
+      background: theme.colors.clay,
     });
   });
 });
