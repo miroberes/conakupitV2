@@ -36,8 +36,14 @@ function ListEditorPage() {
   const { user } = useAuth();
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { lists, loadingLists, createList, listsError, clearListsError } =
-    useLists();
+  const {
+    lists,
+    loadingLists,
+    createList,
+    listsError,
+    clearListsError,
+    unreadNoteItems,
+  } = useLists();
 
   const [newListName, setNewListName] = useState("");
   const [isListModalVisible, setIsListModalVisible] = useState(false);
@@ -100,6 +106,7 @@ function ListEditorPage() {
   };
 
   const error = listsError || localError;
+  const unreadListIds = new Set(unreadNoteItems.map((entry) => entry.listId));
 
   return (
     <div>
@@ -121,6 +128,7 @@ function ListEditorPage() {
         clicked={listClickHandler}
         loadingLists={loadingLists}
         onCreateList={listCreateClickHandler}
+        unreadListIds={unreadListIds}
       />
     </div>
   );

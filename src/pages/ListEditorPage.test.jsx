@@ -22,6 +22,7 @@ const baseLists = {
   createList: vi.fn(),
   listsError: null,
   clearListsError: vi.fn(),
+  unreadNoteItems: [],
 };
 
 function renderPage() {
@@ -201,5 +202,57 @@ describe("ListEditorPage list creation", () => {
     );
 
     expect(createList).toHaveBeenCalledWith("Chalupa", "chalupa");
+  });
+});
+
+describe("ListEditorPage unread notification dot", () => {
+  it("shows a dot on a list that has an unread note", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: {
+        list1: { listName: "Nákup", ownerId: "user-1", listSlug: "nakup" },
+        list2: {
+          listName: "Drogéria",
+          ownerId: "user-1",
+          listSlug: "drogeria",
+        },
+      },
+      unreadNoteItems: [
+        {
+          listId: "list1",
+          ownerId: "user-1",
+          listSlug: "nakup",
+          listName: "Nákup",
+          itemId: "item1",
+          itemText: "Mlieko",
+          lastNoteAt: null,
+        },
+      ],
+    });
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderPage();
+
+    expect(screen.getAllByTestId("unread-dot")).toHaveLength(1);
+  });
+
+  it("shows no dot when there are no unread notes", () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: {
+        list1: { listName: "Nákup", ownerId: "user-1", listSlug: "nakup" },
+      },
+    });
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderPage();
+
+    expect(screen.queryByTestId("unread-dot")).not.toBeInTheDocument();
   });
 });

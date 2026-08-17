@@ -57,6 +57,14 @@ const Chevron = styled(ChevronIcon)`
   color: ${(props) => props.theme.colors.textMuted};
 `;
 
+const UnreadDot = styled.span`
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ${(props) => props.theme.colors.ink};
+`;
+
 const EmptyState = styled.div`
   padding: 24px 12px;
   text-align: center;
@@ -64,7 +72,13 @@ const EmptyState = styled.div`
   font-size: 0.9rem;
 `;
 
-function ListOfLists({ lists, clicked, loadingLists, onCreateList }) {
+function ListOfLists({
+  lists,
+  clicked,
+  loadingLists,
+  onCreateList,
+  unreadListIds = new Set(),
+}) {
   const { user } = useAuth();
   const { t } = useTranslation();
 
@@ -113,6 +127,9 @@ function ListOfLists({ lists, clicked, loadingLists, onCreateList }) {
                   <OwnerTag>({ownerNickname})</OwnerTag>
                 )}
               </ListName>
+              {unreadListIds.has(listId) && (
+                <UnreadDot data-testid="unread-dot" />
+              )}
               <Chevron />
             </ListRowStyled>
           );

@@ -255,4 +255,39 @@ test.describe("item notes", () => {
 
     await expect(page.getByText("Nové poznámky")).toHaveCount(0);
   });
+
+  test("the list-of-lists view shows an unread-notes dot on a list containing an unread note, not on others", async ({
+    page,
+  }) => {
+    await login(page, BOB);
+    await page.click("text=Nákup");
+    await page.waitForSelector("text=Chlieb");
+
+    const chliebRow = page.locator("text=Chlieb").locator("xpath=../..");
+    await chliebRow.getByRole("button", { name: "diskusia k položke" }).click();
+    await page.getByPlaceholder("Napíšte poznámku...").fill("Skús eshop X");
+    await page.getByText("Pridať poznámku").click();
+
+    // Switch to Alice, who owns both "Nákup" (shared with Bob) and
+    // "Darčeky" (not shared) - lands on the list-of-lists view.
+    await openNav(page);
+    await page.getByRole("button", { name: /^bob/ }).click();
+    // Logout lives on the profile page, not directly in the user menu
+    // (see commit c071774) - follow the "Profil" link there first.
+    await page.getByRole("link", { name: "Profil" }).click();
+    await page.waitForURL("**/profile");
+    await page.getByRole("button", { name: "Odhlásiť" }).click();
+    await page.waitForURL("**/");
+    await page.getByRole("link", { name: "Prihlásenie" }).click();
+    await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
+    await page.getByPlaceholder("heslo").fill(ALICE.password);
+    await page.getByRole("button", { name: "Prihlásenie" }).click();
+    await page.waitForURL("**/list-editor");
+    await page.getByText("Moje zoznamy").waitFor();
+
+    const nakupRow = page.locator("text=Nákup").locator("xpath=..");
+    const darcekyRow = page.locator("text=Darčeky").locator("xpath=..");
+    await expect(nakupRow.getByTestId("unread-dot")).toBeVisible();
+    await expect(darcekyRow.getByTestId("unread-dot")).toHaveCount(0);
+  });
 });
