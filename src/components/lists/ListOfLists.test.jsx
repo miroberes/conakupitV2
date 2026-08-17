@@ -17,7 +17,7 @@ vi.mock("../../services/auth", () => ({
   fetchNicknames: vi.fn().mockResolvedValue({}),
 }));
 
-function renderLists(lists, clicked = () => {}) {
+function renderLists(lists, clicked = () => {}, extraProps = {}) {
   return render(
     <ThemeProvider theme={theme}>
       <ListOfLists
@@ -25,6 +25,7 @@ function renderLists(lists, clicked = () => {}) {
         clicked={clicked}
         loadingLists={false}
         onCreateList={() => {}}
+        {...extraProps}
       />
     </ThemeProvider>,
   );
@@ -131,5 +132,46 @@ describe("ListOfLists translated labels", () => {
     renderLists({});
 
     expect(screen.getByText("Nemáte žiadne zoznamy")).toBeInTheDocument();
+  });
+});
+
+describe("ListOfLists unread notification dot", () => {
+  const LISTS = {
+    list1: {
+      listName: "Nákup",
+      ownerId: CURRENT_USER.uid,
+      listSlug: "nakup",
+    },
+    list2: {
+      listName: "Drogéria",
+      ownerId: CURRENT_USER.uid,
+      listSlug: "drogeria",
+    },
+  };
+
+  it("shows a dot on a list that has an unread note", () => {
+    renderLists(LISTS, () => {}, { unreadListIds: new Set(["list1"]) });
+
+    expect(screen.getAllByTestId("unread-dot")).toHaveLength(1);
+  });
+
+  it("shows no dot on a list with no unread notes", () => {
+    renderLists(LISTS, () => {}, { unreadListIds: new Set() });
+
+    expect(screen.queryByTestId("unread-dot")).not.toBeInTheDocument();
+  });
+
+  it("shows a dot per list, independently, when multiple lists have unread notes", () => {
+    renderLists(LISTS, () => {}, {
+      unreadListIds: new Set(["list1", "list2"]),
+    });
+
+    expect(screen.getAllByTestId("unread-dot")).toHaveLength(2);
+  });
+
+  it("defaults to no dots when unreadListIds isn't provided", () => {
+    renderLists(LISTS);
+
+    expect(screen.queryByTestId("unread-dot")).not.toBeInTheDocument();
   });
 });
