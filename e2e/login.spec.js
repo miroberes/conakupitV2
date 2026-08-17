@@ -57,7 +57,7 @@ test.describe("login flow", () => {
     ).not.toBeVisible();
   });
 
-  test("logs out via the user menu back to the login prompt", async ({
+  test("logs out via the profile page back to the login prompt", async ({
     page,
   }, testInfo) => {
     await login(page, ALICE);
@@ -65,10 +65,12 @@ test.describe("login flow", () => {
     await openNav(page);
     await page.getByRole("button", { name: /^alice/ }).click();
 
-    const logoutLink = page.getByRole("link", { name: "Odhlásiť" });
-    await expect(logoutLink).toBeVisible();
+    // Logout lives on the profile page, not directly in the user menu
+    // (see commit c071774) - the dropdown only offers a "Profil" link.
+    const profileLink = page.getByRole("link", { name: "Profil" });
+    await expect(profileLink).toBeVisible();
 
-    const box = await logoutLink.boundingBox();
+    const box = await profileLink.boundingBox();
     const viewport = page.viewportSize();
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
@@ -77,7 +79,9 @@ test.describe("login flow", () => {
       path: `e2e/screenshots/${testInfo.project.name}-user-menu-open.png`,
     });
 
-    await logoutLink.click();
+    await profileLink.click();
+    await page.waitForURL("**/profile");
+    await page.getByRole("button", { name: "Odhlásiť" }).click();
     await page.waitForURL("**/");
     await expect(page.getByRole("link", { name: "Prihlásenie" })).toBeVisible();
   });

@@ -39,7 +39,11 @@ test.describe("item notes", () => {
     // also delete it (owner override), without deleting it yet.
     await openNav(page);
     await page.getByRole("button", { name: /^bob/ }).click();
-    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    // Logout lives on the profile page, not directly in the user menu
+    // (see commit c071774) - follow the "Profil" link there first.
+    await page.getByRole("link", { name: "Profil" }).click();
+    await page.waitForURL("**/profile");
+    await page.getByRole("button", { name: "Odhlásiť" }).click();
     await page.waitForURL("**/");
     await page.getByRole("link", { name: "Prihlásenie" }).click();
     await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
@@ -125,7 +129,11 @@ test.describe("item notes", () => {
     // Switch to Alice.
     await openNav(page);
     await page.getByRole("button", { name: /^bob/ }).click();
-    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    // Logout lives on the profile page, not directly in the user menu
+    // (see commit c071774) - follow the "Profil" link there first.
+    await page.getByRole("link", { name: "Profil" }).click();
+    await page.waitForURL("**/profile");
+    await page.getByRole("button", { name: "Odhlásiť" }).click();
     await page.waitForURL("**/");
     await page.getByRole("link", { name: "Prihlásenie" }).click();
     await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
@@ -156,7 +164,11 @@ test.describe("item notes", () => {
     // Switch back to Bob to add a second note.
     await openNav(page);
     await page.getByRole("button", { name: /^alice/ }).click();
-    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    // Logout lives on the profile page, not directly in the user menu
+    // (see commit c071774) - follow the "Profil" link there first.
+    await page.getByRole("link", { name: "Profil" }).click();
+    await page.waitForURL("**/profile");
+    await page.getByRole("button", { name: "Odhlásiť" }).click();
     await page.waitForURL("**/");
     await page.getByRole("link", { name: "Prihlásenie" }).click();
     await page.getByPlaceholder("e-mailová adresa").fill(BOB.email);
@@ -175,7 +187,11 @@ test.describe("item notes", () => {
     // Switch back to Alice.
     await openNav(page);
     await page.getByRole("button", { name: /^bob/ }).click();
-    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    // Logout lives on the profile page, not directly in the user menu
+    // (see commit c071774) - follow the "Profil" link there first.
+    await page.getByRole("link", { name: "Profil" }).click();
+    await page.waitForURL("**/profile");
+    await page.getByRole("button", { name: "Odhlásiť" }).click();
     await page.waitForURL("**/");
     await page.getByRole("link", { name: "Prihlásenie" }).click();
     await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
@@ -218,7 +234,11 @@ test.describe("item notes", () => {
     // Switch to Alice, and have her open the unrelated "Darčeky" list.
     await openNav(page);
     await page.getByRole("button", { name: /^bob/ }).click();
-    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    // Logout lives on the profile page, not directly in the user menu
+    // (see commit c071774) - follow the "Profil" link there first.
+    await page.getByRole("link", { name: "Profil" }).click();
+    await page.waitForURL("**/profile");
+    await page.getByRole("button", { name: "Odhlásiť" }).click();
     await page.waitForURL("**/");
     await page.getByRole("link", { name: "Prihlásenie" }).click();
     await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
