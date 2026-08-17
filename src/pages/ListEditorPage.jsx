@@ -144,13 +144,11 @@ function ListEditorPage() {
             // just-created category until the next snapshot round-trip, so
             // parallel calls for the same name would each miss it and
             // create duplicate categories.
-            // eslint-disable-next-line no-await-in-loop
             categoryId = await resolveOwnCategoryId(item.categoryName);
             resolvedCategoryIds.set(item.categoryName, categoryId);
           }
           const catalogKey = item.text.trim().toLowerCase();
           if (!isInCatalog(item.text) && !addedToCatalog.has(catalogKey)) {
-            // eslint-disable-next-line no-await-in-loop
             await saveToCatalog(item.text, item.categoryName);
             addedToCatalog.add(catalogKey);
           }
