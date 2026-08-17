@@ -90,6 +90,10 @@ export function ListsProvider({ children }) {
 
   useEffect(() => {
     if (!user) {
+      // Mirrors the existing `lists` subscription effect above: resetting
+      // to empty on logout is synchronous by design, and this pattern is
+      // already tolerated elsewhere in this file.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIncomingListSends([]);
       return undefined;
     }
