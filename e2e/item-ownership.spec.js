@@ -62,7 +62,11 @@ test.describe("shared-list item ownership", () => {
     // navigation avoids both.
     await openNav(page);
     await page.getByRole("button", { name: /^bob/ }).click();
-    await page.getByRole("link", { name: "Odhlásiť" }).click();
+    // Logout lives on the profile page, not directly in the user menu
+    // (see commit c071774) - follow the "Profil" link there first.
+    await page.getByRole("link", { name: "Profil" }).click();
+    await page.waitForURL("**/profile");
+    await page.getByRole("button", { name: "Odhlásiť" }).click();
     await page.waitForURL("**/");
     await page.getByRole("link", { name: "Prihlásenie" }).click();
     await page.getByPlaceholder("e-mailová adresa").fill(ALICE.email);
