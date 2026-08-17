@@ -28,6 +28,12 @@ import {
   updateItem as serviceUpdateItem,
   updateList as serviceUpdateList,
 } from "../services/lists";
+import {
+  acceptListSend as serviceAcceptListSend,
+  createListSend as serviceCreateListSend,
+  declineListSend as serviceDeclineListSend,
+  subscribeToIncomingListSends,
+} from "../services/listSends";
 import computeUnreadNoteItems from "../utils/computeUnreadNoteItems";
 import { slugify } from "../utils/slug";
 import { useAuth } from "./AuthContext";
@@ -45,6 +51,7 @@ export function ListsProvider({ children }) {
   const [itemsListId, setItemsListId] = useState(null);
   const [loadingItems, setLoadingItems] = useState(false);
   const [listsError, setListsError] = useState(null);
+  const [incomingListSends, setIncomingListSends] = useState([]);
 
   const itemsUnsubRef = useRef(null);
   const [otherListsItems, setOtherListsItems] = useState({});
@@ -78,6 +85,19 @@ export function ListsProvider({ children }) {
       },
     );
 
+    return () => unsubscribe();
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setIncomingListSends([]);
+      return undefined;
+    }
+    const unsubscribe = subscribeToIncomingListSends(
+      user.uid,
+      setIncomingListSends,
+      (err) => setListsError(err.message),
+    );
     return () => unsubscribe();
   }, [user]);
 
@@ -346,6 +366,41 @@ export function ListsProvider({ children }) {
     await serviceRemoveShare(listId, uid);
   };
 
+  const sendList = async (listName, items, email) => {
+    if (!user || !profile?.nickname) return;
+    const invitee = await findUserByEmail(email);
+    if (!invitee) {
+      setListsError(t("share.userNotFound"));
+      return;
+    }
+    if (invitee.uid === user.uid) {
+      setListsError(t("share.cannotShareWithSelf"));
+      return;
+    }
+    await serviceCreateListSend(
+      user.uid,
+      profile.nickname,
+      invitee.uid,
+      listName,
+      items,
+    );
+  };
+
+  const declineListSend = async (sendId) => {
+    await serviceDeclineListSend(sendId);
+  };
+
+  const acceptListSend = async (sendId, resolvedItems, listName, listSlug) => {
+    if (!user) return;
+    await serviceAcceptListSend(
+      sendId,
+      resolvedItems,
+      user.uid,
+      listName,
+      listSlug,
+    );
+  };
+
   const clearListsError = () => setListsError(null);
 
   const unreadNoteItems = useMemo(
@@ -390,6 +445,10 @@ export function ListsProvider({ children }) {
     markItemUndone,
     shareList,
     removeShare,
+    incomingListSends,
+    sendList,
+    declineListSend,
+    acceptListSend,
     clearListsError,
     openNotesItemId,
     notes,
