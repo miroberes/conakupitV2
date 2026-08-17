@@ -537,15 +537,25 @@ describe("CatalogManageModal", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a flat cross-category list of matches while searching, each with its category label", async () => {
+  it("shows a flat list of matches while searching, each with its category label", async () => {
+    renderModal();
+    await userEvent.type(
+      screen.getByPlaceholderText("Hľadať v katalógu"),
+      "Mli",
+    );
+
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+  });
+
+  it("no longer matches purely on the owning category's name", async () => {
     renderModal();
     await userEvent.type(
       screen.getByPlaceholderText("Hľadať v katalógu"),
       "Mliečne",
     );
 
-    expect(screen.getByText("Mlieko")).toBeInTheDocument();
-    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
   });
 
   it("keeps the edit action working on a search result", async () => {

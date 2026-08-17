@@ -179,19 +179,30 @@ describe("CatalogPickerModal", () => {
     expect(onManage).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a flat cross-category list of matches while searching, each with its category label", async () => {
+  it("shows a flat list of matches while searching, each with its category label", async () => {
+    renderModal();
+    await userEvent.type(
+      screen.getByPlaceholderText("Hľadať v katalógu"),
+      "Jog",
+    );
+
+    expect(screen.getByText("Jogurt")).toBeInTheDocument();
+    expect(screen.getByText("Mliečne")).toBeInTheDocument();
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+  });
+
+  it("no longer matches purely on the owning category's name", async () => {
     renderModal();
     await userEvent.type(
       screen.getByPlaceholderText("Hľadať v katalógu"),
       "Mliečne",
     );
 
-    // Neither item's own text contains "Mliečne" - both match via their
-    // owning category's name.
-    expect(screen.getByText("Mlieko")).toBeInTheDocument();
-    expect(screen.getByText("Jogurt")).toBeInTheDocument();
-    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
-    expect(screen.getAllByText("Mliečne")).toHaveLength(2);
+    // Neither item's own text begins with "Mliečne" - category-name-only
+    // matching was dropped.
+    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Jogurt")).not.toBeInTheDocument();
   });
 
   it("calls onPick when a search result is clicked", async () => {
