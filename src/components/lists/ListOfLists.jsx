@@ -32,8 +32,16 @@ const ListRowStyled = styled.div`
   }
 `;
 
-const ListName = styled.span`
+const ListNameRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex: 1;
+  min-width: 0;
+`;
+
+const ListName = styled.span`
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -121,15 +129,17 @@ function ListOfLists({
               key={listId}
               onClick={() => clicked(listId, listData)}
             >
-              <ListName>
-                {listData.listName}
-                {!isOwner && ownerNickname && (
-                  <OwnerTag>({ownerNickname})</OwnerTag>
+              <ListNameRow>
+                <ListName>
+                  {listData.listName}
+                  {!isOwner && ownerNickname && (
+                    <OwnerTag>({ownerNickname})</OwnerTag>
+                  )}
+                </ListName>
+                {unreadListIds.has(listId) && (
+                  <UnreadDot data-testid="unread-dot" />
                 )}
-              </ListName>
-              {unreadListIds.has(listId) && (
-                <UnreadDot data-testid="unread-dot" />
-              )}
+              </ListNameRow>
               <Chevron />
             </ListRowStyled>
           );
