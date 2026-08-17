@@ -204,13 +204,23 @@ service cloud.firestore {
     }
 
     match /listSends/{sendId} {
+      function validListSendShape() {
+        return request.resource.data.listName is string
+          && request.resource.data.fromNickname is string
+          && request.resource.data.items is list
+          && request.resource.data.items.size() <= 500
+          && request.resource.data.respondedAt == null
+          && request.resource.data.createdAt is timestamp;
+      }
+
       allow read: if request.auth != null &&
         (request.auth.uid == resource.data.fromUid || request.auth.uid == resource.data.toUid);
 
       allow create: if request.auth != null
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.status == "pending"
-        && request.resource.data.toUid != request.auth.uid;
+        && request.resource.data.toUid != request.auth.uid
+        && validListSendShape();
 
       allow update: if request.auth != null
         && request.auth.uid == resource.data.toUid

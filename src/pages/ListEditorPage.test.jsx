@@ -34,7 +34,9 @@ const baseCatalog = {
   categories: [],
   isInCatalog: () => false,
   saveToCatalog: vi.fn(),
+  addItemToCategory: vi.fn(),
   resolveOwnCategoryId: vi.fn(),
+  catalogError: null,
 };
 
 beforeEach(() => {
@@ -319,7 +321,7 @@ describe("ListEditorPage incoming list sends", () => {
 
   it("accepts an invite: resolves each unique category once, skips catalog items already in the catalog, and computes a collision-safe slug", async () => {
     const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-mliecne");
-    const saveToCatalog = vi.fn().mockResolvedValue("cat-mliecne");
+    const addItemToCategory = vi.fn().mockResolvedValue(true);
     const acceptListSend = vi.fn().mockResolvedValue();
     setup(
       {
@@ -344,7 +346,7 @@ describe("ListEditorPage incoming list sends", () => {
           },
         ],
       },
-      { resolveOwnCategoryId, saveToCatalog, isInCatalog: () => false },
+      { resolveOwnCategoryId, addItemToCategory, isInCatalog: () => false },
     );
     renderPage();
 
@@ -352,9 +354,9 @@ describe("ListEditorPage incoming list sends", () => {
 
     expect(resolveOwnCategoryId).toHaveBeenCalledTimes(1);
     expect(resolveOwnCategoryId).toHaveBeenCalledWith("Mliečne");
-    expect(saveToCatalog).toHaveBeenCalledTimes(2);
-    expect(saveToCatalog).toHaveBeenCalledWith("Mlieko", "Mliečne");
-    expect(saveToCatalog).toHaveBeenCalledWith("Maslo", "Mliečne");
+    expect(addItemToCategory).toHaveBeenCalledTimes(2);
+    expect(addItemToCategory).toHaveBeenCalledWith("cat-mliecne", "Mlieko");
+    expect(addItemToCategory).toHaveBeenCalledWith("cat-mliecne", "Maslo");
     expect(acceptListSend).toHaveBeenCalledWith(
       "send-1",
       [
@@ -369,7 +371,7 @@ describe("ListEditorPage incoming list sends", () => {
 
   it("skips the catalog save for an item already in the recipient's catalog", async () => {
     const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
-    const saveToCatalog = vi.fn().mockResolvedValue("cat-1");
+    const addItemToCategory = vi.fn().mockResolvedValue(true);
     const acceptListSend = vi.fn().mockResolvedValue();
     setup(
       {
@@ -383,12 +385,57 @@ describe("ListEditorPage incoming list sends", () => {
           },
         ],
       },
-      { resolveOwnCategoryId, saveToCatalog, isInCatalog: () => true },
+      { resolveOwnCategoryId, addItemToCategory, isInCatalog: () => true },
     );
     renderPage();
 
     await userEvent.click(screen.getByRole("button", { name: "Prijať" }));
 
-    expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(addItemToCategory).not.toHaveBeenCalled();
+  });
+
+  it("resolves a shared category name only once total (regression for duplicate categories)", async () => {
+    // When multiple items in a send share the same category name, resolveOwnCategoryId
+    // should be called exactly once total, not once per item, to avoid creating
+    // duplicate categories.
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-shared");
+    const addItemToCategory = vi.fn().mockResolvedValue(true);
+    const acceptListSend = vi.fn().mockResolvedValue();
+    setup(
+      {
+        acceptListSend,
+        incomingListSends: [
+          {
+            id: "send-1",
+            listName: "Chalupa",
+            fromNickname: "bob",
+            items: [
+              { text: "Mlieko", categoryName: "Mliečne" },
+              { text: "Maslo", categoryName: "Mliečne" },
+              { text: "Jogurt", categoryName: "Mliečne" },
+              { text: "Chlieb", categoryName: "Pečivo" },
+            ],
+          },
+        ],
+      },
+      { resolveOwnCategoryId, addItemToCategory, isInCatalog: () => false },
+    );
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: "Prijať" }));
+
+    // resolveOwnCategoryId should be called exactly twice: once for "Mliečne", once for "Pečivo"
+    expect(resolveOwnCategoryId).toHaveBeenCalledTimes(2);
+    expect(resolveOwnCategoryId).toHaveBeenNthCalledWith(1, "Mliečne");
+    expect(resolveOwnCategoryId).toHaveBeenNthCalledWith(2, "Pečivo");
+  });
+
+  it("displays a catalog error when one occurs", () => {
+    setup({}, { catalogError: "Permission denied: catalog unavailable" });
+    renderPage();
+
+    expect(
+      screen.getByText(/Chyba: Permission denied: catalog unavailable/),
+    ).toBeInTheDocument();
   });
 });

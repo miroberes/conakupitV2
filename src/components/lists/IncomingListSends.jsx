@@ -61,9 +61,9 @@ function IncomingListSends({ sends, respondingId, onAccept, onDecline }) {
       {sends.map((send) => (
         <InviteRow key={send.id}>
           <InviteInfo>
-            <InviteListName>{send.listName}</InviteListName>
+            <InviteListName>{String(send.listName)}</InviteListName>
             <InviteFrom>
-              {t("listSends.from", { nickname: send.fromNickname })}
+              {t("listSends.from", { nickname: String(send.fromNickname) })}
             </InviteFrom>
           </InviteInfo>
           <InviteActions>

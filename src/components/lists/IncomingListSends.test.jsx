@@ -44,7 +44,12 @@ describe("IncomingListSends", () => {
   });
 
   it("calls onAccept with the full send and onDecline with just the id", async () => {
-    const send = { id: "send-1", listName: "Nákup", fromNickname: "alice", items: [] };
+    const send = {
+      id: "send-1",
+      listName: "Nákup",
+      fromNickname: "alice",
+      items: [],
+    };
     const { onAccept, onDecline } = renderList({ sends: [send] });
 
     await userEvent.click(screen.getByRole("button", { name: "Prijať" }));
@@ -56,7 +61,9 @@ describe("IncomingListSends", () => {
 
   it("disables both buttons for the row currently being responded to", () => {
     renderList({
-      sends: [{ id: "send-1", listName: "Nákup", fromNickname: "alice", items: [] }],
+      sends: [
+        { id: "send-1", listName: "Nákup", fromNickname: "alice", items: [] },
+      ],
       respondingId: "send-1",
     });
 

@@ -1079,13 +1079,9 @@ describe("mockStore list sends", () => {
       aliceSends = data;
     });
 
-    store.createListSend(
-      alice.uid,
-      "alice",
-      bob.uid,
-      "Chalupa",
-      [{ text: "Stan", categoryName: null }],
-    );
+    store.createListSend(alice.uid, "alice", bob.uid, "Chalupa", [
+      { text: "Stan", categoryName: null },
+    ]);
 
     expect(bobSends).toHaveLength(1);
     expect(bobSends[0]).toMatchObject({
@@ -1106,7 +1102,13 @@ describe("mockStore list sends", () => {
     store.subscribeToIncomingListSends(bob.uid, (data) => {
       bobSends = data;
     });
-    const sendId = store.createListSend(alice.uid, "alice", bob.uid, "Chalupa", []);
+    const sendId = store.createListSend(
+      alice.uid,
+      "alice",
+      bob.uid,
+      "Chalupa",
+      [],
+    );
 
     store.declineListSend(sendId);
 
@@ -1125,9 +1127,13 @@ describe("mockStore list sends", () => {
     store.subscribeToLists(bob.uid, (data) => {
       bobLists = data;
     });
-    const sendId = store.createListSend(alice.uid, "alice", bob.uid, "Chalupa", [
-      { text: "Stan", categoryName: "Vybavenie" },
-    ]);
+    const sendId = store.createListSend(
+      alice.uid,
+      "alice",
+      bob.uid,
+      "Chalupa",
+      [{ text: "Stan", categoryName: "Vybavenie" }],
+    );
 
     const categoryId = store.createCategory("Vybavenie", bob.uid, false);
     const newListId = store.acceptListSend(
@@ -1163,9 +1169,13 @@ describe("mockStore list sends", () => {
     const alice = store.findUserByEmail("alice@example.com");
     const bob = store.findUserByEmail("bob@example.com");
 
-    const sendId = store.createListSend(alice.uid, "alice", bob.uid, "Chalupa", [
-      { text: "Baterka", categoryName: null },
-    ]);
+    const sendId = store.createListSend(
+      alice.uid,
+      "alice",
+      bob.uid,
+      "Chalupa",
+      [{ text: "Baterka", categoryName: null }],
+    );
     const newListId = store.acceptListSend(
       sendId,
       [{ text: "Baterka", categoryId: null }],

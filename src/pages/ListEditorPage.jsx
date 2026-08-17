@@ -49,7 +49,8 @@ function ListEditorPage() {
     acceptListSend,
     declineListSend,
   } = useLists();
-  const { resolveOwnCategoryId, isInCatalog, saveToCatalog } = useCatalog();
+  const { resolveOwnCategoryId, isInCatalog, addItemToCategory, catalogError } =
+    useCatalog();
 
   const [newListName, setNewListName] = useState("");
   const [isListModalVisible, setIsListModalVisible] = useState(false);
@@ -149,7 +150,7 @@ function ListEditorPage() {
           }
           const catalogKey = item.text.trim().toLowerCase();
           if (!isInCatalog(item.text) && !addedToCatalog.has(catalogKey)) {
-            await saveToCatalog(item.text, item.categoryName);
+            await addItemToCategory(categoryId, item.text);
             addedToCatalog.add(catalogKey);
           }
         }
@@ -172,7 +173,7 @@ function ListEditorPage() {
     }
   };
 
-  const error = listsError || localError;
+  const error = listsError || localError || catalogError;
   const unreadListIds = new Set(unreadNoteItems.map((entry) => entry.listId));
 
   return (

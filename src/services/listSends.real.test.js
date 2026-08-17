@@ -17,17 +17,24 @@ vi.mock("firebase/firestore", () => ({
   writeBatch: vi.fn(),
   query: vi.fn((...args) => args),
   where: vi.fn(),
-  orderBy: vi.fn(),
   onSnapshot: vi.fn(),
   serverTimestamp: vi.fn(() => "SERVER_TIMESTAMP"),
 }));
 vi.mock("../firebase", () => ({ getFirebaseDb: vi.fn(() => ({})) }));
 
-import { addDoc, doc, setDoc, updateDoc, writeBatch } from "firebase/firestore";
+import {
+  addDoc,
+  doc,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
 import {
   acceptListSend,
   createListSend,
   declineListSend,
+  subscribeToIncomingListSends,
 } from "./listSends.real";
 
 describe("listSends.real createListSend/declineListSend", () => {
@@ -60,6 +67,96 @@ describe("listSends.real createListSend/declineListSend", () => {
       expect.objectContaining({ path: "listSends/send-1" }),
       { status: "declined", respondedAt: "SERVER_TIMESTAMP" },
     );
+  });
+});
+
+describe("listSends.real subscribeToIncomingListSends", () => {
+  it("returns sends sorted by createdAt ascending", () => {
+    const onNext = vi.fn();
+    const onError = vi.fn();
+
+    // Mock snapshot with out-of-order docs
+    const mockSnapshot = {
+      docs: [
+        {
+          id: "send-3",
+          data: () => ({
+            toUid: "user-1",
+            status: "pending",
+            createdAt: { toMillis: () => 30000 },
+          }),
+        },
+        {
+          id: "send-1",
+          data: () => ({
+            toUid: "user-1",
+            status: "pending",
+            createdAt: { toMillis: () => 10000 },
+          }),
+        },
+        {
+          id: "send-2",
+          data: () => ({
+            toUid: "user-1",
+            status: "pending",
+            createdAt: { toMillis: () => 20000 },
+          }),
+        },
+      ],
+    };
+
+    onSnapshot.mockImplementation((query, callback) => {
+      callback(mockSnapshot);
+      return vi.fn(); // unsubscribe function
+    });
+
+    subscribeToIncomingListSends("user-1", onNext, onError);
+
+    const calls = onNext.mock.calls[0][0];
+    expect(calls).toHaveLength(3);
+    expect(calls[0].id).toBe("send-1");
+    expect(calls[1].id).toBe("send-2");
+    expect(calls[2].id).toBe("send-3");
+  });
+
+  it("handles Timestamp objects with toMillis method", () => {
+    const onNext = vi.fn();
+    const onError = vi.fn();
+
+    const timestamp1 = { toMillis: () => 100 };
+    const timestamp2 = { toMillis: () => 50 };
+
+    const mockSnapshot = {
+      docs: [
+        {
+          id: "send-1",
+          data: () => ({
+            toUid: "user-1",
+            status: "pending",
+            createdAt: timestamp1,
+          }),
+        },
+        {
+          id: "send-2",
+          data: () => ({
+            toUid: "user-1",
+            status: "pending",
+            createdAt: timestamp2,
+          }),
+        },
+      ],
+    };
+
+    onSnapshot.mockImplementation((query, callback) => {
+      callback(mockSnapshot);
+      return vi.fn();
+    });
+
+    subscribeToIncomingListSends("user-1", onNext, onError);
+
+    const calls = onNext.mock.calls[0][0];
+    expect(calls[0].id).toBe("send-2");
+    expect(calls[1].id).toBe("send-1");
   });
 });
 

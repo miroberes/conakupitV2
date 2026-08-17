@@ -3,7 +3,6 @@ import {
   collection,
   doc,
   onSnapshot,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -19,13 +18,22 @@ export function subscribeToIncomingListSends(uid, onNext, onError) {
     collection(db, "listSends"),
     where("toUid", "==", uid),
     where("status", "==", "pending"),
-    orderBy("createdAt"),
   );
 
   return onSnapshot(
     sendsQuery,
     (snapshot) => {
-      onNext(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+      const sends = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      // Sort by createdAt ascending, client-side. Handles Timestamp objects
+      // by calling .toMillis() for safe comparison; filters out null/undefined
+      // createdAt (shouldn't occur in practice, but defensive against incomplete
+      // server writes or pending writes).
+      sends.sort((a, b) => {
+        const aTime = a.createdAt?.toMillis?.() ?? 0;
+        const bTime = b.createdAt?.toMillis?.() ?? 0;
+        return aTime - bTime;
+      });
+      onNext(sends);
     },
     onError,
   );

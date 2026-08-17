@@ -279,4 +279,78 @@ describe("listSends/{sendId} rules", () => {
       );
     });
   });
+
+  describe("shape validation on create", () => {
+    it("blocks a send with listName as a non-string", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ listName: { foo: "bar" } }),
+        ),
+      );
+    });
+
+    it("blocks a send with listName as a number", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ listName: 123 }),
+        ),
+      );
+    });
+
+    it("blocks a send with fromNickname as a non-string", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ fromNickname: { foo: "bar" } }),
+        ),
+      );
+    });
+
+    it("blocks a send with items not a list", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ items: { foo: "bar" } }),
+        ),
+      );
+    });
+
+    it("blocks a send with more than 500 items", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const tooManyItems = Array(501).fill({ text: "item" });
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ items: tooManyItems }),
+        ),
+      );
+    });
+
+    it("blocks a send with respondedAt not null on create", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ respondedAt: serverTimestamp() }),
+        ),
+      );
+    });
+
+    it("allows a valid send with exactly 500 items", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const exactItems = Array(500).fill({ text: "item" });
+      await assertSucceeds(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ items: exactItems }),
+        ),
+      );
+    });
+  });
 });
