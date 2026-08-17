@@ -51,7 +51,7 @@ test.describe("catalog picker modal counts", () => {
     await expect(picker.getByText(categoryPattern("Mliečne"))).toBeVisible();
   });
 
-  test("search filters the picker to a flat cross-category list, and picking a result adds it to the list", async ({
+  test("search filters the picker to a flat list by item-text prefix, and picking a result adds it to the list", async ({
     page,
   }) => {
     await login(page, ALICE);
@@ -61,10 +61,10 @@ test.describe("catalog picker modal counts", () => {
     await page.getByLabel("Vybrať z katalógu").click();
     const picker = page.getByRole("dialog");
 
-    await picker.getByPlaceholder("Hľadať v katalógu").fill("Mliečne");
+    await picker.getByPlaceholder("Hľadať v katalógu").fill("M");
 
-    // Neither item's own text contains "Mliečne" - both match via their
-    // owning category's name, and the accordion is replaced while searching.
+    // Both "Mlieko" and "Maslo" begin with "M" - the accordion is replaced
+    // by a flat list while searching.
     await expect(picker.getByText("Mlieko")).toBeVisible();
     await expect(picker.getByText("Maslo")).toBeVisible();
     await expect(picker.getByText("Chlieb")).toHaveCount(0);
@@ -72,6 +72,14 @@ test.describe("catalog picker modal counts", () => {
       picker.getByText(catalogSectionPattern("Môj katalóg")),
     ).toHaveCount(0);
 
+    // The owning category's name alone no longer matches - searching it
+    // yields no results, even though it's the category "Mlieko"/"Maslo"
+    // belong to.
+    await picker.getByPlaceholder("Hľadať v katalógu").fill("Mliečne");
+    await expect(picker.getByText("Mlieko")).toHaveCount(0);
+    await expect(picker.getByText("Maslo")).toHaveCount(0);
+
+    await picker.getByPlaceholder("Hľadať v katalógu").fill("Maslo");
     await picker.getByText("Maslo").click();
 
     await expect(page.getByRole("dialog")).toHaveCount(0);

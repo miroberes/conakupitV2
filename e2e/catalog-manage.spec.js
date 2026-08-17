@@ -252,9 +252,10 @@ test.describe("catalogue manage view", () => {
     await page.getByText("Spravovať katalóg").click();
 
     const modal = catalogModal(page);
-    await modal.getByPlaceholder("Hľadať v katalógu").fill("Mliečne");
+    await modal.getByPlaceholder("Hľadať v katalógu").fill("M");
 
-    // Matched via the owning category's name, not the items' own text.
+    // Matched by the items' own text beginning with "M" - the owning
+    // category's name alone no longer matches.
     await expect(modal.getByText("Mlieko")).toBeVisible();
     await expect(modal.getByText("Maslo")).toBeVisible();
     await expect(modal.getByText("Chlieb")).toHaveCount(0);

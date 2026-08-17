@@ -22,23 +22,22 @@ const ITEMS = [
 ];
 
 describe("filterCatalogItems", () => {
-  it("matches items whose own text contains the query", () => {
+  it("matches items whose own text begins with the query", () => {
     expect(filterCatalogItems(ITEMS, CATEGORIES, "jog")).toEqual([ITEMS[2]]);
   });
 
-  it("matches items whose owning category's name contains the query, even when the item text doesn't", () => {
-    const result = filterCatalogItems(ITEMS, CATEGORIES, "mliec");
-    expect(result).toEqual([ITEMS[2], ITEMS[0]]); // "Jogurt", "Mlieko" - sorted by text
+  it("does not match when the query only appears mid-word, not at the start", () => {
+    expect(filterCatalogItems(ITEMS, CATEGORIES, "gurt")).toEqual([]);
+  });
+
+  it("no longer matches on the owning category's name alone", () => {
+    expect(filterCatalogItems(ITEMS, CATEGORIES, "mliec")).toEqual([]);
+    expect(filterCatalogItems(ITEMS, CATEGORIES, "pekaren")).toEqual([]);
   });
 
   it("is case- and diacritic-insensitive", () => {
-    expect(filterCatalogItems(ITEMS, CATEGORIES, "MLIEKO")).toEqual([
-      ITEMS[0],
-    ]);
-    expect(filterCatalogItems(ITEMS, CATEGORIES, "mliecne")).toEqual([
-      ITEMS[2],
-      ITEMS[0],
-    ]);
+    expect(filterCatalogItems(ITEMS, CATEGORIES, "MLIEKO")).toEqual([ITEMS[0]]);
+    expect(filterCatalogItems(ITEMS, CATEGORIES, "chlieb")).toEqual([ITEMS[1]]);
   });
 
   it("returns everything, sorted by text, for an empty query", () => {
