@@ -18,7 +18,7 @@ const GROUPS = [
 ];
 
 describe("filterItemGroups", () => {
-  it("keeps only entries whose own text matches the query", () => {
+  it("keeps only entries whose own text begins with the query", () => {
     expect(filterItemGroups(GROUPS, "jog")).toEqual([
       {
         categoryName: "Mliečne",
@@ -28,8 +28,13 @@ describe("filterItemGroups", () => {
     ]);
   });
 
-  it("keeps every entry in a group whose category name matches, even if an entry's own text doesn't", () => {
-    expect(filterItemGroups(GROUPS, "mliec")).toEqual([GROUPS[0]]);
+  it("does not match when the query only appears mid-word, not at the start", () => {
+    expect(filterItemGroups(GROUPS, "gurt")).toEqual([]);
+  });
+
+  it("no longer matches on the owning category's name alone", () => {
+    expect(filterItemGroups(GROUPS, "mliec")).toEqual([]);
+    expect(filterItemGroups(GROUPS, "pekaren")).toEqual([]);
   });
 
   it("is case- and diacritic-insensitive", () => {
@@ -40,11 +45,16 @@ describe("filterItemGroups", () => {
         entries: [{ id: "2", item: { listItemText: "Jogurt" } }],
       },
     ]);
-    expect(filterItemGroups(GROUPS, "pekaren")).toEqual([GROUPS[1]]);
   });
 
-  it("drops groups left with zero matching entries", () => {
-    expect(filterItemGroups(GROUPS, "chlieb")).toEqual([GROUPS[1]]);
+  it("drops groups left with zero matching entries, keeping only the matching entry within a group", () => {
+    expect(filterItemGroups(GROUPS, "mli")).toEqual([
+      {
+        categoryName: "Mliečne",
+        categoryId: "cat-1",
+        entries: [{ id: "1", item: { listItemText: "Mlieko" } }],
+      },
+    ]);
   });
 
   it("returns every group untouched for an empty query", () => {
