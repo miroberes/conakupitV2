@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import "../../i18n";
@@ -49,5 +50,17 @@ describe("ShareListModal translated labels", () => {
     expect(screen.getByText("Zdieľané s:")).toBeInTheDocument();
     expect(await screen.findByText("bob")).toBeInTheDocument();
     expect(screen.getByText("Odobrať")).toBeInTheDocument();
+  });
+});
+
+describe("ShareListModal close affordance", () => {
+  it("calls onClose when the new X button is clicked (distinct from the footer Close button)", async () => {
+    const { onClose } = renderModal();
+
+    const closeButtons = screen.getAllByRole("button", { name: "Zatvoriť" });
+    expect(closeButtons).toHaveLength(2);
+
+    await userEvent.click(closeButtons[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
