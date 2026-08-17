@@ -31,7 +31,16 @@ test.describe("send a list to another user", () => {
     await page.waitForURL("**/profile");
     await page.getByRole("button", { name: "Odhlásiť" }).click();
     await page.waitForURL("**/");
-    await login(page, BOB);
+    // Switch to bob via inline client-side login (fill email/password directly,
+    // not calling login() helper) to avoid a full page.goto("/login") which in
+    // mock mode wipes the in-memory store and loses the pending listSend.
+    // See item-ownership.spec.js for the same pattern.
+    await page.getByRole("link", { name: "Prihlásenie" }).click();
+    await page.getByPlaceholder("e-mailová adresa").fill(BOB.email);
+    await page.getByPlaceholder("heslo").fill(BOB.password);
+    await page.getByRole("button", { name: "Prihlásenie" }).click();
+    await page.waitForURL("**/list-editor");
+    await page.getByText("Moje zoznamy").waitFor();
 
     await expect(page.getByText("Čakajúce pozvánky")).toBeVisible();
     await expect(page.getByText("od alice")).toBeVisible();
