@@ -280,6 +280,16 @@ describe("NotesModal", () => {
 
     expect(onMarkUnread).toHaveBeenCalledTimes(1);
   });
+
+  it("calls onClose when the new X button is clicked (distinct from the footer Close button)", async () => {
+    const { onClose } = renderModal();
+
+    const closeButtons = screen.getAllByRole("button", { name: "Zatvoriť" });
+    expect(closeButtons).toHaveLength(2);
+
+    await userEvent.click(closeButtons[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("NotesModal disabled state", () => {

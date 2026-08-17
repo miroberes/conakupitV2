@@ -165,7 +165,26 @@ function NotesModal({
   };
 
   return (
-    <Modal onClose={onClose}>
+    <Modal
+      onClose={onClose}
+      footer={
+        <ButtonRow>
+          {!disabledScope && (
+            <Button visible clicked={handleSubmit} disabled={submitting}>
+              {t("notes.submit")}
+            </Button>
+          )}
+          <ButtonGroup>
+            <Button visible btnType="ghost" clicked={onMarkUnread}>
+              {t("notes.markUnread")}
+            </Button>
+            <Button visible btnType="ghost" clicked={onClose}>
+              {t("common.close")}
+            </Button>
+          </ButtonGroup>
+        </ButtonRow>
+      }
+    >
       <Title>{t("notes.title", { itemText })}</Title>
 
       {!loadingNotes && entries.length === 0 && (
@@ -232,22 +251,6 @@ function NotesModal({
       )}
 
       {localError && <ErrorText>{localError}</ErrorText>}
-
-      <ButtonRow>
-        {!disabledScope && (
-          <Button visible clicked={handleSubmit} disabled={submitting}>
-            {t("notes.submit")}
-          </Button>
-        )}
-        <ButtonGroup>
-          <Button visible btnType="ghost" clicked={onMarkUnread}>
-            {t("notes.markUnread")}
-          </Button>
-          <Button visible btnType="ghost" clicked={onClose}>
-            {t("common.close")}
-          </Button>
-        </ButtonGroup>
-      </ButtonRow>
 
       <DeleteModal
         visible={!!deletingNoteId}
