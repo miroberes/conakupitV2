@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
@@ -176,14 +176,14 @@ function IncomingListSends({ sends, respondingId, onAccept, onDecline }) {
                   send.items,
                   t("catalog.uncategorized"),
                 ).map(({ categoryName, entries }) => (
-                  <div key={categoryName}>
+                  <Fragment key={categoryName}>
                     <PreviewGroupLabel>
                       {`${categoryName} (${entries.length})`}
                     </PreviewGroupLabel>
                     {entries.map((text, index) => (
                       <PreviewItem key={`${index}:${text}`}>{text}</PreviewItem>
                     ))}
-                  </div>
+                  </Fragment>
                 ))}
               </InvitePreview>
             )}

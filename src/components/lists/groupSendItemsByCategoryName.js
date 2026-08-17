@@ -5,9 +5,12 @@ export default function groupSendItemsByCategoryName(
   const groups = new Map();
 
   items.forEach(({ text, categoryName }) => {
-    const key = categoryName || uncategorizedLabel;
+    const key =
+      typeof categoryName === "string" && categoryName
+        ? categoryName
+        : uncategorizedLabel;
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(text);
+    groups.get(key).push(String(text));
   });
 
   return [...groups.entries()]

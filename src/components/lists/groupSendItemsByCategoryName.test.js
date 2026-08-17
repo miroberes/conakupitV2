@@ -7,9 +7,7 @@ describe("groupSendItemsByCategoryName", () => {
 
     const groups = groupSendItemsByCategoryName(items, "Nezaradené");
 
-    expect(groups).toEqual([
-      { categoryName: "Mliečne", entries: ["Mlieko"] },
-    ]);
+    expect(groups).toEqual([{ categoryName: "Mliečne", entries: ["Mlieko"] }]);
   });
 
   it("buckets an item with categoryName null under the uncategorized label", () => {
@@ -50,5 +48,13 @@ describe("groupSendItemsByCategoryName", () => {
 
   it("returns an empty array for no items", () => {
     expect(groupSendItemsByCategoryName([], "Nezaradené")).toEqual([]);
+  });
+
+  it("coerces a non-string text and buckets a non-string categoryName under the uncategorized label", () => {
+    const items = [{ text: 42, categoryName: { weird: true } }];
+
+    const groups = groupSendItemsByCategoryName(items, "Nezaradené");
+
+    expect(groups).toEqual([{ categoryName: "Nezaradené", entries: ["42"] }]);
   });
 });
