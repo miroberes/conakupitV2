@@ -21,6 +21,12 @@ import {
   updateItem,
   updateList,
 } from "../services/lists";
+import {
+  acceptListSend,
+  createListSend,
+  declineListSend,
+  subscribeToIncomingListSends,
+} from "../services/listSends";
 import { useAuth } from "./AuthContext";
 import { ListsProvider, useLists } from "./ListsContext";
 
@@ -45,12 +51,19 @@ vi.mock("../services/lists", () => ({
   markNotesViewed: vi.fn(),
   markNotesUnread: vi.fn(),
 }));
+vi.mock("../services/listSends", () => ({
+  subscribeToIncomingListSends: vi.fn(),
+  createListSend: vi.fn(),
+  declineListSend: vi.fn(),
+  acceptListSend: vi.fn(),
+}));
 
 let latestListsOnNext;
 let latestItemsOnNext;
 let itemsOnNextByListId;
 let itemsOnErrorByListId;
 let latestNotesOnNext;
+let latestIncomingSendsOnNext;
 
 beforeEach(() => {
   latestListsOnNext = null;
@@ -99,6 +112,15 @@ beforeEach(() => {
   markNotesViewed.mockResolvedValue(undefined);
   markNotesUnread.mockReset();
   markNotesUnread.mockResolvedValue(undefined);
+
+  subscribeToIncomingListSends.mockReset();
+  subscribeToIncomingListSends.mockImplementation((uid, onNext) => {
+    latestIncomingSendsOnNext = onNext;
+    return () => {};
+  });
+  createListSend.mockReset();
+  declineListSend.mockReset();
+  acceptListSend.mockReset();
 });
 
 function emitLists(lists) {
@@ -128,6 +150,12 @@ function emitItemsForList(listId, items) {
 function emitItemsErrorForList(listId, err) {
   act(() => {
     itemsOnErrorByListId[listId](err);
+  });
+}
+
+function emitIncomingListSends(sends) {
+  act(() => {
+    latestIncomingSendsOnNext(sends);
   });
 }
 
@@ -169,6 +197,55 @@ function ShareListProbe({ listId, email }) {
       </button>
       <span data-testid="error">{listsError ?? ""}</span>
     </div>
+  );
+}
+
+function IncomingListSendsProbe() {
+  const { incomingListSends } = useLists();
+  return (
+    <ul>
+      {incomingListSends.map((send) => (
+        <li key={send.id}>{send.listName}</li>
+      ))}
+    </ul>
+  );
+}
+
+function SendListProbe({ listName, items, email }) {
+  const { sendList: contextSendList, listsError } = useLists();
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => contextSendList(listName, items, email)}
+      >
+        send
+      </button>
+      <span data-testid="error">{listsError ?? ""}</span>
+    </div>
+  );
+}
+
+function AcceptListSendProbe({ sendId, resolvedItems, listName, listSlug }) {
+  const { acceptListSend: contextAcceptListSend } = useLists();
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        contextAcceptListSend(sendId, resolvedItems, listName, listSlug)
+      }
+    >
+      accept
+    </button>
+  );
+}
+
+function DeclineListSendProbe({ sendId }) {
+  const { declineListSend: contextDeclineListSend } = useLists();
+  return (
+    <button type="button" onClick={() => contextDeclineListSend(sendId)}>
+      decline
+    </button>
   );
 }
 
@@ -366,6 +443,141 @@ describe("ListsContext shareList success", () => {
     await userEvent.click(screen.getByText("share"));
 
     expect(shareList).toHaveBeenCalledWith("list-1", "invitee-uid");
+  });
+});
+
+describe("ListsContext incomingListSends", () => {
+  it("reflects the pending sends emitted by the subscription", () => {
+    render(
+      <ListsProvider>
+        <IncomingListSendsProbe />
+      </ListsProvider>,
+    );
+    emitLists({});
+    emitIncomingListSends([
+      { id: "send-1", listName: "Chalupa", fromNickname: "bob" },
+    ]);
+
+    expect(screen.getByText("Chalupa")).toBeInTheDocument();
+  });
+});
+
+describe("ListsContext sendList", () => {
+  it("surfaces the translated user-not-found error and does not call the service layer", async () => {
+    findUserByEmail.mockResolvedValueOnce(null);
+
+    render(
+      <ListsProvider>
+        <SendListProbe
+          listName="Nákup"
+          items={[]}
+          email="unknown@example.com"
+        />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("send"));
+
+    expect(screen.getByTestId("error")).toHaveTextContent(
+      "Používateľ s týmto e-mailom neexistuje.",
+    );
+    expect(createListSend).not.toHaveBeenCalled();
+  });
+
+  it("surfaces the translated self-share error and does not call the service layer", async () => {
+    findUserByEmail.mockResolvedValueOnce({
+      uid: "test-uid",
+      email: "alice@example.com",
+    });
+
+    render(
+      <ListsProvider>
+        <SendListProbe listName="Nákup" items={[]} email="alice@example.com" />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("send"));
+
+    expect(screen.getByTestId("error")).toHaveTextContent(
+      "Zoznam nemôžete zdieľať sami so sebou.",
+    );
+    expect(createListSend).not.toHaveBeenCalled();
+  });
+
+  it("calls the service layer with the sender's uid/nickname, the invitee's uid, and the given snapshot", async () => {
+    findUserByEmail.mockResolvedValueOnce({
+      uid: "invitee-uid",
+      email: "carol@example.com",
+    });
+    createListSend.mockResolvedValueOnce("send-1");
+    const items = [{ text: "Mlieko", categoryName: null }];
+
+    render(
+      <ListsProvider>
+        <SendListProbe
+          listName="Nákup"
+          items={items}
+          email="carol@example.com"
+        />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("send"));
+
+    expect(createListSend).toHaveBeenCalledWith(
+      "test-uid",
+      "alice",
+      "invitee-uid",
+      "Nákup",
+      items,
+    );
+  });
+});
+
+describe("ListsContext acceptListSend / declineListSend", () => {
+  it("acceptListSend delegates to the service layer with the current user's uid", async () => {
+    acceptListSend.mockResolvedValueOnce(undefined);
+    const resolvedItems = [{ text: "Mlieko", categoryId: "cat-1" }];
+
+    render(
+      <ListsProvider>
+        <AcceptListSendProbe
+          sendId="send-1"
+          resolvedItems={resolvedItems}
+          listName="Nákup"
+          listSlug="nakup"
+        />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("accept"));
+
+    expect(acceptListSend).toHaveBeenCalledWith(
+      "send-1",
+      resolvedItems,
+      "test-uid",
+      "Nákup",
+      "nakup",
+    );
+  });
+
+  it("declineListSend delegates to the service layer", async () => {
+    declineListSend.mockResolvedValueOnce(undefined);
+
+    render(
+      <ListsProvider>
+        <DeclineListSendProbe sendId="send-1" />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("decline"));
+
+    expect(declineListSend).toHaveBeenCalledWith("send-1");
   });
 });
 

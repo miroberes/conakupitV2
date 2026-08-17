@@ -6,6 +6,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   doc,
+  getDoc,
   setDoc,
   updateDoc,
   deleteField,
@@ -166,5 +167,190 @@ describe("catalogCategories/{categoryId} update rule — isSystem/createdBy esca
         isSystem: true,
       }),
     );
+  });
+});
+
+describe("listSends/{sendId} rules", () => {
+  const SEND_ID = "send-1";
+  const FROM = "sender-uid";
+  const TO = "recipient-uid";
+
+  function basePendingSend(overrides = {}) {
+    return {
+      fromUid: FROM,
+      fromNickname: "alice",
+      toUid: TO,
+      listName: "Nákup",
+      items: [{ text: "Mlieko", categoryName: null }],
+      status: "pending",
+      createdAt: serverTimestamp(),
+      respondedAt: null,
+      ...overrides,
+    };
+  }
+
+  it("allows the sender to create a pending send to someone else", async () => {
+    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    await assertSucceeds(
+      setDoc(doc(senderDb, "listSends", SEND_ID), basePendingSend()),
+    );
+  });
+
+  it("blocks creating a send addressed to yourself", async () => {
+    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    await assertFails(
+      setDoc(
+        doc(senderDb, "listSends", SEND_ID),
+        basePendingSend({ toUid: FROM }),
+      ),
+    );
+  });
+
+  it("blocks creating a send that impersonates a different sender", async () => {
+    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    await assertFails(
+      setDoc(
+        doc(senderDb, "listSends", SEND_ID),
+        basePendingSend({ fromUid: OTHER }),
+      ),
+    );
+  });
+
+  it("blocks creating a send that isn't pending", async () => {
+    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    await assertFails(
+      setDoc(
+        doc(senderDb, "listSends", SEND_ID),
+        basePendingSend({ status: "accepted" }),
+      ),
+    );
+  });
+
+  describe("with a pending send seeded", () => {
+    beforeEach(async () => {
+      await seed(async (db) => {
+        await setDoc(doc(db, "listSends", SEND_ID), basePendingSend());
+      });
+    });
+
+    it("lets the recipient accept it", async () => {
+      const recipientDb = testEnv.authenticatedContext(TO).firestore();
+      await assertSucceeds(
+        updateDoc(doc(recipientDb, "listSends", SEND_ID), {
+          status: "accepted",
+          respondedAt: serverTimestamp(),
+        }),
+      );
+    });
+
+    it("lets the recipient decline it", async () => {
+      const recipientDb = testEnv.authenticatedContext(TO).firestore();
+      await assertSucceeds(
+        updateDoc(doc(recipientDb, "listSends", SEND_ID), {
+          status: "declined",
+          respondedAt: serverTimestamp(),
+        }),
+      );
+    });
+
+    it("blocks the sender from responding to their own send", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        updateDoc(doc(senderDb, "listSends", SEND_ID), {
+          status: "accepted",
+          respondedAt: serverTimestamp(),
+        }),
+      );
+    });
+
+    it("blocks a third party from reading the send", async () => {
+      const otherDb = testEnv.authenticatedContext(OTHER).firestore();
+      await assertFails(getDoc(doc(otherDb, "listSends", SEND_ID)));
+    });
+
+    it("blocks the recipient from altering the item snapshot when responding", async () => {
+      const recipientDb = testEnv.authenticatedContext(TO).firestore();
+      await assertFails(
+        updateDoc(doc(recipientDb, "listSends", SEND_ID), {
+          status: "accepted",
+          respondedAt: serverTimestamp(),
+          items: [],
+        }),
+      );
+    });
+  });
+
+  describe("shape validation on create", () => {
+    it("blocks a send with listName as a non-string", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ listName: { foo: "bar" } }),
+        ),
+      );
+    });
+
+    it("blocks a send with listName as a number", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ listName: 123 }),
+        ),
+      );
+    });
+
+    it("blocks a send with fromNickname as a non-string", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ fromNickname: { foo: "bar" } }),
+        ),
+      );
+    });
+
+    it("blocks a send with items not a list", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ items: { foo: "bar" } }),
+        ),
+      );
+    });
+
+    it("blocks a send with more than 500 items", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const tooManyItems = Array(501).fill({ text: "item" });
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ items: tooManyItems }),
+        ),
+      );
+    });
+
+    it("blocks a send with respondedAt not null on create", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      await assertFails(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ respondedAt: serverTimestamp() }),
+        ),
+      );
+    });
+
+    it("allows a valid send with exactly 500 items", async () => {
+      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const exactItems = Array(500).fill({ text: "item" });
+      await assertSucceeds(
+        setDoc(
+          doc(senderDb, "listSends", SEND_ID),
+          basePendingSend({ items: exactItems }),
+        ),
+      );
+    });
   });
 });

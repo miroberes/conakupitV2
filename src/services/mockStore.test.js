@@ -1064,3 +1064,131 @@ describe("mockStore nicknames", () => {
     });
   });
 });
+
+describe("mockStore list sends", () => {
+  it("only surfaces a pending send to its intended recipient", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const bob = store.findUserByEmail("bob@example.com");
+
+    let bobSends;
+    let aliceSends;
+    store.subscribeToIncomingListSends(bob.uid, (data) => {
+      bobSends = data;
+    });
+    store.subscribeToIncomingListSends(alice.uid, (data) => {
+      aliceSends = data;
+    });
+
+    store.createListSend(alice.uid, "alice", bob.uid, "Chalupa", [
+      { text: "Stan", categoryName: null },
+    ]);
+
+    expect(bobSends).toHaveLength(1);
+    expect(bobSends[0]).toMatchObject({
+      fromUid: alice.uid,
+      fromNickname: "alice",
+      toUid: bob.uid,
+      listName: "Chalupa",
+      status: "pending",
+    });
+    expect(aliceSends).toHaveLength(0);
+  });
+
+  it("declineListSend flips the status and removes it from the pending subscription", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const bob = store.findUserByEmail("bob@example.com");
+
+    let bobSends;
+    store.subscribeToIncomingListSends(bob.uid, (data) => {
+      bobSends = data;
+    });
+    const sendId = store.createListSend(
+      alice.uid,
+      "alice",
+      bob.uid,
+      "Chalupa",
+      [],
+    );
+
+    store.declineListSend(sendId);
+
+    expect(bobSends).toHaveLength(0);
+  });
+
+  it("acceptListSend creates an independent list with resolved categories and flips the send to accepted", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const bob = store.findUserByEmail("bob@example.com");
+
+    let bobSends;
+    let bobLists;
+    store.subscribeToIncomingListSends(bob.uid, (data) => {
+      bobSends = data;
+    });
+    store.subscribeToLists(bob.uid, (data) => {
+      bobLists = data;
+    });
+    const sendId = store.createListSend(
+      alice.uid,
+      "alice",
+      bob.uid,
+      "Chalupa",
+      [{ text: "Stan", categoryName: "Vybavenie" }],
+    );
+
+    const categoryId = store.createCategory("Vybavenie", bob.uid, false);
+    const newListId = store.acceptListSend(
+      sendId,
+      [{ text: "Stan", categoryId }],
+      bob.uid,
+      "Chalupa",
+      "chalupa",
+    );
+
+    expect(bobSends).toHaveLength(0);
+    expect(bobLists[newListId]).toMatchObject({
+      listName: "Chalupa",
+      listSlug: "chalupa",
+      ownerId: bob.uid,
+      members: [bob.uid],
+    });
+
+    let newListItems;
+    store.subscribeToItems(newListId, (data) => {
+      newListItems = data;
+    });
+    const [item] = Object.values(newListItems);
+    expect(item).toMatchObject({
+      listItemText: "Stan",
+      listItemDone: false,
+      createdBy: bob.uid,
+      categoryId,
+    });
+  });
+
+  it("acceptListSend creates an uncategorized item when no categoryId is given", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const bob = store.findUserByEmail("bob@example.com");
+
+    const sendId = store.createListSend(
+      alice.uid,
+      "alice",
+      bob.uid,
+      "Chalupa",
+      [{ text: "Baterka", categoryName: null }],
+    );
+    const newListId = store.acceptListSend(
+      sendId,
+      [{ text: "Baterka", categoryId: null }],
+      bob.uid,
+      "Chalupa",
+      "chalupa",
+    );
+
+    let newListItems;
+    store.subscribeToItems(newListId, (data) => {
+      newListItems = data;
+    });
+    const [item] = Object.values(newListItems);
+    expect(item.categoryId).toBeUndefined();
+  });
+});

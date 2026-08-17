@@ -53,6 +53,7 @@
   "list.createNew": "Vytvoriť nový zoznam",
   "list.renameTitle": "Upraviť názov zoznamu",
   "list.share": "Zdieľať zoznam",
+  "list.send": "Poslať zoznam",
   "list.delete": "Zmazať zoznam",
   "list.noLists": "Nemáte žiadne zoznamy",
   "list.nameRequired": "Zoznam musí mať názov",
@@ -114,10 +115,16 @@
   "catalog.noSearchResults": "Žiadne položky nezodpovedajú hľadaniu",
 
   "share.invite": "Pozvať",
+  "share.sendInvite": "Poslať",
   "share.sharedWith": "Zdieľané s:",
   "share.remove": "Odobrať",
   "share.userNotFound": "Používateľ s týmto e-mailom neexistuje.",
   "share.cannotShareWithSelf": "Zoznam nemôžete zdieľať sami so sebou.",
+
+  "listSends.pendingTitle": "Čakajúce pozvánky",
+  "listSends.from": "od {{nickname}}",
+  "listSends.accept": "Prijať",
+  "listSends.decline": "Odmietnuť",
 
   "notes.title": "Diskusia: {{itemText}}",
   "notes.empty": "Zatiaľ žiadne poznámky",

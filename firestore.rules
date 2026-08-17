@@ -202,5 +202,33 @@ service cloud.firestore {
       allow delete: if request.auth != null
                     && (isAdmin() || resource.data.createdBy == request.auth.uid);
     }
+
+    match /listSends/{sendId} {
+      function validListSendShape() {
+        return request.resource.data.listName is string
+          && request.resource.data.fromNickname is string
+          && request.resource.data.items is list
+          && request.resource.data.items.size() <= 500
+          && request.resource.data.respondedAt == null
+          && request.resource.data.createdAt is timestamp;
+      }
+
+      allow read: if request.auth != null &&
+        (request.auth.uid == resource.data.fromUid || request.auth.uid == resource.data.toUid);
+
+      allow create: if request.auth != null
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.status == "pending"
+        && request.resource.data.toUid != request.auth.uid
+        && validListSendShape();
+
+      allow update: if request.auth != null
+        && request.auth.uid == resource.data.toUid
+        && resource.data.status == "pending"
+        && request.resource.data.status in ["accepted", "declined"]
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "respondedAt"]);
+
+      allow delete: if false;
+    }
   }
 }

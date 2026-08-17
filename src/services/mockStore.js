@@ -18,6 +18,8 @@ let authTopic;
 let userProfileTopics;
 let notesByItemKey; // Map<`${listId}:${itemId}`, Map<noteId, note>>
 let notesTopics; // Map<`${listId}:${itemId}`, Topic>
+let listSendsById;
+let listSendsTopic;
 let storeInitialized = false;
 
 // Mock auth has no real backend session, so without this a full page
@@ -331,6 +333,8 @@ export function resetStore() {
   userProfileTopics = new Map();
   notesByItemKey = new Map();
   notesTopics = new Map();
+  listSendsById = new Map();
+  listSendsTopic = createTopic();
 
   seed();
   storeInitialized = true;
@@ -875,4 +879,80 @@ export function deleteCatalogItem(id) {
   ensureStore();
   catalogItems.delete(id);
   catalogTopic.publish();
+}
+
+// ---- List sends ----
+
+export function subscribeToIncomingListSends(uid, onNext) {
+  ensureStore();
+  return listSendsTopic.subscribe(() => {
+    const data = [...listSendsById.entries()]
+      .filter(([, send]) => send.toUid === uid && send.status === "pending")
+      .sort((a, b) => a[1].createdAt - b[1].createdAt)
+      .map(([id, send]) => ({ id, ...send }));
+    onNext(data);
+  });
+}
+
+export function createListSend(fromUid, fromNickname, toUid, listName, items) {
+  ensureStore();
+  const id = nextId();
+  listSendsById.set(id, {
+    fromUid,
+    fromNickname,
+    toUid,
+    listName,
+    items,
+    status: "pending",
+    createdAt: nextCreatedAt(),
+    respondedAt: null,
+  });
+  listSendsTopic.publish();
+  return id;
+}
+
+export function declineListSend(sendId) {
+  ensureStore();
+  listSendsById.set(sendId, {
+    ...listSendsById.get(sendId),
+    status: "declined",
+    respondedAt: nextCreatedAt(),
+  });
+  listSendsTopic.publish();
+}
+
+export function acceptListSend(sendId, resolvedItems, uid, listName, listSlug) {
+  ensureStore();
+  const listId = nextId();
+  listsById.set(listId, {
+    listName,
+    listSlug,
+    ownerId: uid,
+    members: [uid],
+    sharedWith: {},
+    createdAt: nextCreatedAt(),
+  });
+
+  const items = new Map();
+  resolvedItems.forEach(({ text, categoryId }) => {
+    const fields = {
+      listItemText: text,
+      listItemDone: false,
+      createdAt: nextCreatedAt(),
+      createdBy: uid,
+    };
+    if (categoryId) fields.categoryId = categoryId;
+    items.set(nextId(), fields);
+  });
+  itemsByListId.set(listId, items);
+
+  listSendsById.set(sendId, {
+    ...listSendsById.get(sendId),
+    status: "accepted",
+    respondedAt: nextCreatedAt(),
+  });
+
+  listsTopic.publish();
+  listSendsTopic.publish();
+  return listId;
 }
