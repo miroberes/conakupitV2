@@ -148,4 +148,12 @@ describe("AssignItemCategoryModal", () => {
       );
     }
   });
+
+  it("calls onSkip when the new X button is clicked", async () => {
+    const onSkip = vi.fn();
+    renderModal({ onSkip });
+
+    await userEvent.click(screen.getByRole("button", { name: "Zatvoriť" }));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+  });
 });
