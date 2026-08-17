@@ -53,6 +53,7 @@
   "list.createNew": "Create new list",
   "list.renameTitle": "Rename list",
   "list.share": "Share list",
+  "list.send": "Send list",
   "list.delete": "Delete list",
   "list.noLists": "You don't have any lists",
   "list.nameRequired": "The list must have a name",
@@ -114,6 +115,7 @@
   "catalog.noSearchResults": "No items match your search",
 
   "share.invite": "Invite",
+  "share.sendInvite": "Send",
   "share.sharedWith": "Shared with:",
   "share.remove": "Remove",
   "share.userNotFound": "No user found with this email address.",
