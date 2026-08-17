@@ -85,7 +85,6 @@ const CheckboxLabel = styled.label`
 `;
 
 const CloseRow = styled.div`
-  margin-top: 16px;
   display: flex;
   justify-content: flex-end;
 `;
@@ -372,7 +371,17 @@ function CatalogManageModal({
   );
 
   return (
-    <Modal onClose={onClose} wide>
+    <Modal
+      onClose={onClose}
+      wide
+      footer={
+        <CloseRow>
+          <Button visible btnType="ghost" clicked={onClose}>
+            {t("common.close")}
+          </Button>
+        </CloseRow>
+      }
+    >
       <Title>{t("catalog.manageTitle")}</Title>
       {(catalogError || localError) && (
         <ErrorText>
@@ -473,11 +482,6 @@ function CatalogManageModal({
         cancel={() => setDeletingCategoryId(null)}
         caption={deletingCategory?.name}
       />
-      <CloseRow>
-        <Button visible btnType="ghost" clicked={onClose}>
-          {t("common.close")}
-        </Button>
-      </CloseRow>
     </Modal>
   );
 }
