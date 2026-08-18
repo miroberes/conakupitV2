@@ -54,6 +54,7 @@
   "list.renameTitle": "Upraviť názov zoznamu",
   "list.share": "Zdieľať zoznam",
   "list.send": "Poslať zoznam",
+  "list.sendSubtitle": "Zoznam: {{name}}",
   "list.sendSuccess": "Zoznam bol odoslaný",
   "list.delete": "Zmazať zoznam",
   "list.noLists": "Nemáte žiadne zoznamy",

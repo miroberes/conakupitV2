@@ -11,7 +11,12 @@ function renderModal(props = {}) {
   const onClose = vi.fn();
   render(
     <ThemeProvider theme={theme}>
-      <SendListModal onSend={onSend} onClose={onClose} {...props} />
+      <SendListModal
+        listName="Nákup"
+        onSend={onSend}
+        onClose={onClose}
+        {...props}
+      />
     </ThemeProvider>,
   );
   return { onSend, onClose };
@@ -27,6 +32,12 @@ describe("SendListModal translated labels", () => {
     expect(screen.getByPlaceholderText("e-mailová adresa")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Poslať" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Zatvoriť" })).toHaveLength(2);
+  });
+
+  it("shows which list is being sent", () => {
+    renderModal({ listName: "Víkendový nákup" });
+
+    expect(screen.getByText("Zoznam: Víkendový nákup")).toBeInTheDocument();
   });
 });
 
