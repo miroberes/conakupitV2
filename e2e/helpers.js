@@ -1,3 +1,5 @@
+import { expect } from "@playwright/test";
+
 export const ALICE = { email: "alice@example.com", password: "Alice1234" };
 export const BOB = { email: "bob@example.com", password: "Bob12345" };
 export const ADMIN = { email: "admin@example.com", password: "Admin1234" };
@@ -20,6 +22,16 @@ export async function openNav(page) {
   if (await toggle.isVisible()) {
     await toggle.click();
   }
+}
+
+// Dismisses the AssignItemCategoryModal (shown after creating an item, or
+// marking one done, when it has no category yet) without assigning a
+// category.
+export async function skipCategoryAssignment(page) {
+  await expect(
+    page.getByRole("heading", { name: "Priradiť do kategórie" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Preskočiť" }).click();
 }
 
 export function assertWithinViewport(page, box) {
