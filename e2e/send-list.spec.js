@@ -22,7 +22,7 @@ test.describe("send a list to another user", () => {
     await page.getByPlaceholder("e-mailová adresa").fill(BOB.email);
     // Use exact: true to disambiguate from the icon button's aria-label "Poslať zoznam"
     await page.getByRole("button", { name: "Poslať", exact: true }).click();
-    await expect(page.getByPlaceholder("e-mailová adresa")).toHaveValue("");
+    await expect(page.getByText("Zoznam bol odoslaný")).toBeVisible();
     await page.getByRole("button", { name: "Zatvoriť" }).first().click();
 
     await openNav(page);

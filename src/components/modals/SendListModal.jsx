@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
 import Modal from "../ui/Modal";
-
-const SEND_SUCCESS_CLOSE_DELAY_MS = 1200;
 
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
@@ -51,12 +49,6 @@ function SendListModal({ listName, onSend, onClose }) {
   const [localError, setLocalError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
-
-  useEffect(() => {
-    if (!sent) return undefined;
-    const timer = setTimeout(onClose, SEND_SUCCESS_CLOSE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [sent, onClose]);
 
   const handleSend = async () => {
     if (!email.trim()) return;

@@ -58,8 +58,7 @@ describe("SendListModal submission", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("closes itself shortly after a successful send", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+  it("stays open showing the confirmation until the user closes it themselves", async () => {
     const { onClose } = renderModal();
 
     await userEvent.type(
@@ -70,10 +69,12 @@ describe("SendListModal submission", () => {
     await screen.findByText("Zoznam bol odoslaný");
 
     expect(onClose).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1200);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Zoznam bol odoslaný")).toBeInTheDocument();
 
-    vi.useRealTimers();
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Zatvoriť" })[0],
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("shows an error message and keeps the email when onSend rejects", async () => {
