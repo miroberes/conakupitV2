@@ -639,13 +639,8 @@ function ListDetailsPage() {
     }));
   };
 
-  const handleSendList = async (email) => {
-    try {
-      await sendList(list.listName, buildListSendSnapshot(), email);
-    } catch (err) {
-      setLocalError(err.message);
-    }
-  };
+  const handleSendList = (email) =>
+    sendList(list.listName, buildListSendSnapshot(), email);
 
   // ---- List search ----
 
