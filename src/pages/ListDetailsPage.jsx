@@ -614,21 +614,9 @@ function ListDetailsPage() {
 
   const listDeleteCanceledHandler = () => setListDeleteStep(null);
 
-  const handleShare = async (listId, email) => {
-    try {
-      await shareList(listId, email);
-    } catch (err) {
-      setLocalError(err.message);
-    }
-  };
+  const handleShare = (listId, email) => shareList(listId, email);
 
-  const handleRemoveShare = async (listId, uid) => {
-    try {
-      await removeShare(listId, uid);
-    } catch (err) {
-      setLocalError(err.message);
-    }
-  };
+  const handleRemoveShare = (listId, uid) => removeShare(listId, uid);
 
   const buildListSendSnapshot = () => {
     const itemsArray = items ? Object.values(items) : [];
@@ -943,6 +931,7 @@ function ListDetailsPage() {
 
       {isSendingList && (
         <SendListModal
+          listName={list.listName}
           onSend={handleSendList}
           onClose={() => setIsSendingList(false)}
         />

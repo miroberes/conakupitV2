@@ -101,6 +101,15 @@ function ShareListModal({
     }
   };
 
+  const handleRemove = async (uid) => {
+    setLocalError(null);
+    try {
+      await onRemoveShare(listId, uid);
+    } catch (err) {
+      setLocalError(err.message);
+    }
+  };
+
   return (
     <Modal
       onClose={onClose}
@@ -134,7 +143,7 @@ function ShareListModal({
             <MemberRow key={uid}>
               <MemberNickname>{nicknames[uid] ?? "…"}</MemberNickname>
               {uid !== ownerId && (
-                <RemoveBtn onClick={() => onRemoveShare(listId, uid)}>
+                <RemoveBtn onClick={() => handleRemove(uid)}>
                   {t("share.remove")}
                 </RemoveBtn>
               )}

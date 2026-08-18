@@ -1,17 +1,21 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
 import Modal from "../ui/Modal";
 
-const SEND_SUCCESS_CLOSE_DELAY_MS = 1200;
-
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
-  margin: 0 0 16px;
+  margin: 0 0 4px;
   font-size: 1.05rem;
   color: ${(props) => props.theme.colors.text};
+`;
+
+const Subtitle = styled.p`
+  margin: 0 0 16px;
+  font-size: 0.88rem;
+  color: ${(props) => props.theme.colors.textMuted};
 `;
 
 const Field = styled.div`
@@ -39,18 +43,12 @@ const CloseRow = styled.div`
   justify-content: flex-end;
 `;
 
-function SendListModal({ onSend, onClose }) {
+function SendListModal({ listName, onSend, onClose }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [localError, setLocalError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
-
-  useEffect(() => {
-    if (!sent) return undefined;
-    const timer = setTimeout(onClose, SEND_SUCCESS_CLOSE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [sent, onClose]);
 
   const handleSend = async () => {
     if (!email.trim()) return;
@@ -79,6 +77,7 @@ function SendListModal({ onSend, onClose }) {
       }
     >
       <Title>{t("list.send")}</Title>
+      <Subtitle>{t("list.sendSubtitle", { name: listName })}</Subtitle>
 
       {sent ? (
         <SuccessText>{t("list.sendSuccess")}</SuccessText>

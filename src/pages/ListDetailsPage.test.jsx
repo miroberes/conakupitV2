@@ -279,6 +279,7 @@ describe("ListDetailsPage valid list", () => {
     expect(
       screen.getByRole("heading", { name: "Poslať zoznam" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Zoznam: Nákup")).toBeInTheDocument();
   });
 
   it("builds the item snapshot (text + category name) and calls sendList with the list name and email", async () => {
@@ -357,6 +358,73 @@ describe("ListDetailsPage valid list", () => {
     expect(
       screen.getByRole("heading", { name: "Poslať zoznam" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the shareList rejection inline in ShareListModal instead of swallowing it", async () => {
+    const shareList = vi
+      .fn()
+      .mockRejectedValue(new Error("Používateľ neexistuje"));
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    const lists = { list1: { ...LIST, members: ["user-1"] } };
+    useLists.mockReturnValue({
+      ...baseLists,
+      shareList,
+      lists,
+      items: {},
+      findListBySlug: findListBySlugFor(lists),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+    await userEvent.click(screen.getByLabelText("Zdieľať zoznam"));
+    await userEvent.type(
+      screen.getByPlaceholderText("e-mailová adresa"),
+      "ghost@example.com",
+    );
+    await userEvent.click(screen.getByText("Pozvať"));
+
+    expect(
+      await screen.findByText("Používateľ neexistuje"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Zdieľať zoznam" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the removeShare rejection inline in ShareListModal instead of swallowing it", async () => {
+    const removeShare = vi
+      .fn()
+      .mockRejectedValue(new Error("Zlyhalo odobratie"));
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    const lists = {
+      list1: {
+        ...LIST,
+        members: ["user-1", "member-uid"],
+        sharedWith: { "member-uid": true },
+      },
+    };
+    useLists.mockReturnValue({
+      ...baseLists,
+      removeShare,
+      lists,
+      items: {},
+      findListBySlug: findListBySlugFor(lists),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+    fetchNicknames.mockResolvedValue({ "member-uid": "bob" });
+
+    renderAt("/list-editor/user-1/nakup");
+    await userEvent.click(screen.getByLabelText("Zdieľať zoznam"));
+    await userEvent.click(await screen.findByText("Odobrať"));
+
+    expect(await screen.findByText("Zlyhalo odobratie")).toBeInTheDocument();
+    expect(removeShare).toHaveBeenCalledWith("list1", "member-uid");
   });
 
   describe("ListDetailsPage list search", () => {

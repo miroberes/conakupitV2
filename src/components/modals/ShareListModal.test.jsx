@@ -53,6 +53,68 @@ describe("ShareListModal translated labels", () => {
   });
 });
 
+describe("ShareListModal invite submission", () => {
+  it("calls onShare with the trimmed email and clears the input on success", async () => {
+    const { onShare } = renderModal();
+
+    await userEvent.type(
+      screen.getByPlaceholderText("e-mailová adresa"),
+      "  bob@example.com  ",
+    );
+    await userEvent.click(screen.getByText("Pozvať"));
+
+    expect(onShare).toHaveBeenCalledWith("list-1", "bob@example.com");
+    expect(screen.getByPlaceholderText("e-mailová adresa")).toHaveValue("");
+  });
+
+  it("shows an error message inline when onShare rejects", async () => {
+    const onShare = vi
+      .fn()
+      .mockRejectedValue(new Error("Používateľ neexistuje"));
+    renderModal({ onShare });
+
+    await userEvent.type(
+      screen.getByPlaceholderText("e-mailová adresa"),
+      "ghost@example.com",
+    );
+    await userEvent.click(screen.getByText("Pozvať"));
+
+    expect(
+      await screen.findByText("Používateľ neexistuje"),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("ShareListModal remove-share", () => {
+  it("calls onRemoveShare with the list id and member uid", async () => {
+    fetchNicknames.mockResolvedValue({ "member-uid": "bob" });
+    const { onRemoveShare } = renderModal({
+      listData: { sharedWith: { "member-uid": true } },
+    });
+
+    await screen.findByText("bob");
+    await userEvent.click(screen.getByText("Odobrať"));
+
+    expect(onRemoveShare).toHaveBeenCalledWith("list-1", "member-uid");
+  });
+
+  it("shows an error message inline when onRemoveShare rejects", async () => {
+    fetchNicknames.mockResolvedValue({ "member-uid": "bob" });
+    const onRemoveShare = vi
+      .fn()
+      .mockRejectedValue(new Error("Zlyhalo odobratie"));
+    renderModal({
+      listData: { sharedWith: { "member-uid": true } },
+      onRemoveShare,
+    });
+
+    await screen.findByText("bob");
+    await userEvent.click(screen.getByText("Odobrať"));
+
+    expect(await screen.findByText("Zlyhalo odobratie")).toBeInTheDocument();
+  });
+});
+
 describe("ShareListModal close affordance", () => {
   it("calls onClose when the new X button is clicked (distinct from the footer Close button)", async () => {
     const { onClose } = renderModal();
