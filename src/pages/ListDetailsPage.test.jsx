@@ -325,6 +325,40 @@ describe("ListDetailsPage valid list", () => {
     );
   });
 
+  it("shows the sendList rejection inline in SendListModal instead of swallowing it", async () => {
+    const sendList = vi
+      .fn()
+      .mockRejectedValue(new Error("Používateľ neexistuje"));
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    const lists = { list1: { ...LIST, members: ["user-1"] } };
+    useLists.mockReturnValue({
+      ...baseLists,
+      sendList,
+      lists,
+      items: {},
+      findListBySlug: findListBySlugFor(lists),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+    await userEvent.click(screen.getByLabelText("Poslať zoznam"));
+    await userEvent.type(
+      screen.getByPlaceholderText("e-mailová adresa"),
+      "ghost@example.com",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
+
+    expect(
+      await screen.findByText("Používateľ neexistuje"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Poslať zoznam" }),
+    ).toBeInTheDocument();
+  });
+
   describe("ListDetailsPage list search", () => {
     function setup(items) {
       useAuth.mockReturnValue({

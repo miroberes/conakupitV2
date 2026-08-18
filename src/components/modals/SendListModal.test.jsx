@@ -31,7 +31,7 @@ describe("SendListModal translated labels", () => {
 });
 
 describe("SendListModal submission", () => {
-  it("calls onSend with the trimmed email and clears the input on success", async () => {
+  it("calls onSend with the trimmed email and shows a success confirmation", async () => {
     const { onSend } = renderModal();
 
     await userEvent.type(
@@ -41,7 +41,28 @@ describe("SendListModal submission", () => {
     await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
 
     expect(onSend).toHaveBeenCalledWith("bob@example.com");
-    expect(screen.getByPlaceholderText("e-mailová adresa")).toHaveValue("");
+    expect(await screen.findByText("Zoznam bol odoslaný")).toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("e-mailová adresa"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("closes itself shortly after a successful send", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { onClose } = renderModal();
+
+    await userEvent.type(
+      screen.getByPlaceholderText("e-mailová adresa"),
+      "bob@example.com",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
+    await screen.findByText("Zoznam bol odoslaný");
+
+    expect(onClose).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1200);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    vi.useRealTimers();
   });
 
   it("shows an error message and keeps the email when onSend rejects", async () => {

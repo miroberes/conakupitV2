@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
 import Modal from "../ui/Modal";
+
+const SEND_SUCCESS_CLOSE_DELAY_MS = 1200;
 
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
@@ -25,6 +27,13 @@ const ErrorText = styled.p`
   margin: 0;
 `;
 
+const SuccessText = styled.p`
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.fresh};
+  margin: 0;
+`;
+
 const CloseRow = styled.div`
   display: flex;
   justify-content: flex-end;
@@ -35,6 +44,13 @@ function SendListModal({ onSend, onClose }) {
   const [email, setEmail] = useState("");
   const [localError, setLocalError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    if (!sent) return undefined;
+    const timer = setTimeout(onClose, SEND_SUCCESS_CLOSE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [sent, onClose]);
 
   const handleSend = async () => {
     if (!email.trim()) return;
@@ -43,6 +59,7 @@ function SendListModal({ onSend, onClose }) {
     try {
       await onSend(email.trim());
       setEmail("");
+      setSent(true);
     } catch (err) {
       setLocalError(err.message);
     } finally {
@@ -63,18 +80,22 @@ function SendListModal({ onSend, onClose }) {
     >
       <Title>{t("list.send")}</Title>
 
-      <Field>
-        <Input
-          type="email"
-          placeholder={t("common.emailPlaceholder")}
-          value={email}
-          inputChanged={(e) => setEmail(e.target.value)}
-        />
-        {localError && <ErrorText>{localError}</ErrorText>}
-        <Button visible clicked={handleSend} disabled={submitting}>
-          {t("share.sendInvite")}
-        </Button>
-      </Field>
+      {sent ? (
+        <SuccessText>{t("list.sendSuccess")}</SuccessText>
+      ) : (
+        <Field>
+          <Input
+            type="email"
+            placeholder={t("common.emailPlaceholder")}
+            value={email}
+            inputChanged={(e) => setEmail(e.target.value)}
+          />
+          {localError && <ErrorText>{localError}</ErrorText>}
+          <Button visible clicked={handleSend} disabled={submitting}>
+            {t("share.sendInvite")}
+          </Button>
+        </Field>
+      )}
     </Modal>
   );
 }
