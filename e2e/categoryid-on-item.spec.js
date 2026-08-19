@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ALICE, login } from "./helpers.js";
+import { ALICE, login, skipCategoryAssignment } from "./helpers.js";
 
 async function openList(page) {
   await login(page, ALICE);
@@ -20,8 +20,15 @@ test.describe("categoryId on list items", () => {
     await openList(page);
     await addNewItem(page, "Jogurt");
 
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toBeVisible();
     await page.getByPlaceholder("Kategória").fill("Mliečne");
+    await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+
+    // "Jogurt" isn't in Alice's catalog yet, so confirming the category
+    // above immediately opens a second, save-to-catalog modal.
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
     await page.getByRole("button", { name: "Uložiť", exact: true }).click();
 
     // Verify item appears in list view under the category
@@ -44,8 +51,7 @@ test.describe("categoryId on list items", () => {
     await openList(page);
     await addNewItem(page, "Banán");
 
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await skipCategoryAssignment(page);
 
     await expect(
       page.getByRole("button", { name: /^Nezaradené/ }).first(),
@@ -61,7 +67,9 @@ test.describe("categoryId on list items", () => {
     await picker.getByText(/^Mliečne \(\d+\)$/).click();
     await page.getByRole("button", { name: "Mlieko" }).click();
 
-    await expect(page.getByText(/do katalógu\?/)).not.toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toHaveCount(0);
     await expect(page.getByText("Mliečne")).toBeVisible();
   });
 
@@ -70,15 +78,25 @@ test.describe("categoryId on list items", () => {
 
     // Flow A: Add "Jablká" (not in seed catalog) → category modal blocks → assign "Ovocie"
     await addNewItem(page, "Jablká");
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toBeVisible();
     await page.getByPlaceholder("Kategória").fill("Ovocie");
     await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+    // Brand-new item text also offers to save into the catalog; this test
+    // only cares about category grouping, so skip that second modal.
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByRole("button", { name: "Preskočiť" }).click();
 
     // Flow A: Add "Hruška" (not in seed catalog) → category modal blocks → assign "Zelenina"
     await addNewItem(page, "Hruška");
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toBeVisible();
     await page.getByPlaceholder("Kategória").fill("Zelenina");
     await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByRole("button", { name: "Preskočiť" }).click();
 
     // Verify both items are under their correct categories
     // "Ovocie" category section should contain "Jablká"
@@ -92,8 +110,13 @@ test.describe("categoryId on list items", () => {
     await page
       .getByRole("button", { name: "presunúť položku do inej kategórie" })
       .click();
-    await page.getByPlaceholder("Kategória").fill("Drogéria");
-    await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+    // The item edit form's own submit button and the move-category form's
+    // submit button are both labeled "Uložiť" and mounted at once — scope
+    // to the move-category form specifically (it has role="group" with an
+    // aria-label matching its title).
+    const moveForm = page.getByRole("group", { name: "Presunúť do kategórie" });
+    await moveForm.getByPlaceholder("Kategória").fill("Drogéria");
+    await moveForm.getByRole("button", { name: "Uložiť", exact: true }).click();
 
     // Verify "Jablká" moved to "Drogéria" (reassignment worked)
     await expect(page.locator("text=Drogéria").locator("xpath=../..").getByText("Jablká")).toBeVisible();
@@ -115,7 +138,9 @@ test.describe("categoryId on list items", () => {
     await page.getByRole("button", { name: "Pridať", exact: true }).click();
 
     // no assign-category prompt appears
-    await expect(page.getByText(/do katalógu\?/)).not.toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toHaveCount(0);
 
     // "Rožok" lands under "Pekáreň"
     await expect(
@@ -126,7 +151,7 @@ test.describe("categoryId on list items", () => {
   test("clicking Nezaradené's add button creates the item with no category and no catalog entry", async ({ page }) => {
     await openList(page);
     await addNewItem(page, "Prvá neznáma vec");
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await skipCategoryAssignment(page);
 
     // Nezaradené heading now exists with an add button
     await page
@@ -135,6 +160,9 @@ test.describe("categoryId on list items", () => {
     await page.fill("textarea", "Druhá neznáma vec");
     await page.getByRole("button", { name: "Pridať", exact: true }).click();
 
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toHaveCount(0);
     await expect(page.getByText(/do katalógu\?/)).not.toBeVisible();
     await expect(page.getByText("Druhá neznáma vec")).toBeVisible();
 

@@ -56,7 +56,10 @@ test.describe("user nickname adoption", () => {
 
     await expect(page.getByText("bob")).toBeVisible();
 
-    await page.getByRole("button", { name: "Zatvoriť" }).click();
+    // Every modal has both an icon-only X close button and a footer text
+    // close button, both accessible-named "Zatvoriť" (see e2e/send-list.spec.js
+    // for the same pattern) — .first() picks either one, either is fine here.
+    await page.getByRole("button", { name: "Zatvoriť" }).first().click();
 
     // In a second tab of the SAME browser context, bob changes his nickname.
     // This must be a second tab in the same context (not `browser.newContext()`)

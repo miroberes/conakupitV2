@@ -1,6 +1,6 @@
 // e2e/item-ownership.spec.js
 import { test, expect } from "@playwright/test";
-import { ALICE, BOB, login, openNav } from "./helpers.js";
+import { ALICE, BOB, login, openNav, skipCategoryAssignment } from "./helpers.js";
 
 test.describe("shared-list item ownership", () => {
   test("a non-owner member can add items and mark any item done/undone, but cannot edit or delete an item they didn't create", async ({
@@ -14,8 +14,7 @@ test.describe("shared-list item ownership", () => {
     await page.getByRole("button", { name: "Pridať novú položku do zoznamu" }).click();
     await page.fill("textarea", "Bobova položka");
     await page.click('button:has-text("Pridať")');
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await skipCategoryAssignment(page);
     await expect(page.getByText("Bobova položka")).toBeVisible();
 
     // Bob can mark Alice's pre-existing "Chlieb" item done
@@ -23,6 +22,12 @@ test.describe("shared-list item ownership", () => {
     await chliebRow
       .getByRole("checkbox", { name: "mark list item as done" })
       .click();
+
+    // "Chlieb" has a categoryId but isn't yet catalogued from Bob's
+    // perspective, so marking it done offers to save it to the catalog;
+    // dismiss it before continuing.
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByRole("button", { name: "Preskočiť" }).click();
 
     // Bob has no delete button on Alice's item
     await expect(
@@ -50,8 +55,7 @@ test.describe("shared-list item ownership", () => {
     await page.getByRole("button", { name: "Pridať novú položku do zoznamu" }).click();
     await page.fill("textarea", "Položka od Boba");
     await page.click('button:has-text("Pridať")');
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await skipCategoryAssignment(page);
     await expect(page.getByText("Položka od Boba")).toBeVisible();
 
     // Alice (owner) logs in and can delete it. Switch users via in-app
@@ -97,15 +101,16 @@ test.describe("shared-list item ownership", () => {
     await page.click("text=Nákup");
     await page.waitForSelector("text=Vajcia");
 
-    const vajciaRow = page.locator("text=Vajcia").locator("xpath=../..");
+    const vajciaRow = page.locator("text=Vajcia").locator("xpath=../../..");
     await vajciaRow
       .getByRole("checkbox", { name: "mark list item as done" })
       .click();
 
-    // "Vajcia" is uncategorized and not in the catalog, so marking it done
-    // offers the save-to-catalog prompt; dismiss it to get back to the row.
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    // "Vajcia" has no categoryId, so marking it done offers to assign one
+    // first; dismiss it to get back to the row without persisting a category
+    // (Bob isn't the item's creator or the list owner, so it wouldn't stick
+    // to the shared item anyway).
+    await skipCategoryAssignment(page);
 
     const historyToggle = vajciaRow.getByRole("button", {
       name: "zobraziť históriu položky",
@@ -132,11 +137,9 @@ test.describe("solo (non-shared) list item history", () => {
       .getByRole("checkbox", { name: "mark list item as done" })
       .click();
 
-    // Bob's solo list has no listmates, so he can't see Alice's catalog
-    // entry for "Zubná pasta" here; marking it done offers the
-    // save-to-catalog prompt, which must be dismissed before continuing.
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    // "Zubná pasta" has no categoryId on Bob's solo list, so marking it done
+    // offers to assign one first; dismiss it before continuing.
+    await skipCategoryAssignment(page);
 
     // Toggle it back off too, to exercise the undoneBy path as well.
     await toothpasteRow
