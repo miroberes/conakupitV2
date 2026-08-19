@@ -67,7 +67,9 @@ test.describe("categoryId on list items", () => {
     await picker.getByText(/^Mliečne \(\d+\)$/).click();
     await page.getByRole("button", { name: "Mlieko" }).click();
 
-    await expect(page.getByText(/do katalógu\?/)).not.toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toHaveCount(0);
     await expect(page.getByText("Mliečne")).toBeVisible();
   });
 
@@ -136,7 +138,9 @@ test.describe("categoryId on list items", () => {
     await page.getByRole("button", { name: "Pridať", exact: true }).click();
 
     // no assign-category prompt appears
-    await expect(page.getByText(/do katalógu\?/)).not.toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toHaveCount(0);
 
     // "Rožok" lands under "Pekáreň"
     await expect(
@@ -147,7 +151,7 @@ test.describe("categoryId on list items", () => {
   test("clicking Nezaradené's add button creates the item with no category and no catalog entry", async ({ page }) => {
     await openList(page);
     await addNewItem(page, "Prvá neznáma vec");
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await skipCategoryAssignment(page);
 
     // Nezaradené heading now exists with an add button
     await page
@@ -156,6 +160,9 @@ test.describe("categoryId on list items", () => {
     await page.fill("textarea", "Druhá neznáma vec");
     await page.getByRole("button", { name: "Pridať", exact: true }).click();
 
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toHaveCount(0);
     await expect(page.getByText(/do katalógu\?/)).not.toBeVisible();
     await expect(page.getByText("Druhá neznáma vec")).toBeVisible();
 
