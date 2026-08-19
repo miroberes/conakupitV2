@@ -1,6 +1,6 @@
 // e2e/item-notes.spec.js
 import { test, expect } from "@playwright/test";
-import { ALICE, BOB, login, openNav } from "./helpers.js";
+import { ALICE, BOB, login, openNav, skipCategoryAssignment } from "./helpers.js";
 
 test.describe("item notes", () => {
   test("a shared member adds a note, the author sees and deletes it, and the list owner can also delete it (owner override)", async ({
@@ -23,10 +23,14 @@ test.describe("item notes", () => {
       page.getByPlaceholder("Napíšte poznámku..."),
     ).toHaveCount(0);
 
-    // Reopen to confirm the note saved.
+    // Reopen to confirm the note saved. The note renders its author's
+    // nickname (the mock seed's bob account is nicknamed "bob"), not email —
+    // anchor the regex to the " – <relative time>" suffix that follows it in
+    // the same text node, so this doesn't also match Bob's nav/menu button
+    // elsewhere on the page.
     await chliebRow.getByRole("button", { name: "diskusia k položke" }).click();
     await expect(page.getByText("Skús eshop X")).toBeVisible();
-    await expect(page.getByText(/bob@example.com/)).toBeVisible();
+    await expect(page.getByText(/^bob\s+–/)).toBeVisible();
 
     // Bob authored this note, so he can delete it himself.
     await expect(
@@ -97,8 +101,7 @@ test.describe("item notes", () => {
       .click();
     await page.fill("textarea", "Vajcia");
     await page.click('button:has-text("Pridať")');
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await skipCategoryAssignment(page);
 
     const newVajciaRow = page.locator("text=Vajcia").locator("xpath=../..");
     await newVajciaRow
