@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ALICE, login } from "./helpers.js";
+import { ALICE, login, skipCategoryAssignment } from "./helpers.js";
 
 test.describe("route to list details view", () => {
   test("clicking a list navigates to its detail URL and back returns to the overview", async ({
@@ -39,7 +39,10 @@ test.describe("route to list details view", () => {
     await expect(
       page.getByRole("heading", { name: "Zdieľať zoznam" }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Zatvoriť" }).click();
+    // Every modal has both an icon-only X close button and a footer text
+    // close button, both accessible-named "Zatvoriť" (see e2e/send-list.spec.js
+    // for the same pattern) — .first() picks either one, either is fine here.
+    await page.getByRole("button", { name: "Zatvoriť" }).first().click();
 
     await page.getByLabel("Upraviť názov zoznamu").click();
     await page.getByRole("textbox").fill("Nákup 2");
@@ -80,7 +83,7 @@ test.describe("route to list details view", () => {
     await page.click("text=Zoznam na zmazanie");
     await page.waitForURL("**/list-editor/mock-alice/zoznam-na-zmazanie");
 
-    // Add two items; each triggers a save-to-catalog prompt since neither
+    // Add two items; each triggers an assign-category prompt since neither
     // matches anything in Alice's catalog — skip both to keep this list's
     // items out of the catalog, so a later untouched-catalog check is
     // meaningful.
@@ -89,14 +92,14 @@ test.describe("route to list details view", () => {
       .click();
     await page.fill("textarea", "Testovacia položka 1");
     await page.click('button:has-text("Pridať")');
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await skipCategoryAssignment(page);
 
     await page
       .getByRole("button", { name: "Pridať novú položku do zoznamu" })
       .click();
     await page.fill("textarea", "Testovacia položka 2");
     await page.click('button:has-text("Pridať")');
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await skipCategoryAssignment(page);
 
     // Mark one item done, and add a note to the other, so the delete
     // warning has both a nonzero done/undone split and a note to cascade.
@@ -106,9 +109,9 @@ test.describe("route to list details view", () => {
     await item1Row
       .getByRole("checkbox", { name: "mark list item as done" })
       .click();
-    // Marking an item done that has no category and isn't in the catalog
-    // triggers the same save-to-catalog prompt — skip it too.
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    // Marking an item done that has no category assigned offers to assign
+    // one first — skip it too.
+    await skipCategoryAssignment(page);
 
     const item2Row = page
       .locator("text=Testovacia položka 2")
@@ -139,7 +142,7 @@ test.describe("route to list details view", () => {
     await expect(page.getByText("Zoznam na zmazanie")).toHaveCount(0);
 
     // Neither item was ever saved to the catalog, so re-adding either name
-    // to a different list still offers the save-to-catalog prompt instead
+    // to a different list still offers the assign-category prompt instead
     // of silently finding it — confirming the deleted list's items didn't
     // leak into (or get pulled from) the shared catalog.
     await page.getByRole("button", { name: "Vytvoriť nový zoznam" }).click();
@@ -152,6 +155,8 @@ test.describe("route to list details view", () => {
       .click();
     await page.fill("textarea", "Testovacia položka 1");
     await page.click('button:has-text("Pridať")');
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toBeVisible();
   });
 });
