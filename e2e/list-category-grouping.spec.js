@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ALICE, BOB, login } from "./helpers.js";
+import { ALICE, BOB, login, skipCategoryAssignment } from "./helpers.js";
 
 test.describe("list view category grouping and reassignment", () => {
   test("adding a fresh item groups it under the picked category once saved", async ({
@@ -15,9 +15,17 @@ test.describe("list view category grouping and reassignment", () => {
     await page.fill("textarea", "Jablká");
     await page.click('button:has-text("Pridať")');
 
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Priradiť do kategórie" }),
+    ).toBeVisible();
     await page.getByPlaceholder("Kategória").fill("Ovocie");
     await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+
+    // "Jablká" isn't in Alice's catalog yet, so confirming the category
+    // above immediately offers to also save it into the catalog; this test
+    // only cares about grouping, so skip that second modal.
+    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
+    await page.getByRole("button", { name: "Preskočiť" }).click();
 
     // the new "Ovocie" category heading appears, with "Jablká" grouped under it.
     // Category headings render as a "Name (n)" toggle button, not plain text.
@@ -40,8 +48,7 @@ test.describe("list view category grouping and reassignment", () => {
     await page.fill("textarea", "Neznáma vec");
     await page.click('button:has-text("Pridať")');
 
-    await expect(page.getByText(/do katalógu\?/)).toBeVisible();
-    await page.getByRole("button", { name: "Preskočiť" }).click();
+    await skipCategoryAssignment(page);
 
     await expect(
       page.getByRole("button", { name: /^Nezaradené/ }).first(),
@@ -62,8 +69,13 @@ test.describe("list view category grouping and reassignment", () => {
     await page
       .getByRole("button", { name: "presunúť položku do inej kategórie" })
       .click();
-    await page.getByPlaceholder("Kategória").fill("Mliečne");
-    await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+    // The item edit form's own submit button and the move-category form's
+    // submit button are both labeled "Uložiť" and mounted at once — scope
+    // to the move-category form specifically (it has role="group" with an
+    // aria-label matching its title).
+    const moveForm = page.getByRole("group", { name: "Presunúť do kategórie" });
+    await moveForm.getByPlaceholder("Kategória").fill("Mliečne");
+    await moveForm.getByRole("button", { name: "Uložiť", exact: true }).click();
 
     // "Chlieb" now groups under "Mliečne" in the list view
     await expect(
@@ -146,8 +158,9 @@ test.describe("list view category grouping and reassignment", () => {
     await page
       .getByRole("button", { name: "presunúť položku do inej kategórie" })
       .click();
-    await page.getByPlaceholder("Kategória").fill("Iné");
-    await page.getByRole("button", { name: "Uložiť", exact: true }).click();
+    const moveForm = page.getByRole("group", { name: "Presunúť do kategórie" });
+    await moveForm.getByPlaceholder("Kategória").fill("Iné");
+    await moveForm.getByRole("button", { name: "Uložiť", exact: true }).click();
 
     await expect(
       page.locator("text=Iné").locator("xpath=../..").getByText("Maslo"),
