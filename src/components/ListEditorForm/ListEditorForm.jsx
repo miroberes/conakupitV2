@@ -2,7 +2,7 @@ import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
-import { CatalogIcon, MoveToCategoryIcon } from "../ui/icons";
+import { CatalogIcon, MoveToCategoryIcon, MoveToListIcon } from "../ui/icons";
 import Checkbox from "../ui/Checkbox";
 import CategoryNameField from "../modals/CategoryNameField";
 
@@ -115,6 +115,7 @@ function ListEditorForm({
   onPickCatalogItem,
   onOpenCatalogPicker,
   onOpenMoveCategory,
+  onOpenMoveToList,
   currentCategory,
   catalogCheckbox = null,
   catalogCategoryField = null,
@@ -173,7 +174,9 @@ function ListEditorForm({
         />
       )}
       <ButtonRow
-        $hasLeadingButtons={!!onOpenCatalogPicker || !!onOpenMoveCategory}
+        $hasLeadingButtons={
+          !!onOpenCatalogPicker || !!onOpenMoveCategory || !!onOpenMoveToList
+        }
       >
         <LeadingButtonGroup>
           {onOpenCatalogPicker && (
@@ -194,6 +197,13 @@ function ListEditorForm({
                 clicked={onOpenMoveCategory}
               />
             </>
+          )}
+          {onOpenMoveToList && (
+            <IconButton
+              icon={MoveToListIcon}
+              altName={t("item.moveOrCopyToList")}
+              clicked={onOpenMoveToList}
+            />
           )}
         </LeadingButtonGroup>
         <SubmitButtonGroup>
