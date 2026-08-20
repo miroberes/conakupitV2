@@ -5,10 +5,14 @@ import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import "../i18n";
 import { useAuth } from "../contexts/AuthContext";
+import { useCatalog } from "../contexts/CatalogContext";
+import { useLists } from "../contexts/ListsContext";
 import theme from "../theme";
 import ProfilePage from "./ProfilePage";
 
 vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
+vi.mock("../contexts/ListsContext", () => ({ useLists: vi.fn() }));
+vi.mock("../contexts/CatalogContext", () => ({ useCatalog: vi.fn() }));
 
 const baseAuth = {
   user: { uid: "u1", email: "bob@example.com" },
@@ -24,8 +28,28 @@ const baseAuth = {
   cancelDeletion: vi.fn(),
 };
 
-function renderPage(overrides = {}) {
+const baseLists = {
+  lists: {},
+  items: {},
+  itemsListId: null,
+  currentListId: null,
+  otherListsItems: {},
+  restoreList: vi.fn(),
+};
+
+const baseCatalog = {
+  categories: [],
+  resolveOwnCategoryId: vi.fn(),
+};
+
+function renderPage(
+  overrides = {},
+  listsOverrides = {},
+  catalogOverrides = {},
+) {
   useAuth.mockReturnValue({ ...baseAuth, ...overrides });
+  useLists.mockReturnValue({ ...baseLists, ...listsOverrides });
+  useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
   return render(
     <MemoryRouter>
       <ThemeProvider theme={theme}>
@@ -249,5 +273,117 @@ describe("ProfilePage nickname card", () => {
     expect(
       await screen.findByText("Táto prezývka je už obsadená."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ProfilePage backup & restore card", () => {
+  it("exports the current user's backup as a downloaded JSON file", async () => {
+    const createObjectURL = vi.fn(() => "blob:mock-url");
+    const revokeObjectURL = vi.fn();
+    global.URL.createObjectURL = createObjectURL;
+    global.URL.revokeObjectURL = revokeObjectURL;
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+
+    renderPage(
+      {},
+      {
+        lists: {
+          "list-1": { listName: "Nákup", ownerId: "u1", listSlug: "nakup" },
+        },
+        items: {
+          "item-1": { listItemText: "Mlieko", listItemDone: true },
+        },
+        currentListId: "list-1",
+        itemsListId: "list-1",
+      },
+      {
+        categories: [
+          { id: "cat-1", name: "Pekáreň", isSystem: false, createdBy: "u1" },
+        ],
+      },
+    );
+
+    await userEvent.click(screen.getByText("Stiahnuť zálohu"));
+
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const blobArg = createObjectURL.mock.calls[0][0];
+    const payload = JSON.parse(await blobArg.text());
+    expect(payload).toMatchObject({
+      version: 1,
+      categories: ["Pekáreň"],
+      lists: [
+        {
+          listName: "Nákup",
+          items: [{ text: "Mlieko", categoryName: null, done: true }],
+        },
+      ],
+    });
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:mock-url");
+
+    clickSpy.mockRestore();
+  });
+
+  it("shows the invalid-file error when the selected file fails to parse", async () => {
+    renderPage();
+    const file = new File(["not json"], "backup.json", {
+      type: "application/json",
+    });
+    const input = document.querySelector('input[type="file"]');
+    await userEvent.upload(input, file);
+    await userEvent.click(screen.getByText("Obnoviť zo zálohy"));
+
+    expect(
+      await screen.findByText("Vybraný súbor nie je platná záloha."),
+    ).toBeInTheDocument();
+  });
+
+  it("resolves each distinct category name once, computes a collision-safe slug, restores the list, and shows the success summary", async () => {
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-mliecne");
+    const restoreList = vi.fn().mockResolvedValue();
+    renderPage(
+      {},
+      {
+        lists: {
+          "list-1": { listName: "Nákup", ownerId: "u1", listSlug: "nakup" },
+        },
+        restoreList,
+      },
+      { resolveOwnCategoryId },
+    );
+
+    const payload = {
+      version: 1,
+      exportedAt: "2026-08-20T00:00:00.000Z",
+      categories: ["Mliečne"],
+      lists: [
+        {
+          listName: "Nákup",
+          items: [
+            { text: "Mlieko", categoryName: "Mliečne", done: true },
+            { text: "Maslo", categoryName: "Mliečne", done: false },
+          ],
+        },
+      ],
+    };
+    const file = new File([JSON.stringify(payload)], "backup.json", {
+      type: "application/json",
+    });
+    const input = document.querySelector('input[type="file"]');
+    await userEvent.upload(input, file);
+    await userEvent.click(screen.getByText("Obnoviť zo zálohy"));
+
+    expect(
+      await screen.findByText("Obnovené: 1 zoznamov, 2 položiek, 1 kategórií."),
+    ).toBeInTheDocument();
+
+    expect(resolveOwnCategoryId).toHaveBeenCalledTimes(1);
+    expect(resolveOwnCategoryId).toHaveBeenCalledWith("Mliečne");
+    expect(restoreList).toHaveBeenCalledWith("Nákup", "nakup-2", [
+      { text: "Mlieko", categoryId: "cat-mliecne", done: true },
+      { text: "Maslo", categoryId: "cat-mliecne", done: false },
+    ]);
   });
 });
