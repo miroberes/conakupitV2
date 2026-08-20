@@ -54,6 +54,8 @@ const baseLists = {
   createItem: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
+  copyItemToList: vi.fn(),
+  moveItemToList: vi.fn(),
   markItemDone: vi.fn(),
   markItemUndone: vi.fn(),
   shareList: vi.fn(),
@@ -2444,5 +2446,215 @@ describe("ListDetailsPage openNotes query param", () => {
     expect(openNotes).toHaveBeenCalledTimes(1);
     expect(openNotes).toHaveBeenCalledWith("item1");
     expect(screen.getByTestId("url-search")).toHaveTextContent("");
+  });
+});
+
+describe("ListDetailsPage move/copy item to another list", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+  const OTHER_LIST = {
+    listName: "Darčeky",
+    ownerId: "user-1",
+    listSlug: "darceky",
+    members: ["user-1"],
+  };
+
+  it("does not show the move-to-list button while adding a brand-new item", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST, list2: OTHER_LIST },
+      items: {},
+      findListBySlug: findListBySlugFor({ list1: LIST, list2: OTHER_LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať novú položku do zoznamu" }),
+    );
+
+    expect(
+      screen.queryByRole("button", {
+        name: "Kopírovať alebo presunúť do iného zoznamu",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("clicking the move-to-list button swaps in the picker and closes the category form if open", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST, list2: OTHER_LIST },
+      items: {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: false,
+          createdBy: "user-1",
+        },
+      },
+      findListBySlug: findListBySlugFor({ list1: LIST, list2: OTHER_LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Mlieko"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
+    );
+    expect(
+      screen.getByRole("group", { name: "Presunúť do kategórie" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Kopírovať alebo presunúť do iného zoznamu",
+      }),
+    );
+
+    expect(
+      screen.queryByRole("group", { name: "Presunúť do kategórie" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("group", {
+        name: "Kopírovať alebo presunúť do zoznamu",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Darčeky" })).toBeInTheDocument();
+  });
+
+  it("resolves categoryId via resolveOwnCategoryId when the item has one, and copies", async () => {
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-resolved");
+    const copyItemToList = vi.fn().mockResolvedValue(undefined);
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST, list2: OTHER_LIST },
+      items: {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: false,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+      },
+      copyItemToList,
+      findListBySlug: findListBySlugFor({ list1: LIST, list2: OTHER_LIST }),
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      categories: [
+        { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+      ],
+      resolveOwnCategoryId,
+    });
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Mlieko"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Kopírovať alebo presunúť do iného zoznamu",
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Darčeky" }));
+    await userEvent.click(screen.getByText("Kopírovať"));
+
+    expect(resolveOwnCategoryId).toHaveBeenCalledWith("Mliečne");
+    expect(copyItemToList).toHaveBeenCalledWith(
+      "item1",
+      "list2",
+      "cat-resolved",
+    );
+  });
+
+  it("passes undefined categoryId when the item has none", async () => {
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-resolved");
+    const moveItemToList = vi.fn().mockResolvedValue(undefined);
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST, list2: OTHER_LIST },
+      items: {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: false,
+          createdBy: "user-1",
+        },
+      },
+      moveItemToList,
+      findListBySlug: findListBySlugFor({ list1: LIST, list2: OTHER_LIST }),
+    });
+    useCatalog.mockReturnValue({ ...baseCatalog, resolveOwnCategoryId });
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Mlieko"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Kopírovať alebo presunúť do iného zoznamu",
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Darčeky" }));
+    await userEvent.click(screen.getByText("Presunúť"));
+
+    expect(resolveOwnCategoryId).not.toHaveBeenCalled();
+    expect(moveItemToList).toHaveBeenCalledWith("item1", "list2", undefined);
+  });
+
+  it("closing the modal after a successful move/copy resets the move-to-list picker too", async () => {
+    const copyItemToList = vi.fn().mockResolvedValue(undefined);
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST, list2: OTHER_LIST },
+      items: {
+        item1: {
+          listItemText: "Mlieko",
+          listItemDone: false,
+          createdBy: "user-1",
+        },
+      },
+      copyItemToList,
+      findListBySlug: findListBySlugFor({ list1: LIST, list2: OTHER_LIST }),
+    });
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Mlieko"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Kopírovať alebo presunúť do iného zoznamu",
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Darčeky" }));
+    await userEvent.click(screen.getByText("Kopírovať"));
+    await userEvent.click(screen.getByText("Zatvoriť"));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
