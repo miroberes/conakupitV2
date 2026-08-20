@@ -41,6 +41,14 @@ describe("ProfilePage", () => {
     expect(screen.getByText("E-mail: bob@example.com")).toBeInTheDocument();
   });
 
+  it("gives the logout button a subtle shadow", () => {
+    renderPage();
+    const logoutButton = screen.getByText("Odhlásiť");
+    expect(logoutButton.parentElement).toHaveStyle({
+      boxShadow: theme.shadowSm,
+    });
+  });
+
   it("loads the deletion manifest and shows a preview when Delete account is clicked", async () => {
     const loadDeletionManifest = vi.fn();
     renderPage({

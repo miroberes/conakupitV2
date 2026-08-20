@@ -24,6 +24,12 @@ const Card = styled.section`
   padding: ${(props) => props.theme.space.lg};
 `;
 
+const LogoutButtonWrap = styled.span`
+  display: inline-block;
+  border-radius: ${(props) => props.theme.radius.sm};
+  box-shadow: ${(props) => props.theme.shadowSm};
+`;
+
 const DangerCard = styled(Card)`
   border-color: ${(props) => props.theme.colors.danger};
   background: ${(props) => props.theme.colors.dangerTint};
@@ -150,9 +156,11 @@ function ProfilePage() {
       <Card>
         <CardTitle>{t("profile.accountInfo")}</CardTitle>
         <p>{t("profile.email", { email: user.email })}</p>
-        <Button visible btnType="ghost" clicked={logout}>
-          {t("profile.logout")}
-        </Button>
+        <LogoutButtonWrap>
+          <Button visible btnType="ghost" clicked={logout}>
+            {t("profile.logout")}
+          </Button>
+        </LogoutButtonWrap>
       </Card>
 
       <NicknameCard profile={profile} t={t} />
