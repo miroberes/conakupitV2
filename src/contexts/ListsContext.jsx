@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import {
   createItem as serviceCreateItem,
   createList as serviceCreateList,
+  createListWithItems as serviceCreateListWithItems,
   createNote as serviceCreateNote,
   deleteItem as serviceDeleteItem,
   deleteList as serviceDeleteList,
@@ -421,6 +422,11 @@ export function ListsProvider({ children }) {
     );
   };
 
+  const restoreList = async (listName, listSlug, items) => {
+    if (!user) return;
+    await serviceCreateListWithItems(user.uid, listName, listSlug, items);
+  };
+
   const clearListsError = () => setListsError(null);
 
   const unreadNoteItems = useMemo(
@@ -471,6 +477,7 @@ export function ListsProvider({ children }) {
     sendList,
     declineListSend,
     acceptListSend,
+    restoreList,
     clearListsError,
     openNotesItemId,
     notes,
