@@ -22,13 +22,14 @@ const InputElement = styled.input`
   }
 `;
 
-function Input({ type, placeholder, value, inputChanged, autoFocus }) {
+function Input({ type, placeholder, value, inputChanged, autoFocus, accept }) {
   return (
     <InputElement
       type={type}
       placeholder={placeholder}
-      value={value}
+      value={type === "file" ? undefined : value}
       onChange={inputChanged}
+      accept={accept}
       // eslint-disable-next-line jsx-a11y/no-autofocus
       autoFocus={autoFocus}
     />
