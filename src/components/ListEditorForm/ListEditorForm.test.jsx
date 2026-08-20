@@ -191,6 +191,50 @@ describe("ListEditorForm move-category button", () => {
   });
 });
 
+describe("ListEditorForm move-to-list button", () => {
+  it("renders the move-to-list button when onOpenMoveToList is provided", () => {
+    renderForm({
+      updating: true,
+      listItemUpdating: { listItemText: "Mlieko", id: "x" },
+      onOpenMoveToList: () => {},
+    });
+    expect(
+      screen.getByRole("button", {
+        name: "Kopírovať alebo presunúť do iného zoznamu",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not render the move-to-list button when onOpenMoveToList is not provided", () => {
+    renderForm({
+      updating: true,
+      listItemUpdating: { listItemText: "Mlieko", id: "x" },
+    });
+    expect(
+      screen.queryByRole("button", {
+        name: "Kopírovať alebo presunúť do iného zoznamu",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("calls onOpenMoveToList when clicked", async () => {
+    const onOpenMoveToList = vi.fn();
+    renderForm({
+      updating: true,
+      listItemUpdating: { listItemText: "Mlieko", id: "x" },
+      onOpenMoveToList,
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Kopírovať alebo presunúť do iného zoznamu",
+      }),
+    );
+
+    expect(onOpenMoveToList).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("ListEditorForm catalog checkbox", () => {
   it("renders the checkbox with its label when catalogCheckbox is provided", () => {
     renderForm({ catalogCheckbox: { checked: false, onChange: () => {} } });
