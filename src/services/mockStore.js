@@ -956,3 +956,32 @@ export function acceptListSend(sendId, resolvedItems, uid, listName, listSlug) {
   listSendsTopic.publish();
   return listId;
 }
+
+export function createListWithItems(uid, listName, listSlug, items) {
+  ensureStore();
+  const listId = nextId();
+  listsById.set(listId, {
+    listName,
+    listSlug,
+    ownerId: uid,
+    members: [uid],
+    sharedWith: {},
+    createdAt: nextCreatedAt(),
+  });
+
+  const storedItems = new Map();
+  items.forEach(({ text, categoryId, done }) => {
+    const fields = {
+      listItemText: text,
+      listItemDone: done,
+      createdAt: nextCreatedAt(),
+      createdBy: uid,
+    };
+    if (categoryId) fields.categoryId = categoryId;
+    storedItems.set(nextId(), fields);
+  });
+  itemsByListId.set(listId, storedItems);
+
+  listsTopic.publish();
+  return listId;
+}
