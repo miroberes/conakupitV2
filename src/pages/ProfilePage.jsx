@@ -235,9 +235,24 @@ function ProfilePage() {
             </ButtonRow>
           </>
         ) : !confirmOpen ? (
-          <Button visible btnType="warning" clicked={openConfirm}>
-            {t("profile.deleteAccountButton")}
-          </Button>
+          <>
+            <Input
+              type="password"
+              placeholder={t("profile.passwordConfirmLabel")}
+              value={password}
+              inputChanged={(e) => setPassword(e.target.value)}
+            />
+            <ButtonRow>
+              <Button
+                visible
+                btnType="warning"
+                disabled={password.length === 0}
+                clicked={openConfirm}
+              >
+                {t("profile.deleteAccountButton")}
+              </Button>
+            </ButtonRow>
+          </>
         ) : (
           <>
             <p>{t("profile.deleteAccountIntro")}</p>

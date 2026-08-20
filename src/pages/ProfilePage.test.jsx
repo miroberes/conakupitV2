@@ -60,13 +60,17 @@ describe("ProfilePage", () => {
       },
     });
 
+    await userEvent.type(
+      screen.getByPlaceholderText("Zadajte heslo pre potvrdenie"),
+      "secret",
+    );
     await userEvent.click(screen.getByText("Vymazať účet"));
 
     expect(loadDeletionManifest).toHaveBeenCalled();
     expect(screen.getByText(/Nákup/)).toBeInTheDocument();
   });
 
-  it("requires a password before the confirm button is enabled, then calls deleteAccount with it", async () => {
+  it("requires a password before the delete button is enabled, then calls deleteAccount with it", async () => {
     const deleteAccount = vi.fn();
     renderPage({
       deleteAccount,
@@ -77,14 +81,18 @@ describe("ProfilePage", () => {
       },
     });
 
-    await userEvent.click(screen.getByText("Vymazať účet"));
-    const confirmButton = screen.getByText("Natrvalo vymazať môj účet");
-    expect(confirmButton).toBeDisabled();
+    const deleteButton = screen.getByText("Vymazať účet");
+    expect(deleteButton).toBeDisabled();
 
-    const passwordInput = screen.getByPlaceholderText(
-      "Zadajte heslo pre potvrdenie",
+    await userEvent.type(
+      screen.getByPlaceholderText("Zadajte heslo pre potvrdenie"),
+      "secret",
     );
-    await userEvent.type(passwordInput, "secret");
+    expect(deleteButton).not.toBeDisabled();
+
+    await userEvent.click(deleteButton);
+
+    const confirmButton = screen.getByText("Natrvalo vymazať môj účet");
     expect(confirmButton).not.toBeDisabled();
 
     await userEvent.click(confirmButton);
