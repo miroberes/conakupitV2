@@ -628,11 +628,7 @@ describe("ListsContext restoreList", () => {
 
     render(
       <ListsProvider>
-        <RestoreListProbe
-          listName="Nákup"
-          listSlug="nakup-2"
-          items={items}
-        />
+        <RestoreListProbe listName="Nákup" listSlug="nakup-2" items={items} />
       </ListsProvider>,
     );
     emitLists({});

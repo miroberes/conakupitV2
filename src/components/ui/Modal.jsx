@@ -61,7 +61,11 @@ function Modal({ onClose, wide, footer, children }) {
         aria-modal="true"
       >
         <CloseButtonWrapper>
-          <IconButton icon={CloseIcon} altName={t("common.close")} clicked={onClose} />
+          <IconButton
+            icon={CloseIcon}
+            altName={t("common.close")}
+            clicked={onClose}
+          />
         </CloseButtonWrapper>
         <ModalContent>{children}</ModalContent>
         {footer && <ModalFooter>{footer}</ModalFooter>}

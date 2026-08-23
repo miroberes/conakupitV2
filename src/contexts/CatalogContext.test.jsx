@@ -824,11 +824,7 @@ describe("CatalogContext resolveOwnCategoryId", () => {
 
     await userEvent.click(screen.getByText("resolve-own"));
 
-    expect(createCategory).toHaveBeenCalledWith(
-      "Mliečne",
-      "admin-uid",
-      false,
-    );
+    expect(createCategory).toHaveBeenCalledWith("Mliečne", "admin-uid", false);
     expect(screen.getByTestId("result")).toHaveTextContent("cat-new-admin");
   });
 

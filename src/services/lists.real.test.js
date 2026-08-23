@@ -19,7 +19,13 @@ vi.mock("firebase/firestore", () => ({
 }));
 vi.mock("../firebase", () => ({ getFirebaseDb: vi.fn(() => ({})) }));
 
-import { getDocs, deleteDoc, doc, setDoc, writeBatch } from "firebase/firestore";
+import {
+  getDocs,
+  deleteDoc,
+  doc,
+  setDoc,
+  writeBatch,
+} from "firebase/firestore";
 import { createListWithItems, deleteList } from "./lists.real";
 
 function snapshot(docs) {

@@ -84,9 +84,7 @@ describe("buildBackupPayload", () => {
       ownerId: "u1",
     });
     expect(payload.version).toBe(1);
-    expect(new Date(payload.exportedAt).toISOString()).toBe(
-      payload.exportedAt,
-    );
+    expect(new Date(payload.exportedAt).toISOString()).toBe(payload.exportedAt);
   });
 });
 
