@@ -35,11 +35,13 @@ const baseLists = {
   currentListId: null,
   otherListsItems: {},
   restoreList: vi.fn(),
+  loadingLists: false,
 };
 
 const baseCatalog = {
   categories: [],
   resolveOwnCategoryId: vi.fn(),
+  loadingCatalog: false,
 };
 
 function renderPage(
@@ -326,6 +328,52 @@ describe("ProfilePage backup & restore card", () => {
     clickSpy.mockRestore();
   });
 
+  it("disables the export button while lists are still loading", () => {
+    renderPage({}, { loadingLists: true });
+
+    expect(screen.getByText("Stiahnuť zálohu")).toBeDisabled();
+  });
+
+  it("disables the export button while the catalog is still loading", () => {
+    renderPage({}, {}, { loadingCatalog: true });
+
+    expect(screen.getByText("Stiahnuť zálohu")).toBeDisabled();
+  });
+
+  it("disables the export button when an owned list's items haven't arrived in otherListsItems yet", () => {
+    renderPage(
+      {},
+      {
+        lists: {
+          "list-1": { listName: "Nákup", ownerId: "u1", listSlug: "nakup" },
+        },
+        otherListsItems: {},
+        currentListId: null,
+        itemsListId: null,
+      },
+    );
+
+    expect(screen.getByText("Stiahnuť zálohu")).toBeDisabled();
+  });
+
+  it("enables the export button once lists, catalog, and every owned list's items have loaded", () => {
+    renderPage(
+      {},
+      {
+        lists: {
+          "list-1": { listName: "Nákup", ownerId: "u1", listSlug: "nakup" },
+        },
+        otherListsItems: { "list-1": {} },
+        currentListId: null,
+        itemsListId: null,
+        loadingLists: false,
+      },
+      { loadingCatalog: false },
+    );
+
+    expect(screen.getByText("Stiahnuť zálohu")).not.toBeDisabled();
+  });
+
   it("shows the invalid-file error when the selected file fails to parse", async () => {
     renderPage();
     const file = new File(["not json"], "backup.json", {
@@ -376,7 +424,9 @@ describe("ProfilePage backup & restore card", () => {
     await userEvent.click(screen.getByText("Obnoviť zo zálohy"));
 
     expect(
-      await screen.findByText("Obnovené: 1 zoznamov, 2 položiek, 1 kategórií."),
+      await screen.findByText(
+        "Obnovené — zoznamy: 1, položky: 2, kategórie: 1.",
+      ),
     ).toBeInTheDocument();
 
     expect(resolveOwnCategoryId).toHaveBeenCalledTimes(1);
@@ -385,6 +435,52 @@ describe("ProfilePage backup & restore card", () => {
       { text: "Mlieko", categoryId: "cat-mliecne", done: true },
       { text: "Maslo", categoryId: "cat-mliecne", done: false },
     ]);
+  });
+
+  it("resets the file input after a successful restore, so the same file can be re-selected", async () => {
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-mliecne");
+    const restoreList = vi.fn().mockResolvedValue();
+    renderPage(
+      {},
+      {
+        lists: {
+          "list-1": { listName: "Nákup", ownerId: "u1", listSlug: "nakup" },
+        },
+        restoreList,
+      },
+      { resolveOwnCategoryId },
+    );
+
+    const payload = {
+      version: 1,
+      exportedAt: "2026-08-20T00:00:00.000Z",
+      categories: ["Mliečne"],
+      lists: [
+        {
+          listName: "Nákup",
+          items: [{ text: "Mlieko", categoryName: "Mliečne", done: true }],
+        },
+      ],
+    };
+    const file = new File([JSON.stringify(payload)], "backup.json", {
+      type: "application/json",
+    });
+    const firstInput = document.querySelector('input[type="file"]');
+    await userEvent.upload(firstInput, file);
+    await userEvent.click(screen.getByText("Obnoviť zo zálohy"));
+
+    await screen.findByText(/Obnovené —/);
+    expect(screen.getByText("Obnoviť zo zálohy")).toBeDisabled();
+
+    // The input DOM node itself is remounted (new key) after a successful
+    // restore, so it must be re-queried rather than reused.
+    const secondInput = document.querySelector('input[type="file"]');
+    const secondFile = new File([JSON.stringify(payload)], "backup.json", {
+      type: "application/json",
+    });
+    await userEvent.upload(secondInput, secondFile);
+
+    expect(screen.getByText("Obnoviť zo zálohy")).not.toBeDisabled();
   });
 
   it("disambiguates two same-file lists sharing a listName even with no pre-existing collision in lists state", async () => {
@@ -413,7 +509,7 @@ describe("ProfilePage backup & restore card", () => {
     await userEvent.upload(input, file);
     await userEvent.click(screen.getByText("Obnoviť zo zálohy"));
 
-    await screen.findByText(/Obnovené:/);
+    await screen.findByText(/Obnovené —/);
 
     expect(restoreList).toHaveBeenCalledTimes(2);
     expect(restoreList).toHaveBeenNthCalledWith(1, "Nákup", "nakup", []);
@@ -454,7 +550,9 @@ describe("ProfilePage backup & restore card", () => {
     await userEvent.click(screen.getByText("Obnoviť zo zálohy"));
 
     expect(
-      await screen.findByText("Obnovené: 1 zoznamov, 2 položiek, 2 kategórií."),
+      await screen.findByText(
+        "Obnovené — zoznamy: 1, položky: 2, kategórie: 2.",
+      ),
     ).toBeInTheDocument();
   });
 

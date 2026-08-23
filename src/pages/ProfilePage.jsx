@@ -132,24 +132,40 @@ function BackupCard({ t }) {
     currentListId,
     otherListsItems,
     restoreList,
+    loadingLists,
   } = useLists();
-  const { categories, resolveOwnCategoryId } = useCatalog();
+  const { categories, resolveOwnCategoryId, loadingCatalog } = useCatalog();
   const [restoreFile, setRestoreFile] = useState(null);
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState(null);
   const [restoreSuccess, setRestoreSuccess] = useState(null);
+  const [fileInputKey, setFileInputKey] = useState(0);
+
+  // Mirrors the guard in ListsContext's unreadNoteItems memo: `items`
+  // only reflects `currentListId` once itemsListId confirms it caught
+  // up, otherwise fall back to otherListsItems (which covers every
+  // other list, including possibly this one mid-switch).
+  const itemsByListId = {
+    ...otherListsItems,
+    ...(currentListId && itemsListId === currentListId
+      ? { [currentListId]: items }
+      : {}),
+  };
+
+  // `lists` is null until the first subscribeToLists snapshot arrives, and
+  // each owned list's items only land in itemsByListId once its own
+  // per-list subscription has caught up — export before then would
+  // silently produce an incomplete or empty backup.
+  const ownedListIds = Object.keys(lists || {}).filter(
+    (id) => lists[id].ownerId === user.uid,
+  );
+  const exportReady =
+    lists !== null &&
+    !loadingLists &&
+    !loadingCatalog &&
+    ownedListIds.every((id) => id in itemsByListId);
 
   const handleExport = () => {
-    // Mirrors the guard in ListsContext's unreadNoteItems memo: `items`
-    // only reflects `currentListId` once itemsListId confirms it caught
-    // up, otherwise fall back to otherListsItems (which covers every
-    // other list, including possibly this one mid-switch).
-    const itemsByListId = {
-      ...otherListsItems,
-      ...(currentListId && itemsListId === currentListId
-        ? { [currentListId]: items }
-        : {}),
-    };
     const payload = buildBackupPayload({
       lists,
       items: itemsByListId,
@@ -241,6 +257,7 @@ function BackupCard({ t }) {
         categoryCount: categoryNames.length,
       });
       setRestoreFile(null);
+      setFileInputKey((k) => k + 1);
     } catch (err) {
       if (err instanceof InvalidBackupFileError) {
         setRestoreError(t("profile.backupRestoreInvalidFile"));
@@ -257,11 +274,12 @@ function BackupCard({ t }) {
       <CardTitle>{t("profile.backupTitle")}</CardTitle>
       <p>{t("profile.backupIntro")}</p>
       <ButtonRow>
-        <Button visible clicked={handleExport}>
+        <Button visible disabled={!exportReady} clicked={handleExport}>
           {t("profile.backupExport")}
         </Button>
       </ButtonRow>
       <Input
+        key={fileInputKey}
         type="file"
         accept="application/json"
         inputChanged={handleFileChange}

@@ -162,7 +162,7 @@
   "profile.backupRestore": "Obnoviť zo zálohy",
   "profile.backupRestoreInvalidFile": "Vybraný súbor nie je platná záloha.",
   "profile.backupRestoreFailed": "Obnovenie zo zálohy zlyhalo. Skúste to znova.",
-  "profile.backupRestoreSuccess": "Obnovené: {{listCount}} zoznamov, {{itemCount}} položiek, {{categoryCount}} kategórií.",
+  "profile.backupRestoreSuccess": "Obnovené — zoznamy: {{listCount}}, položky: {{itemCount}}, kategórie: {{categoryCount}}.",
   "profile.dangerZone": "Nebezpečná zóna",
   "profile.deleteAccountButton": "Vymazať účet",
   "profile.deleteAccountIntro": "Toto natrvalo vymaže váš účet a nasledujúce údaje:",

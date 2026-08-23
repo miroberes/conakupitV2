@@ -29,7 +29,7 @@ test.describe("account backup & restore", () => {
     await page.getByText("Obnoviť zo zálohy").click();
 
     await expect(
-      page.getByText("Obnovené: 2 zoznamov, 4 položiek, 3 kategórií."),
+      page.getByText("Obnovené — zoznamy: 2, položky: 4, kategórie: 3."),
     ).toBeVisible();
 
     // No in-app link goes straight from /profile to /list-editor; go via
