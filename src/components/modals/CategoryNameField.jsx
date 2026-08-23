@@ -56,12 +56,12 @@ function CategoryNameField({
 
   const matchingSuggestions = lowerTrimmedValue
     ? sortAlpha(
-        pool.filter((c) => c.toLowerCase().startsWith(lowerTrimmedValue)),
+        pool.filter((c) => c.toLowerCase().includes(lowerTrimmedValue)),
       )
     : [];
   const restSuggestions = lowerTrimmedValue
     ? sortAlpha(
-        pool.filter((c) => !c.toLowerCase().startsWith(lowerTrimmedValue)),
+        pool.filter((c) => !c.toLowerCase().includes(lowerTrimmedValue)),
       )
     : sortAlpha(pool);
 

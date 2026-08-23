@@ -15,6 +15,7 @@ import SendListModal from "../components/modals/SendListModal";
 import AssignItemCategoryModal from "../components/modals/AssignItemCategoryModal";
 import SaveItemToCatalogModal from "../components/modals/SaveItemToCatalogModal";
 import MoveItemCategoryForm from "../components/modals/MoveItemCategoryForm";
+import MoveOrCopyItemToListForm from "../components/modals/MoveOrCopyItemToListForm";
 import CatalogPickerModal from "../components/modals/CatalogPickerModal";
 import CatalogManageModal from "../components/modals/CatalogManageModal";
 import NotesModal from "../components/modals/NotesModal";
@@ -107,6 +108,8 @@ function ListDetailsPage() {
     createItem,
     updateItem,
     deleteItem,
+    copyItemToList,
+    moveItemToList,
     markItemDone,
     markItemUndone,
     shareList,
@@ -153,6 +156,14 @@ function ListDetailsPage() {
 
   const ownerNicknames = useUserNicknames(
     list && list.ownerId !== user.uid ? [list.ownerId] : [],
+  );
+
+  const otherLists = Object.entries(lists || {})
+    .filter(([id]) => id !== list?.id)
+    .map(([id, l]) => ({ id, listName: l.listName, ownerId: l.ownerId }));
+
+  const otherListsOwnerNicknames = useUserNicknames(
+    otherLists.filter((l) => l.ownerId !== user.uid).map((l) => l.ownerId),
   );
 
   useEffect(() => {
@@ -233,6 +244,7 @@ function ListDetailsPage() {
   const [isCreatingListItem, setIsCreatingListItem] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [isReassigningCategory, setIsReassigningCategory] = useState(false);
+  const [isMovingToList, setIsMovingToList] = useState(false);
   const [deletingItemId, setDeletingItemId] = useState(null);
   const [newListName, setNewListName] = useState("");
   const [newListNotesEnabled, setNewListNotesEnabled] = useState(true);
@@ -336,6 +348,7 @@ function ListDetailsPage() {
     setListItemText("");
     setEditingItem(null);
     setIsReassigningCategory(false);
+    setIsMovingToList(false);
     setPresetCategory(null);
     setSkipCatalogSave(false);
     setCatalogCategoryName("");
@@ -356,6 +369,7 @@ function ListDetailsPage() {
     setEditingItem({ ...items[id], id });
     setIsCreatingListItem(true);
     setIsReassigningCategory(false);
+    setIsMovingToList(false);
     setDeletingItemId(null);
     setLocalError(null);
   };
@@ -500,6 +514,22 @@ function ListDetailsPage() {
       await moveCatalogItemToCategory(matchingCatalogItem.id, categoryId);
     }
     return true;
+  };
+
+  const resolveCategoryIdForOwnCatalog = async (item) => {
+    if (!item.categoryId) return undefined;
+    const categoryName = categories.find((c) => c.id === item.categoryId)?.name;
+    return categoryName ? resolveOwnCategoryId(categoryName) : undefined;
+  };
+
+  const handleCopyItemToList = async (itemId, targetListId) => {
+    const categoryId = await resolveCategoryIdForOwnCatalog(items[itemId]);
+    await copyItemToList(itemId, targetListId, categoryId);
+  };
+
+  const handleMoveItemToList = async (itemId, targetListId) => {
+    const categoryId = await resolveCategoryIdForOwnCatalog(items[itemId]);
+    await moveItemToList(itemId, targetListId, categoryId);
   };
 
   const handleOpenCatalogPicker = () => {
@@ -819,7 +849,20 @@ function ListDetailsPage() {
               isUpdating || presetCategory ? undefined : handleOpenCatalogPicker
             }
             onOpenMoveCategory={
-              isUpdating ? () => setIsReassigningCategory(true) : undefined
+              isUpdating
+                ? () => {
+                    setIsMovingToList(false);
+                    setIsReassigningCategory(true);
+                  }
+                : undefined
+            }
+            onOpenMoveToList={
+              isUpdating
+                ? () => {
+                    setIsReassigningCategory(false);
+                    setIsMovingToList(true);
+                  }
+                : undefined
             }
             currentCategory={
               isUpdating
@@ -868,6 +911,22 @@ function ListDetailsPage() {
                 })
               }
               onCancel={() => setIsReassigningCategory(false)}
+            />
+          )}
+          {isUpdating && isMovingToList && (
+            <MoveOrCopyItemToListForm
+              itemText={editingItem.listItemText}
+              lists={otherLists}
+              currentUserId={user.uid}
+              ownerNicknames={otherListsOwnerNicknames}
+              onCopy={(targetListId) =>
+                handleCopyItemToList(editingItem.id, targetListId)
+              }
+              onMove={(targetListId) =>
+                handleMoveItemToList(editingItem.id, targetListId)
+              }
+              onCancel={() => setIsMovingToList(false)}
+              onDone={cancelListItemEditingHandler}
             />
           )}
         </Modal>

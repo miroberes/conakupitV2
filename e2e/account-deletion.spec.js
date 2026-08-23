@@ -12,6 +12,7 @@ test.describe("account deletion", () => {
     await page.getByRole("link", { name: "Profil" }).click();
     await expect(page).toHaveURL(/\/profile$/);
 
+    await page.getByPlaceholder("Zadajte heslo pre potvrdenie").fill("Bob12345");
     await page.getByText("Vymazať účet").click();
     await expect(page.getByText(/Drogéria/)).toBeVisible();
     await expect(page.getByText(/Nákup/)).toBeVisible();

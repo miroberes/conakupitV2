@@ -9,7 +9,7 @@ export default function filterCatalogItems(items, categories, query) {
   return items
     .map((item) => ({ item, category: categoryById.get(item.categoryId) }))
     .filter(({ category }) => category)
-    .filter(({ item }) => foldForSearch(item.text).startsWith(normalizedQuery))
+    .filter(({ item }) => foldForSearch(item.text).includes(normalizedQuery))
     .map(({ item }) => item)
     .sort((a, b) => a.text.localeCompare(b.text));
 }

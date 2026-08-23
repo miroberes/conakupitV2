@@ -1192,3 +1192,50 @@ describe("mockStore list sends", () => {
     expect(item.categoryId).toBeUndefined();
   });
 });
+
+describe("createListWithItems", () => {
+  it("creates a new independent list with all items batched, preserving each item's done state and omitting categoryId when uncategorized", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+
+    const listId = store.createListWithItems(
+      alice.uid,
+      "Obnovené",
+      "obnovene",
+      [
+        { text: "Mlieko", categoryId: "cat-1", done: true },
+        { text: "Chlieb", categoryId: null, done: false },
+      ],
+    );
+
+    expect(aliceLists[listId]).toMatchObject({
+      listName: "Obnovené",
+      listSlug: "obnovene",
+      ownerId: alice.uid,
+      members: [alice.uid],
+    });
+
+    let items;
+    store.subscribeToItems(listId, (data) => {
+      items = data;
+    });
+    const values = Object.values(items);
+    expect(values).toHaveLength(2);
+    expect(values[0]).toMatchObject({
+      listItemText: "Mlieko",
+      listItemDone: true,
+      createdBy: alice.uid,
+      categoryId: "cat-1",
+    });
+    expect(values[1]).toMatchObject({
+      listItemText: "Chlieb",
+      listItemDone: false,
+      createdBy: alice.uid,
+    });
+    expect(values[1].categoryId).toBeUndefined();
+  });
+});

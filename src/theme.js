@@ -60,6 +60,11 @@ const shadow = {
   dark: "0 12px 32px rgba(0, 0, 0, 0.45)",
 };
 
+const shadowSm = {
+  light: "0 1px 4px rgba(28, 27, 26, 0.18)",
+  dark: "0 1px 4px rgba(0, 0, 0, 0.5)",
+};
+
 const maxWidth = "720px";
 
 function buildTheme(scheme) {
@@ -70,6 +75,7 @@ function buildTheme(scheme) {
     radius,
     font,
     shadow: shadow[scheme],
+    shadowSm: shadowSm[scheme],
     maxWidth,
   };
 }

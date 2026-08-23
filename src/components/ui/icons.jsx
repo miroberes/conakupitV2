@@ -224,6 +224,31 @@ export function MoveToCategoryIcon(props) {
   );
 }
 
+export function MoveToListIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <rect
+        x="3"
+        y="6"
+        width="10"
+        height="10"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <rect
+        x="7"
+        y="3"
+        width="10"
+        height="10"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
 export function HistoryIcon(props) {
   return (
     <svg {...base} {...props}>

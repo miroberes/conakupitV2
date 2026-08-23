@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import {
   createItem as serviceCreateItem,
   createList as serviceCreateList,
+  createListWithItems as serviceCreateListWithItems,
   createNote as serviceCreateNote,
   deleteItem as serviceDeleteItem,
   deleteList as serviceDeleteList,
@@ -259,6 +260,22 @@ export function ListsProvider({ children }) {
     await serviceDeleteItem(currentListId, itemId);
   };
 
+  const copyItemToList = async (itemId, targetListId, categoryId) => {
+    const item = items?.[itemId];
+    if (!item || !user) return;
+    await serviceCreateItem(
+      targetListId,
+      item.listItemText,
+      user.uid,
+      categoryId,
+    );
+  };
+
+  const moveItemToList = async (itemId, targetListId, categoryId) => {
+    await copyItemToList(itemId, targetListId, categoryId);
+    await deleteItem(itemId);
+  };
+
   const markItemDone = async (itemId) => {
     if (!user || !profile?.nickname) return;
     await serviceMarkItemDone(
@@ -405,6 +422,11 @@ export function ListsProvider({ children }) {
     );
   };
 
+  const restoreList = async (listName, listSlug, items) => {
+    if (!user) return;
+    await serviceCreateListWithItems(user.uid, listName, listSlug, items);
+  };
+
   const clearListsError = () => setListsError(null);
 
   const unreadNoteItems = useMemo(
@@ -445,6 +467,8 @@ export function ListsProvider({ children }) {
     updateItem,
     setItemNotesEnabled,
     deleteItem,
+    copyItemToList,
+    moveItemToList,
     markItemDone,
     markItemUndone,
     shareList,
@@ -453,6 +477,7 @@ export function ListsProvider({ children }) {
     sendList,
     declineListSend,
     acceptListSend,
+    restoreList,
     clearListsError,
     openNotesItemId,
     notes,

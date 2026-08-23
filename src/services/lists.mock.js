@@ -71,3 +71,7 @@ export async function markNotesViewed(listId, itemId, uid) {
 export async function markNotesUnread(listId, itemId, uid) {
   store.markNotesUnread(listId, itemId, uid);
 }
+
+export async function createListWithItems(uid, listName, listSlug, items) {
+  return store.createListWithItems(uid, listName, listSlug, items);
+}

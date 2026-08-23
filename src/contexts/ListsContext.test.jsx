@@ -6,7 +6,9 @@ import "../i18n";
 import {
   createItem,
   createList,
+  createListWithItems,
   createNote,
+  deleteItem,
   deleteList,
   deleteNote,
   findUserByEmail,
@@ -35,6 +37,7 @@ vi.mock("../services/lists", () => ({
   subscribeToLists: vi.fn(),
   subscribeToItems: vi.fn(),
   createList: vi.fn(),
+  createListWithItems: vi.fn(),
   updateList: vi.fn(),
   deleteList: vi.fn(),
   createItem: vi.fn(),
@@ -95,6 +98,8 @@ beforeEach(() => {
   });
 
   deleteList.mockReset();
+  deleteItem.mockReset();
+  createItem.mockReset();
   findUserByEmail.mockReset();
   shareList.mockReset();
   createList.mockClear();
@@ -240,6 +245,18 @@ function AcceptListSendProbe({ sendId, resolvedItems, listName, listSlug }) {
   );
 }
 
+function RestoreListProbe({ listName, listSlug, items }) {
+  const { restoreList: contextRestoreList } = useLists();
+  return (
+    <button
+      type="button"
+      onClick={() => contextRestoreList(listName, listSlug, items)}
+    >
+      restore
+    </button>
+  );
+}
+
 function DeclineListSendProbe({ sendId }) {
   const { declineListSend: contextDeclineListSend } = useLists();
   return (
@@ -291,6 +308,29 @@ function CreateItemProbe() {
       </button>
       <button type="button" onClick={() => contextCreateItem("Maslo", "cat-1")}>
         create item with category
+      </button>
+    </div>
+  );
+}
+
+function CopyOrMoveItemToListProbe({ itemId, targetListId, categoryId }) {
+  const {
+    copyItemToList: contextCopyItemToList,
+    moveItemToList: contextMoveItemToList,
+  } = useLists();
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => contextCopyItemToList(itemId, targetListId, categoryId)}
+      >
+        copy to list
+      </button>
+      <button
+        type="button"
+        onClick={() => contextMoveItemToList(itemId, targetListId, categoryId)}
+      >
+        move to list
       </button>
     </div>
   );
@@ -578,6 +618,29 @@ describe("ListsContext acceptListSend / declineListSend", () => {
     await userEvent.click(screen.getByText("decline"));
 
     expect(declineListSend).toHaveBeenCalledWith("send-1");
+  });
+});
+
+describe("ListsContext restoreList", () => {
+  it("delegates to the service layer with the current user's uid", async () => {
+    createListWithItems.mockResolvedValueOnce("new-list-1");
+    const items = [{ text: "Mlieko", categoryId: "cat-1", done: true }];
+
+    render(
+      <ListsProvider>
+        <RestoreListProbe listName="Nákup" listSlug="nakup-2" items={items} />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("restore"));
+
+    expect(createListWithItems).toHaveBeenCalledWith(
+      "test-uid",
+      "Nákup",
+      "nakup-2",
+      items,
+    );
   });
 });
 
@@ -1154,5 +1217,88 @@ describe("ListsContext unreadNoteItems", () => {
     });
 
     expect(screen.queryAllByTestId("unread-entry")).toHaveLength(0);
+  });
+});
+
+describe("ListsContext copyItemToList / moveItemToList", () => {
+  it("copyItemToList creates the item in the target list with the acting user's uid and the given categoryId", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <CopyOrMoveItemToListProbe
+          itemId="item-1"
+          targetListId="list-2"
+          categoryId="cat-9"
+        />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": { listName: "Nákup" },
+      "list-2": { listName: "Darčeky" },
+    });
+    await userEvent.click(screen.getByText("select"));
+    emitItems({ "item-1": { listItemText: "Mlieko", listItemDone: false } });
+
+    await userEvent.click(screen.getByText("copy to list"));
+
+    expect(createItem).toHaveBeenCalledWith(
+      "list-2",
+      "Mlieko",
+      "test-uid",
+      "cat-9",
+    );
+    expect(deleteItem).not.toHaveBeenCalled();
+  });
+
+  it("moveItemToList copies to the target list, then deletes the source item from currentListId", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <CopyOrMoveItemToListProbe
+          itemId="item-1"
+          targetListId="list-2"
+          categoryId="cat-9"
+        />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": { listName: "Nákup" },
+      "list-2": { listName: "Darčeky" },
+    });
+    await userEvent.click(screen.getByText("select"));
+    emitItems({ "item-1": { listItemText: "Mlieko", listItemDone: false } });
+
+    await userEvent.click(screen.getByText("move to list"));
+
+    expect(createItem).toHaveBeenCalledWith(
+      "list-2",
+      "Mlieko",
+      "test-uid",
+      "cat-9",
+    );
+    expect(deleteItem).toHaveBeenCalledWith("list-1", "item-1");
+  });
+
+  it("copyItemToList does nothing when the source item isn't in the currently-loaded items", async () => {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Nákup" />
+        <CopyOrMoveItemToListProbe
+          itemId="missing-item"
+          targetListId="list-2"
+          categoryId={undefined}
+        />
+      </ListsProvider>,
+    );
+    emitLists({
+      "list-1": { listName: "Nákup" },
+      "list-2": { listName: "Darčeky" },
+    });
+    await userEvent.click(screen.getByText("select"));
+    emitItems({ "item-1": { listItemText: "Mlieko", listItemDone: false } });
+
+    await userEvent.click(screen.getByText("copy to list"));
+
+    expect(createItem).not.toHaveBeenCalled();
   });
 });

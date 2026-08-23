@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import {
+  InvalidBackupFileError,
+  buildBackupPayload,
+  parseBackupFile,
+} from "./accountBackup";
+
+describe("buildBackupPayload", () => {
+  const categories = [
+    { id: "cat-mliecne", name: "Mliečne", isSystem: false, createdBy: "u1" },
+    { id: "cat-pekaren", name: "Pekáreň", isSystem: false, createdBy: "u1" },
+    { id: "cat-system", name: "Ovocie", isSystem: true, createdBy: "admin" },
+    { id: "cat-other", name: "Iné", isSystem: false, createdBy: "u2" },
+  ];
+
+  const lists = {
+    "list-1": { listName: "Nákup", ownerId: "u1" },
+    "list-2": { listName: "Zdieľaný", ownerId: "u2" },
+  };
+
+  const items = {
+    "list-1": {
+      "item-1": {
+        listItemText: "Mlieko",
+        listItemDone: true,
+        categoryId: "cat-mliecne",
+      },
+      "item-2": { listItemText: "Chlieb", listItemDone: false },
+    },
+    "list-2": {
+      "item-3": { listItemText: "Iný", listItemDone: false },
+    },
+  };
+
+  it("filters to the owner's own lists only", () => {
+    const payload = buildBackupPayload({
+      lists,
+      items,
+      categories,
+      ownerId: "u1",
+    });
+    expect(payload.lists).toHaveLength(1);
+    expect(payload.lists[0].listName).toBe("Nákup");
+  });
+
+  it("maps done items and null-category items correctly", () => {
+    const payload = buildBackupPayload({
+      lists,
+      items,
+      categories,
+      ownerId: "u1",
+    });
+    expect(payload.lists[0].items).toEqual([
+      { text: "Mlieko", categoryName: "Mliečne", done: true },
+      { text: "Chlieb", categoryName: null, done: false },
+    ]);
+  });
+
+  it("includes the owner's own categories, excluding system and other users' categories, even when unused by any item", () => {
+    const payload = buildBackupPayload({
+      lists,
+      items,
+      categories: [
+        ...categories,
+        {
+          id: "cat-unused",
+          name: "Nepoužitá",
+          isSystem: false,
+          createdBy: "u1",
+        },
+      ],
+      ownerId: "u1",
+    });
+    expect([...payload.categories].sort()).toEqual(
+      ["Mliečne", "Nepoužitá", "Pekáreň"].sort(),
+    );
+  });
+
+  it("stamps version 1 and a parseable ISO exportedAt timestamp", () => {
+    const payload = buildBackupPayload({
+      lists,
+      items,
+      categories,
+      ownerId: "u1",
+    });
+    expect(payload.version).toBe(1);
+    expect(new Date(payload.exportedAt).toISOString()).toBe(payload.exportedAt);
+  });
+});
+
+describe("parseBackupFile", () => {
+  const validRaw = JSON.stringify({
+    version: 1,
+    exportedAt: "2026-08-20T00:00:00.000Z",
+    categories: ["Pekáreň"],
+    lists: [{ listName: "Nákup", items: [] }],
+  });
+
+  it("accepts a well-formed v1 file", () => {
+    const payload = parseBackupFile(validRaw);
+    expect(payload.version).toBe(1);
+    expect(payload.lists).toHaveLength(1);
+  });
+
+  it("rejects invalid JSON", () => {
+    expect(() => parseBackupFile("not json")).toThrow(InvalidBackupFileError);
+  });
+
+  it("rejects a missing version", () => {
+    const raw = JSON.stringify({ categories: [], lists: [] });
+    expect(() => parseBackupFile(raw)).toThrow(InvalidBackupFileError);
+  });
+
+  it("rejects a mismatched version", () => {
+    const raw = JSON.stringify({ version: 2, categories: [], lists: [] });
+    expect(() => parseBackupFile(raw)).toThrow(InvalidBackupFileError);
+  });
+
+  it("rejects a non-array categories field", () => {
+    const raw = JSON.stringify({ version: 1, categories: {}, lists: [] });
+    expect(() => parseBackupFile(raw)).toThrow(InvalidBackupFileError);
+  });
+
+  it("rejects a non-array lists field", () => {
+    const raw = JSON.stringify({ version: 1, categories: [], lists: {} });
+    expect(() => parseBackupFile(raw)).toThrow(InvalidBackupFileError);
+  });
+});

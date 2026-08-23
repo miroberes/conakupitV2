@@ -5,25 +5,35 @@ vi.mock("firebase/firestore", () => ({
     __type: "collection",
     path: segments.join("/"),
   })),
-  doc: vi.fn((db, ...segments) => ({
-    __type: "doc",
-    path: segments.join("/"),
-  })),
+  doc: vi.fn((db, ...segments) => {
+    const path = segments.length
+      ? segments.join("/")
+      : `auto/auto-${Math.random()}`;
+    return { __type: "doc", path, id: path.split("/").pop() };
+  }),
   getDocs: vi.fn(),
   deleteDoc: vi.fn(),
+  setDoc: vi.fn(),
   writeBatch: vi.fn(),
+  serverTimestamp: vi.fn(() => "SERVER_TIMESTAMP"),
 }));
 vi.mock("../firebase", () => ({ getFirebaseDb: vi.fn(() => ({})) }));
 
-import { getDocs, deleteDoc, writeBatch } from "firebase/firestore";
-import { deleteList } from "./lists.real";
+import {
+  getDocs,
+  deleteDoc,
+  doc,
+  setDoc,
+  writeBatch,
+} from "firebase/firestore";
+import { createListWithItems, deleteList } from "./lists.real";
 
 function snapshot(docs) {
   return { forEach: (cb) => docs.forEach(cb) };
 }
 
 function docRef(path) {
-  return { __type: "doc", path };
+  return { __type: "doc", path, id: path.split("/").pop() };
 }
 
 // Builds a fake items collection (with `notesByItem[id]` note counts) and
@@ -124,6 +134,60 @@ describe("lists.real deleteList cascade", () => {
     expect(deleteDoc).toHaveBeenCalledWith({
       __type: "doc",
       path: "lists/list-3",
+      id: "list-3",
     });
+  });
+});
+
+describe("lists.real createListWithItems", () => {
+  let batchSets;
+
+  beforeEach(() => {
+    batchSets = [];
+    setDoc.mockReset();
+    setDoc.mockResolvedValue(undefined);
+    writeBatch.mockReset();
+    writeBatch.mockImplementation(() => ({
+      set: (ref, fields) => batchSets.push({ path: ref.path, fields }),
+      commit: vi.fn().mockResolvedValue(undefined),
+    }));
+  });
+
+  it("creates the list via setDoc before batching the items, preserving each item's done state and omitting categoryId when uncategorized", async () => {
+    doc.mockImplementationOnce(() => ({
+      __type: "doc",
+      path: "lists/new-list-1",
+      id: "new-list-1",
+    }));
+
+    const listId = await createListWithItems("uid-1", "Nákup", "nakup", [
+      { text: "Mlieko", categoryId: "cat-1", done: true },
+      { text: "Chlieb", categoryId: null, done: false },
+    ]);
+
+    expect(listId).toBe("new-list-1");
+    expect(setDoc).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "lists/new-list-1" }),
+      expect.objectContaining({
+        listName: "Nákup",
+        listSlug: "nakup",
+        ownerId: "uid-1",
+        members: ["uid-1"],
+        sharedWith: {},
+      }),
+    );
+    expect(batchSets).toHaveLength(2);
+    expect(batchSets[0].fields).toMatchObject({
+      listItemText: "Mlieko",
+      listItemDone: true,
+      createdBy: "uid-1",
+      categoryId: "cat-1",
+    });
+    expect(batchSets[1].fields).toMatchObject({
+      listItemText: "Chlieb",
+      listItemDone: false,
+      createdBy: "uid-1",
+    });
+    expect(batchSets[1].fields.categoryId).toBeUndefined();
   });
 });
