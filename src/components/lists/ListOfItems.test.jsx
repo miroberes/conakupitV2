@@ -1135,17 +1135,16 @@ describe("ListOfItems search", () => {
     expect(screen.queryByText("Jogurt")).not.toBeInTheDocument();
   });
 
-  it("does not match when the query only appears mid-word, not at the start of the item text", () => {
+  it("matches when the query only appears mid-word, not at the start of the item text", () => {
     renderListOfItems({
       listItems: LIST_ITEMS_MIXED,
       categories: CATEGORIES,
       searchQuery: "iek",
     });
 
-    expect(
-      screen.getByText("Žiadne položky nezodpovedajú hľadaniu"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Mlieko")).not.toBeInTheDocument();
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+    expect(screen.queryByText("Chlieb")).not.toBeInTheDocument();
+    expect(screen.queryByText("Jogurt")).not.toBeInTheDocument();
   });
 
   it("auto-expands a category the user had collapsed, and restores the collapse once the search is cleared", async () => {

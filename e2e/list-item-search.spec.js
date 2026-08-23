@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { ALICE, login } from "./helpers.js";
 
 test.describe("list item search", () => {
-  test("filters items by text prefix only, ignores category names, and restores prior collapse state on clear", async ({
+  test("filters items by text substring, ignores category names, and restores prior collapse state on clear", async ({
     page,
   }) => {
     await login(page, ALICE);
@@ -27,15 +27,13 @@ test.describe("list item search", () => {
     ).toBeVisible();
     await expect(page.getByText("Chlieb", { exact: true })).toHaveCount(0);
 
-    // A mid-word substring of the item's own text doesn't match either —
-    // only a prefix does.
+    // A mid-word substring of the item's own text matches too, and
+    // auto-expands the manually collapsed "Pekáreň" category.
     await page.getByPlaceholder("Hľadať položku...").fill("hlie");
-    await expect(
-      page.getByText("Žiadne položky nezodpovedajú hľadaniu"),
-    ).toBeVisible();
+    await expect(page.getByText("Chlieb", { exact: true })).toBeVisible();
+    await expect(page.getByText("Vajcia", { exact: true })).toHaveCount(0);
 
-    // A prefix of the item's own text matches, and auto-expands the
-    // manually collapsed "Pekáreň" category.
+    // A prefix of the item's own text matches too.
     await page.getByPlaceholder("Hľadať položku...").fill("Chl");
     await expect(page.getByText("Chlieb", { exact: true })).toBeVisible();
     await expect(page.getByText("Vajcia", { exact: true })).toHaveCount(0);

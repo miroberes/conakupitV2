@@ -7,7 +7,7 @@ export default function filterItemGroups(groups, query) {
       categoryName,
       categoryId,
       entries: entries.filter(({ item }) =>
-        foldForSearch(item.listItemText).startsWith(normalizedQuery),
+        foldForSearch(item.listItemText).includes(normalizedQuery),
       ),
     }))
     .filter((group) => group.entries.length > 0);

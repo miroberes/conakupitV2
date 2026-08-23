@@ -28,8 +28,14 @@ describe("filterItemGroups", () => {
     ]);
   });
 
-  it("does not match when the query only appears mid-word, not at the start", () => {
-    expect(filterItemGroups(GROUPS, "gurt")).toEqual([]);
+  it("matches when the query only appears mid-word, not at the start", () => {
+    expect(filterItemGroups(GROUPS, "gurt")).toEqual([
+      {
+        categoryName: "Mliečne",
+        categoryId: "cat-1",
+        entries: [{ id: "2", item: { listItemText: "Jogurt" } }],
+      },
+    ]);
   });
 
   it("no longer matches on the owning category's name alone", () => {
