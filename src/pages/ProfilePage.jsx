@@ -5,7 +5,11 @@ import { useAuth } from "../contexts/AuthContext";
 import { useCatalog } from "../contexts/CatalogContext";
 import { useLists } from "../contexts/ListsContext";
 import { useNicknameClaim } from "../hooks/useNicknameClaim";
-import { buildBackupPayload, parseBackupFile } from "../utils/accountBackup";
+import {
+  buildBackupPayload,
+  InvalidBackupFileError,
+  parseBackupFile,
+} from "../utils/accountBackup";
 import { hasSlugCollision, slugify } from "../utils/slug";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
@@ -234,11 +238,15 @@ function BackupCard({ t }) {
       setRestoreSuccess({
         listCount: payload.lists.length,
         itemCount,
-        categoryCount: payload.categories.length,
+        categoryCount: categoryNames.length,
       });
       setRestoreFile(null);
-    } catch {
-      setRestoreError(t("profile.backupRestoreInvalidFile"));
+    } catch (err) {
+      if (err instanceof InvalidBackupFileError) {
+        setRestoreError(t("profile.backupRestoreInvalidFile"));
+      } else {
+        setRestoreError(t("profile.backupRestoreFailed"));
+      }
     } finally {
       setRestoring(false);
     }

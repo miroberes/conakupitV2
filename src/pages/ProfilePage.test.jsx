@@ -386,4 +386,107 @@ describe("ProfilePage backup & restore card", () => {
       { text: "Maslo", categoryId: "cat-mliecne", done: false },
     ]);
   });
+
+  it("disambiguates two same-file lists sharing a listName even with no pre-existing collision in lists state", async () => {
+    const restoreList = vi.fn().mockResolvedValue();
+    renderPage(
+      {},
+      {
+        lists: {},
+        restoreList,
+      },
+    );
+
+    const payload = {
+      version: 1,
+      exportedAt: "2026-08-20T00:00:00.000Z",
+      categories: [],
+      lists: [
+        { listName: "Nákup", items: [] },
+        { listName: "Nákup", items: [] },
+      ],
+    };
+    const file = new File([JSON.stringify(payload)], "backup.json", {
+      type: "application/json",
+    });
+    const input = document.querySelector('input[type="file"]');
+    await userEvent.upload(input, file);
+    await userEvent.click(screen.getByText("Obnoviť zo zálohy"));
+
+    await screen.findByText(/Obnovené:/);
+
+    expect(restoreList).toHaveBeenCalledTimes(2);
+    expect(restoreList).toHaveBeenNthCalledWith(1, "Nákup", "nakup", []);
+    expect(restoreList).toHaveBeenNthCalledWith(2, "Nákup", "nakup-2", []);
+  });
+
+  it("counts categories resolved from item categoryName not present in payload.categories (e.g. a system category)", async () => {
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-x");
+    const restoreList = vi.fn().mockResolvedValue();
+    renderPage(
+      {},
+      {
+        lists: {},
+        restoreList,
+      },
+      { resolveOwnCategoryId },
+    );
+
+    const payload = {
+      version: 1,
+      exportedAt: "2026-08-20T00:00:00.000Z",
+      categories: ["Mliečne"],
+      lists: [
+        {
+          listName: "Nákup",
+          items: [
+            { text: "Mlieko", categoryName: "Mliečne", done: true },
+            { text: "Chlieb", categoryName: "Pečivo", done: false },
+          ],
+        },
+      ],
+    };
+    const file = new File([JSON.stringify(payload)], "backup.json", {
+      type: "application/json",
+    });
+    const input = document.querySelector('input[type="file"]');
+    await userEvent.upload(input, file);
+    await userEvent.click(screen.getByText("Obnoviť zo zálohy"));
+
+    expect(
+      await screen.findByText("Obnovené: 1 zoznamov, 2 položiek, 2 kategórií."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the generic restore-failed error (not invalid-file) when a later step like resolveOwnCategoryId throws", async () => {
+    const resolveOwnCategoryId = vi
+      .fn()
+      .mockRejectedValue(new Error("permission denied"));
+    renderPage({}, { lists: {} }, { resolveOwnCategoryId });
+
+    const payload = {
+      version: 1,
+      exportedAt: "2026-08-20T00:00:00.000Z",
+      categories: ["Mliečne"],
+      lists: [
+        {
+          listName: "Nákup",
+          items: [{ text: "Mlieko", categoryName: "Mliečne", done: true }],
+        },
+      ],
+    };
+    const file = new File([JSON.stringify(payload)], "backup.json", {
+      type: "application/json",
+    });
+    const input = document.querySelector('input[type="file"]');
+    await userEvent.upload(input, file);
+    await userEvent.click(screen.getByText("Obnoviť zo zálohy"));
+
+    expect(
+      await screen.findByText("Obnovenie zo zálohy zlyhalo. Skúste to znova."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Vybraný súbor nie je platná záloha."),
+    ).not.toBeInTheDocument();
+  });
 });

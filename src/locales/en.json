@@ -161,6 +161,7 @@
   "profile.backupExport": "Download backup",
   "profile.backupRestore": "Restore from backup",
   "profile.backupRestoreInvalidFile": "The selected file isn't a valid backup.",
+  "profile.backupRestoreFailed": "Restoring from backup failed. Please try again.",
   "profile.backupRestoreSuccess": "Restored: {{listCount}} lists, {{itemCount}} items, {{categoryCount}} categories.",
   "profile.dangerZone": "Danger zone",
   "profile.deleteAccountButton": "Delete account",
