@@ -7,6 +7,7 @@ export const {
   subscribeToLists,
   subscribeToItems,
   createList,
+  createListWithItems,
   updateList,
   deleteList,
   createItem,

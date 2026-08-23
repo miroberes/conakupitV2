@@ -11,6 +11,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  setDoc,
   updateDoc,
   where,
   serverTimestamp,
@@ -242,4 +243,40 @@ export async function removeShare(listId, uid) {
     [`sharedWith.${uid}`]: deleteField(),
     members: arrayRemove(uid),
   });
+}
+
+export async function createListWithItems(uid, listName, listSlug, items) {
+  const db = getFirebaseDb();
+  const listRef = doc(collection(db, "lists"));
+  // Two-phase, not a single batch across the list doc and its items: the
+  // items' create rule calls isMember() on the parent list doc via get(),
+  // and get() inside security rules only sees already-committed state, not
+  // other writes pending in the same batch — same reasoning documented on
+  // listSends.real.js's acceptListSend. Creating the list first (its own
+  // create rule needs no get() at all) guarantees it's visible before the
+  // items batch runs.
+  await setDoc(listRef, {
+    listName,
+    listSlug,
+    ownerId: uid,
+    members: [uid],
+    sharedWith: {},
+    createdAt: serverTimestamp(),
+  });
+
+  const batch = writeBatch(db);
+  items.forEach(({ text, categoryId, done }) => {
+    const itemRef = doc(collection(db, "lists", listRef.id, "items"));
+    const fields = {
+      listItemText: text,
+      listItemDone: done,
+      createdAt: serverTimestamp(),
+      createdBy: uid,
+    };
+    if (categoryId) fields.categoryId = categoryId;
+    batch.set(itemRef, fields);
+  });
+  await batch.commit();
+
+  return listRef.id;
 }

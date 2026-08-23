@@ -2,7 +2,15 @@ import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
+import { useCatalog } from "../contexts/CatalogContext";
+import { useLists } from "../contexts/ListsContext";
 import { useNicknameClaim } from "../hooks/useNicknameClaim";
+import {
+  buildBackupPayload,
+  InvalidBackupFileError,
+  parseBackupFile,
+} from "../utils/accountBackup";
+import { hasSlugCollision, slugify } from "../utils/slug";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import Spinner from "../components/ui/Spinner";
@@ -115,6 +123,184 @@ function NicknameCard({ profile, t }) {
   );
 }
 
+function BackupCard({ t }) {
+  const { user } = useAuth();
+  const {
+    lists,
+    items,
+    itemsListId,
+    currentListId,
+    otherListsItems,
+    restoreList,
+    loadingLists,
+  } = useLists();
+  const { categories, resolveOwnCategoryId, loadingCatalog } = useCatalog();
+  const [restoreFile, setRestoreFile] = useState(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreError, setRestoreError] = useState(null);
+  const [restoreSuccess, setRestoreSuccess] = useState(null);
+  const [fileInputKey, setFileInputKey] = useState(0);
+
+  // Mirrors the guard in ListsContext's unreadNoteItems memo: `items`
+  // only reflects `currentListId` once itemsListId confirms it caught
+  // up, otherwise fall back to otherListsItems (which covers every
+  // other list, including possibly this one mid-switch).
+  const itemsByListId = {
+    ...otherListsItems,
+    ...(currentListId && itemsListId === currentListId
+      ? { [currentListId]: items }
+      : {}),
+  };
+
+  // `lists` is null until the first subscribeToLists snapshot arrives, and
+  // each owned list's items only land in itemsByListId once its own
+  // per-list subscription has caught up — export before then would
+  // silently produce an incomplete or empty backup.
+  const ownedListIds = Object.keys(lists || {}).filter(
+    (id) => lists[id].ownerId === user.uid,
+  );
+  const exportReady =
+    lists !== null &&
+    !loadingLists &&
+    !loadingCatalog &&
+    ownedListIds.every((id) => id in itemsByListId);
+
+  const handleExport = () => {
+    const payload = buildBackupPayload({
+      lists,
+      items: itemsByListId,
+      categories,
+      ownerId: user.uid,
+    });
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `conakupit-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleFileChange = (e) => {
+    setRestoreFile(e.target.files[0] ?? null);
+    setRestoreError(null);
+    setRestoreSuccess(null);
+  };
+
+  const handleRestore = async () => {
+    if (!restoreFile) return;
+    setRestoring(true);
+    setRestoreError(null);
+    try {
+      const rawText = await restoreFile.text();
+      const payload = parseBackupFile(rawText);
+
+      const categoryNameSet = new Set(payload.categories);
+      payload.lists.forEach((list) => {
+        list.items.forEach((item) => {
+          if (item.categoryName) categoryNameSet.add(item.categoryName);
+        });
+      });
+      const categoryNames = [...categoryNameSet];
+
+      // Sequential on purpose, same reasoning as ListEditorPage's
+      // acceptSendHandler: resolveOwnCategoryId reads/creates against
+      // Firestore, and React's `categories` state won't reflect a
+      // just-created category until the next snapshot round-trip, so
+      // parallel resolution of the same name would create duplicates.
+      const resolvedCategoryIds = new Map();
+      for (let i = 0; i < categoryNames.length; i += 1) {
+        const name = categoryNames[i];
+
+        const categoryId = await resolveOwnCategoryId(name);
+        resolvedCategoryIds.set(name, categoryId);
+      }
+
+      // Tracks slugs created earlier in *this* loop, not just what's in
+      // `lists`: two lists in the same backup file can share a name, and
+      // `lists` won't reflect a list created moments ago in this same
+      // loop until the next onSnapshot round-trip (same race as above).
+      const usedSlugs = new Set();
+      let itemCount = 0;
+      for (let i = 0; i < payload.lists.length; i += 1) {
+        const list = payload.lists[i];
+        const resolvedItems = list.items.map(
+          ({ text, categoryName, done }) => ({
+            text,
+            categoryId: categoryName
+              ? resolvedCategoryIds.get(categoryName)
+              : null,
+            done,
+          }),
+        );
+
+        const baseSlug = slugify(list.listName);
+        let slug = baseSlug;
+        let suffix = 2;
+        while (hasSlugCollision(lists, user.uid, slug) || usedSlugs.has(slug)) {
+          slug = `${baseSlug}-${suffix}`;
+          suffix += 1;
+        }
+        usedSlugs.add(slug);
+
+        await restoreList(list.listName, slug, resolvedItems);
+        itemCount += resolvedItems.length;
+      }
+
+      setRestoreSuccess({
+        listCount: payload.lists.length,
+        itemCount,
+        categoryCount: categoryNames.length,
+      });
+      setRestoreFile(null);
+      setFileInputKey((k) => k + 1);
+    } catch (err) {
+      if (err instanceof InvalidBackupFileError) {
+        setRestoreError(t("profile.backupRestoreInvalidFile"));
+      } else {
+        setRestoreError(t("profile.backupRestoreFailed"));
+      }
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardTitle>{t("profile.backupTitle")}</CardTitle>
+      <p>{t("profile.backupIntro")}</p>
+      <ButtonRow>
+        <Button visible disabled={!exportReady} clicked={handleExport}>
+          {t("profile.backupExport")}
+        </Button>
+      </ButtonRow>
+      <Input
+        key={fileInputKey}
+        type="file"
+        accept="application/json"
+        inputChanged={handleFileChange}
+      />
+      {restoreError && <ErrorText>{restoreError}</ErrorText>}
+      {restoreSuccess && (
+        <p>{t("profile.backupRestoreSuccess", restoreSuccess)}</p>
+      )}
+      <ButtonRow>
+        <Button
+          visible
+          disabled={!restoreFile || restoring}
+          clicked={handleRestore}
+        >
+          {t("profile.backupRestore")}
+        </Button>
+      </ButtonRow>
+    </Card>
+  );
+}
+
 function ProfilePage() {
   const { t } = useTranslation();
   const {
@@ -164,6 +350,8 @@ function ProfilePage() {
       </Card>
 
       <NicknameCard profile={profile} t={t} />
+
+      <BackupCard t={t} />
 
       <DangerCard>
         <CardTitle>{t("profile.dangerZone")}</CardTitle>

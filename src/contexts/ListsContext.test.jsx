@@ -6,6 +6,7 @@ import "../i18n";
 import {
   createItem,
   createList,
+  createListWithItems,
   createNote,
   deleteItem,
   deleteList,
@@ -36,6 +37,7 @@ vi.mock("../services/lists", () => ({
   subscribeToLists: vi.fn(),
   subscribeToItems: vi.fn(),
   createList: vi.fn(),
+  createListWithItems: vi.fn(),
   updateList: vi.fn(),
   deleteList: vi.fn(),
   createItem: vi.fn(),
@@ -239,6 +241,18 @@ function AcceptListSendProbe({ sendId, resolvedItems, listName, listSlug }) {
       }
     >
       accept
+    </button>
+  );
+}
+
+function RestoreListProbe({ listName, listSlug, items }) {
+  const { restoreList: contextRestoreList } = useLists();
+  return (
+    <button
+      type="button"
+      onClick={() => contextRestoreList(listName, listSlug, items)}
+    >
+      restore
     </button>
   );
 }
@@ -604,6 +618,29 @@ describe("ListsContext acceptListSend / declineListSend", () => {
     await userEvent.click(screen.getByText("decline"));
 
     expect(declineListSend).toHaveBeenCalledWith("send-1");
+  });
+});
+
+describe("ListsContext restoreList", () => {
+  it("delegates to the service layer with the current user's uid", async () => {
+    createListWithItems.mockResolvedValueOnce("new-list-1");
+    const items = [{ text: "Mlieko", categoryId: "cat-1", done: true }];
+
+    render(
+      <ListsProvider>
+        <RestoreListProbe listName="Nákup" listSlug="nakup-2" items={items} />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("restore"));
+
+    expect(createListWithItems).toHaveBeenCalledWith(
+      "test-uid",
+      "Nákup",
+      "nakup-2",
+      items,
+    );
   });
 });
 
