@@ -26,8 +26,8 @@ describe("filterCatalogItems", () => {
     expect(filterCatalogItems(ITEMS, CATEGORIES, "jog")).toEqual([ITEMS[2]]);
   });
 
-  it("does not match when the query only appears mid-word, not at the start", () => {
-    expect(filterCatalogItems(ITEMS, CATEGORIES, "gurt")).toEqual([]);
+  it("matches when the query only appears mid-word, not at the start", () => {
+    expect(filterCatalogItems(ITEMS, CATEGORIES, "gurt")).toEqual([ITEMS[2]]);
   });
 
   it("no longer matches on the owning category's name alone", () => {

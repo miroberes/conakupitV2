@@ -51,7 +51,7 @@ test.describe("catalog picker modal counts", () => {
     await expect(picker.getByText(categoryPattern("Mliečne"))).toBeVisible();
   });
 
-  test("search filters the picker to a flat list by item-text prefix, and picking a result adds it to the list", async ({
+  test("search filters the picker to a flat list by item-text substring, and picking a result adds it to the list", async ({
     page,
   }) => {
     await login(page, ALICE);
