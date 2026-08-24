@@ -13,6 +13,7 @@ import ListModal from "../components/modals/ListModal";
 import ShareListModal from "../components/modals/ShareListModal";
 import SendListModal from "../components/modals/SendListModal";
 import AssignItemCategoryModal from "../components/modals/AssignItemCategoryModal";
+import AssignBatchCategoryModal from "../components/modals/AssignBatchCategoryModal";
 import SaveItemToCatalogModal from "../components/modals/SaveItemToCatalogModal";
 import MoveItemCategoryForm from "../components/modals/MoveItemCategoryForm";
 import MoveOrCopyItemToListForm from "../components/modals/MoveOrCopyItemToListForm";
@@ -32,8 +33,19 @@ import {
   SendIcon,
   ShareIcon,
 } from "../components/ui/icons";
-import { isDuplicateListItem, isNameTooShort } from "../utils/listValidation";
+import {
+  findInvalidBatchLine,
+  isDuplicateListItem,
+  isNameTooShort,
+  splitBatchLines,
+} from "../utils/listValidation";
 import { hasSlugCollision, slugify } from "../utils/slug";
+
+const BATCH_ERROR_KEYS = {
+  tooShort: "item.batchTextTooShort",
+  duplicateExisting: "item.batchDuplicateExisting",
+  duplicateInBatch: "item.batchDuplicateInBatch",
+};
 
 const ErrorText = styled.p`
   font-size: 0.85rem;
@@ -256,6 +268,7 @@ function ListDetailsPage() {
   const [pendingCategoryAssignment, setPendingCategoryAssignment] =
     useState(null);
   const [pendingCatalogSave, setPendingCatalogSave] = useState(null);
+  const [pendingBatchAssignment, setPendingBatchAssignment] = useState(null);
   const [presetCategory, setPresetCategory] = useState(null);
   const [skipCatalogSave, setSkipCatalogSave] = useState(false);
   const [catalogCategoryName, setCatalogCategoryName] = useState("");
@@ -281,6 +294,36 @@ function ListDetailsPage() {
 
   // ---- Item handlers ----
 
+  const groupBatchLinesByCatalog = (lines) =>
+    lines.reduce(
+      (acc, text) => {
+        const catalogItem = findOwnCatalogItemByText(text);
+        if (catalogItem) acc.matched.push({ text, catalogItem });
+        else acc.unmatched.push(text);
+        return acc;
+      },
+      { matched: [], unmatched: [] },
+    );
+
+  const createItemUnderPresetCategory = async (text) => {
+    const { categoryId: presetCategoryId, categoryName } = presetCategory;
+    let categoryId = presetCategoryId;
+    if (presetCategoryId) {
+      if (!isInCatalog(text) && !skipCatalogSave) {
+        categoryId = await saveToCatalog(text, categoryName);
+        if (!categoryId) return false;
+      }
+    } else {
+      const trimmedCatalogCategoryName = catalogCategoryName.trim();
+      if (trimmedCatalogCategoryName) {
+        categoryId = await saveToCatalog(text, trimmedCatalogCategoryName);
+        if (!categoryId) return false;
+      }
+    }
+    await createItem(text, categoryId);
+    return true;
+  };
+
   const listItemFormSubmitHandler = async (event) => {
     event.preventDefault();
     setLocalError(null);
@@ -304,6 +347,67 @@ function ListDetailsPage() {
         setLocalError(t("item.textRequired"));
         return;
       }
+      const lines = splitBatchLines(listItemText);
+      if (lines.length > 1) {
+        const invalid = findInvalidBatchLine(items, lines);
+        if (invalid) {
+          setLocalError(
+            t(BATCH_ERROR_KEYS[invalid.reason], { line: invalid.line }),
+          );
+          return;
+        }
+        if (presetCategory) {
+          const { categoryId: presetCategoryId, categoryName } = presetCategory;
+          if (presetCategoryId) {
+            const needsCatalogWrite = lines.some(
+              (line) => !isInCatalog(line) && !skipCatalogSave,
+            );
+            let resolvedOwnCategoryId;
+            if (needsCatalogWrite) {
+              resolvedOwnCategoryId = await resolveOwnCategoryId(categoryName);
+              if (!resolvedOwnCategoryId) return;
+            }
+            for (const line of lines) {
+              if (!isInCatalog(line) && !skipCatalogSave) {
+                const saved = await addItemToCategory(
+                  resolvedOwnCategoryId,
+                  line,
+                );
+                if (!saved) return;
+                await createItem(line, resolvedOwnCategoryId);
+              } else {
+                await createItem(line, presetCategoryId);
+              }
+            }
+          } else {
+            const trimmedCatalogCategoryName = catalogCategoryName.trim();
+            let categoryId;
+            if (trimmedCatalogCategoryName) {
+              categoryId = await resolveOwnCategoryId(
+                trimmedCatalogCategoryName,
+              );
+              if (!categoryId) return;
+            }
+            for (const line of lines) {
+              if (categoryId) {
+                const saved = await addItemToCategory(categoryId, line);
+                if (!saved) return;
+              }
+              await createItem(line, categoryId);
+            }
+          }
+          setPresetCategory(null);
+          setSkipCatalogSave(false);
+          setCatalogCategoryName("");
+          setListItemText("");
+          setIsCreatingListItem(false);
+          return;
+        }
+        setPendingBatchAssignment(groupBatchLinesByCatalog(lines));
+        setListItemText("");
+        setIsCreatingListItem(false);
+        return;
+      }
       if (isNameTooShort(listItemText)) {
         setLocalError(t("item.textTooShort"));
         return;
@@ -313,24 +417,8 @@ function ListDetailsPage() {
         return;
       }
       if (presetCategory) {
-        const { categoryId: presetCategoryId, categoryName } = presetCategory;
-        let categoryId = presetCategoryId;
-        if (presetCategoryId) {
-          if (!isInCatalog(listItemText) && !skipCatalogSave) {
-            categoryId = await saveToCatalog(listItemText, categoryName);
-            if (!categoryId) return;
-          }
-        } else {
-          const trimmedCatalogCategoryName = catalogCategoryName.trim();
-          if (trimmedCatalogCategoryName) {
-            categoryId = await saveToCatalog(
-              listItemText,
-              trimmedCatalogCategoryName,
-            );
-            if (!categoryId) return;
-          }
-        }
-        await createItem(listItemText, categoryId);
+        const ok = await createItemUnderPresetCategory(listItemText);
+        if (!ok) return;
         setPresetCategory(null);
         setSkipCatalogSave(false);
         setCatalogCategoryName("");
@@ -505,6 +593,48 @@ function ListDetailsPage() {
       await createItem(pendingCategoryAssignment.text, undefined);
     }
     setPendingCategoryAssignment(null);
+    clearCatalogError();
+  };
+
+  const handleConfirmBatchAssignment = async (
+    newCategoryName,
+    moveMatched,
+    skipBatchCatalogSave,
+  ) => {
+    const { matched, unmatched } = pendingBatchAssignment;
+    let newCategoryId;
+    if (newCategoryName && (unmatched.length > 0 || moveMatched)) {
+      newCategoryId = await resolveCategoryId(newCategoryName);
+      if (!newCategoryId) return false;
+    }
+    for (const { text, catalogItem } of matched) {
+      if (moveMatched && newCategoryId) {
+        await moveCatalogItemToCategory(catalogItem.id, newCategoryId);
+        await createItem(text, newCategoryId);
+      } else {
+        await createItem(text, catalogItem.categoryId);
+      }
+    }
+    for (const text of unmatched) {
+      if (newCategoryId && !skipBatchCatalogSave) {
+        const saved = await addItemToCategory(newCategoryId, text);
+        if (!saved) return false;
+      }
+      await createItem(text, newCategoryId);
+    }
+    setPendingBatchAssignment(null);
+    return true;
+  };
+
+  const handleSkipBatchAssignment = async () => {
+    const { matched, unmatched } = pendingBatchAssignment;
+    for (const { text, catalogItem } of matched) {
+      await createItem(text, catalogItem.categoryId);
+    }
+    for (const text of unmatched) {
+      await createItem(text, undefined);
+    }
+    setPendingBatchAssignment(null);
     clearCatalogError();
   };
 
@@ -801,6 +931,23 @@ function ListDetailsPage() {
         onConfirm={handleConfirmCategoryAssignment}
         onSkip={handleSkipCategoryAssignment}
         onClose={() => setPendingCategoryAssignment(null)}
+      />
+
+      <AssignBatchCategoryModal
+        visible={!!pendingBatchAssignment}
+        matched={
+          pendingBatchAssignment?.matched.map(({ text, catalogItem }) => ({
+            text,
+            categoryName:
+              categories.find((c) => c.id === catalogItem.categoryId)?.name ??
+              t("catalog.uncategorized"),
+          })) ?? []
+        }
+        unmatched={pendingBatchAssignment?.unmatched ?? []}
+        categories={categorySuggestionNames}
+        catalogError={catalogError}
+        onConfirm={handleConfirmBatchAssignment}
+        onSkip={handleSkipBatchAssignment}
       />
 
       <SaveItemToCatalogModal

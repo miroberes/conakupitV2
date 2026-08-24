@@ -5,6 +5,7 @@ import IconButton from "../ui/IconButton";
 import { CatalogIcon, MoveToCategoryIcon, MoveToListIcon } from "../ui/icons";
 import Checkbox from "../ui/Checkbox";
 import CategoryNameField from "../modals/CategoryNameField";
+import { splitBatchLines } from "../../utils/listValidation";
 
 const StyledForm = styled.form`
   display: flex;
@@ -86,6 +87,12 @@ const ErrorText = styled.p`
   margin: 0;
 `;
 
+const Hint = styled.p`
+  font-size: 0.78rem;
+  color: ${(props) => props.theme.colors.textMuted};
+  margin: 0;
+`;
+
 const CheckboxRow = styled.div`
   display: flex;
   align-items: center;
@@ -124,9 +131,11 @@ function ListEditorForm({
 }) {
   const { t } = useTranslation();
   const currentValue = updating ? listItemUpdating.listItemText : listItemText;
-  const suggestions = updating
-    ? []
-    : filterCatalogItems(catalogItems, currentValue);
+  const isMultiline = splitBatchLines(currentValue).length > 1;
+  const suggestions =
+    updating || isMultiline
+      ? []
+      : filterCatalogItems(catalogItems, currentValue);
 
   return (
     <StyledForm onSubmit={onSubmit}>
@@ -139,6 +148,7 @@ function ListEditorForm({
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
       />
+      {!updating && !readOnly && <Hint>{t("item.multilineHint")}</Hint>}
       {errorMessage && (
         <ErrorText>
           {t("common.errorPrefix", { message: errorMessage })}

@@ -145,7 +145,9 @@ describe("MoveOrCopyItemToListForm move permission", () => {
     renderForm({ canMove: false });
 
     expect(
-      screen.getByText("Túto položku môžete iba kopírovať, nie presunúť, pretože ste ju nevytvorili."),
+      screen.getByText(
+        "Túto položku môžete iba kopírovať, nie presunúť, pretože ste ju nevytvorili.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -153,7 +155,9 @@ describe("MoveOrCopyItemToListForm move permission", () => {
     renderForm({ canMove: true });
 
     expect(
-      screen.queryByText("Túto položku môžete iba kopírovať, nie presunúť, pretože ste ju nevytvorili."),
+      screen.queryByText(
+        "Túto položku môžete iba kopírovať, nie presunúť, pretože ste ju nevytvorili.",
+      ),
     ).not.toBeInTheDocument();
   });
 });
