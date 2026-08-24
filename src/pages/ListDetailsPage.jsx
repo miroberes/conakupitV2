@@ -357,9 +357,38 @@ function ListDetailsPage() {
           return;
         }
         if (presetCategory) {
-          for (const line of lines) {
-            const ok = await createItemUnderPresetCategory(line);
-            if (!ok) return;
+          const { categoryId: presetCategoryId, categoryName } = presetCategory;
+          let categoryId = presetCategoryId;
+          if (presetCategoryId) {
+            const needsCatalogWrite = lines.some(
+              (line) => !isInCatalog(line) && !skipCatalogSave,
+            );
+            if (needsCatalogWrite) {
+              categoryId = await resolveOwnCategoryId(categoryName);
+              if (!categoryId) return;
+            }
+            for (const line of lines) {
+              if (!isInCatalog(line) && !skipCatalogSave) {
+                const saved = await addItemToCategory(categoryId, line);
+                if (!saved) return;
+              }
+              await createItem(line, categoryId);
+            }
+          } else {
+            const trimmedCatalogCategoryName = catalogCategoryName.trim();
+            if (trimmedCatalogCategoryName) {
+              categoryId = await resolveOwnCategoryId(
+                trimmedCatalogCategoryName,
+              );
+              if (!categoryId) return;
+            }
+            for (const line of lines) {
+              if (categoryId) {
+                const saved = await addItemToCategory(categoryId, line);
+                if (!saved) return;
+              }
+              await createItem(line, categoryId);
+            }
           }
           setPresetCategory(null);
           setSkipCatalogSave(false);
@@ -568,7 +597,7 @@ function ListDetailsPage() {
   ) => {
     const { matched, unmatched } = pendingBatchAssignment;
     let newCategoryId;
-    if (newCategoryName) {
+    if (newCategoryName && (unmatched.length > 0 || moveMatched)) {
       newCategoryId = await resolveCategoryId(newCategoryName);
       if (!newCategoryId) return false;
     }
@@ -582,7 +611,8 @@ function ListDetailsPage() {
     }
     for (const text of unmatched) {
       if (newCategoryId && !skipBatchCatalogSave) {
-        await saveToCatalog(text, newCategoryName);
+        const saved = await addItemToCategory(newCategoryId, text);
+        if (!saved) return false;
       }
       await createItem(text, newCategoryId);
     }
@@ -599,6 +629,7 @@ function ListDetailsPage() {
       await createItem(text, undefined);
     }
     setPendingBatchAssignment(null);
+    clearCatalogError();
   };
 
   const handleReassignItemCategory = async (itemId, itemText, categoryName) => {

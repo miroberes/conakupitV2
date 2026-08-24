@@ -1696,9 +1696,10 @@ describe("ListDetailsPage add multiple items at once", () => {
     ).toBeInTheDocument();
   });
 
-  it("confirming the batch modal creates matched lines under their existing category and unmatched lines under the newly resolved one, saving the unmatched line to the catalog", async () => {
+  it("confirming the batch modal creates matched lines under their existing category and unmatched lines under the newly resolved one, saving the unmatched line to the catalog by id (not saveToCatalog)", async () => {
     const createItem = vi.fn();
-    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    const saveToCatalog = vi.fn();
+    const addItemToCategory = vi.fn().mockResolvedValue(true);
     const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
     const categories = [
       { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
@@ -1707,6 +1708,7 @@ describe("ListDetailsPage add multiple items at once", () => {
       {
         categories,
         saveToCatalog,
+        addItemToCategory,
         resolveCategoryId,
         findOwnCatalogItemByText: (text) =>
           text === "Mlieko"
@@ -1723,7 +1725,9 @@ describe("ListDetailsPage add multiple items at once", () => {
     await userEvent.click(screen.getByText("Pridať"));
 
     expect(resolveCategoryId).toHaveBeenCalledWith("Ovocie");
-    expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Ovocie");
+    expect(resolveCategoryId).toHaveBeenCalledTimes(1);
+    expect(addItemToCategory).toHaveBeenCalledWith("cat-new", "Jogurt");
+    expect(saveToCatalog).not.toHaveBeenCalled();
     expect(createItem).toHaveBeenCalledWith("Mlieko", "cat-1");
     expect(createItem).toHaveBeenCalledWith("Jogurt", "cat-new");
   });
@@ -1731,9 +1735,11 @@ describe("ListDetailsPage add multiple items at once", () => {
   it("skipping the batch modal creates matched lines under their existing category and unmatched lines with no category, touching no catalog writes", async () => {
     const createItem = vi.fn();
     const saveToCatalog = vi.fn();
+    const addItemToCategory = vi.fn();
     setup(
       {
         saveToCatalog,
+        addItemToCategory,
         findOwnCatalogItemByText: (text) =>
           text === "Mlieko"
             ? { id: "ci-1", text: "Mlieko", categoryId: "cat-1" }
@@ -1748,8 +1754,70 @@ describe("ListDetailsPage add multiple items at once", () => {
     await userEvent.click(screen.getByText("Preskočiť"));
 
     expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(addItemToCategory).not.toHaveBeenCalled();
     expect(createItem).toHaveBeenCalledWith("Mlieko", "cat-1");
     expect(createItem).toHaveBeenCalledWith("Jogurt", undefined);
+  });
+
+  it("resolves the new category exactly once for a multi-line batch confirmed under a single new category name (not once per unmatched line)", async () => {
+    const createItem = vi.fn();
+    const addItemToCategory = vi.fn().mockResolvedValue(true);
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
+    setup(
+      {
+        addItemToCategory,
+        resolveCategoryId,
+        findOwnCatalogItemByText: () => null,
+      },
+      { createItem },
+    );
+
+    await openAddForm();
+    await userEvent.type(
+      screen.getByRole("textbox"),
+      "Jogurt{enter}Maslo{enter}Syr",
+    );
+    await userEvent.click(screen.getByText("Pridať"));
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Raňajky");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(resolveCategoryId).toHaveBeenCalledTimes(1);
+    expect(resolveCategoryId).toHaveBeenCalledWith("Raňajky");
+    expect(addItemToCategory).toHaveBeenCalledTimes(3);
+    expect(addItemToCategory).toHaveBeenCalledWith("cat-new", "Jogurt");
+    expect(addItemToCategory).toHaveBeenCalledWith("cat-new", "Maslo");
+    expect(addItemToCategory).toHaveBeenCalledWith("cat-new", "Syr");
+    expect(createItem).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not resolve or create an orphan category when every line is matched and moveMatched is off, even if a new category name was typed", async () => {
+    const createItem = vi.fn();
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      {
+        categories,
+        resolveCategoryId,
+        findOwnCatalogItemByText: () => ({
+          id: "ci-1",
+          text: "Mlieko",
+          categoryId: "cat-1",
+        }),
+      },
+      { createItem },
+    );
+
+    await openAddForm();
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko{enter}Chlieb");
+    await userEvent.click(screen.getByText("Pridať"));
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Raňajky");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(resolveCategoryId).not.toHaveBeenCalled();
+    expect(createItem).toHaveBeenCalledWith("Mlieko", "cat-1");
+    expect(createItem).toHaveBeenCalledWith("Chlieb", "cat-1");
   });
 
   it("moves a matched line's catalog entry and list item to the newly chosen category when the move toggle is checked", async () => {
@@ -1824,9 +1892,11 @@ describe("ListDetailsPage add multiple items at once", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("saves only the not-yet-catalogued lines to the catalog on the preset-category batch path", async () => {
+  it("saves only the not-yet-catalogued lines to the catalog on the preset-category batch path, resolving the category once via addItemToCategory (not saveToCatalog)", async () => {
     const createItem = vi.fn();
-    const saveToCatalog = vi.fn().mockResolvedValue("cat-1");
+    const saveToCatalog = vi.fn();
+    const addItemToCategory = vi.fn().mockResolvedValue(true);
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-1");
     const categories = [
       { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
     ];
@@ -1834,6 +1904,8 @@ describe("ListDetailsPage add multiple items at once", () => {
       {
         isInCatalog: (text) => text === "Maslo",
         saveToCatalog,
+        addItemToCategory,
+        resolveOwnCategoryId,
         categories,
       },
       {
@@ -1856,8 +1928,11 @@ describe("ListDetailsPage add multiple items at once", () => {
     await userEvent.type(screen.getByRole("textbox"), "Maslo{enter}Jogurt");
     await userEvent.click(screen.getByText("Pridať"));
 
-    expect(saveToCatalog).toHaveBeenCalledTimes(1);
-    expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
+    expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(resolveOwnCategoryId).toHaveBeenCalledTimes(1);
+    expect(resolveOwnCategoryId).toHaveBeenCalledWith("Mliečne");
+    expect(addItemToCategory).toHaveBeenCalledTimes(1);
+    expect(addItemToCategory).toHaveBeenCalledWith("cat-1", "Jogurt");
     expect(createItem).toHaveBeenCalledWith("Maslo", "cat-1");
     expect(createItem).toHaveBeenCalledWith("Jogurt", "cat-1");
   });
