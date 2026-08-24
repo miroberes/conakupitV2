@@ -49,8 +49,13 @@ function ListEditorPage() {
     acceptListSend,
     declineListSend,
   } = useLists();
-  const { resolveOwnCategoryId, isInCatalog, addItemToCategory, catalogError } =
-    useCatalog();
+  const {
+    resolveOwnCategoryId,
+    isInCatalog,
+    addItemToCategory,
+    catalogError,
+    clearCatalogError,
+  } = useCatalog();
 
   const [newListName, setNewListName] = useState("");
   const [isListModalVisible, setIsListModalVisible] = useState(false);
@@ -79,6 +84,7 @@ function ListEditorPage() {
     setNewListName("");
     setLocalError(null);
     clearListsError();
+    clearCatalogError();
     setIsListModalVisible(true);
   };
 
@@ -111,10 +117,14 @@ function ListEditorPage() {
     setIsListModalVisible(false);
     setLocalError(null);
     clearListsError();
+    clearCatalogError();
   };
 
   const declineSendHandler = async (sendId) => {
     setRespondingSendId(sendId);
+    setLocalError(null);
+    clearListsError();
+    clearCatalogError();
     try {
       await declineListSend(sendId);
     } catch (err) {
@@ -126,6 +136,9 @@ function ListEditorPage() {
 
   const acceptSendHandler = async (send) => {
     setRespondingSendId(send.id);
+    setLocalError(null);
+    clearListsError();
+    clearCatalogError();
     try {
       const resolvedCategoryIds = new Map();
       const addedToCatalog = new Set();
