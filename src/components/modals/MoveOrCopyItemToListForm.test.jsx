@@ -130,3 +130,30 @@ describe("MoveOrCopyItemToListForm", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("MoveOrCopyItemToListForm move permission", () => {
+  it("keeps Move disabled after selecting a row when canMove is false, but Copy becomes enabled", async () => {
+    renderForm({ canMove: false });
+
+    await userEvent.click(screen.getByRole("button", { name: /Darčeky/ }));
+
+    expect(screen.getByText("Kopírovať")).not.toBeDisabled();
+    expect(screen.getByText("Presunúť")).toBeDisabled();
+  });
+
+  it("shows a hint explaining why Move is disabled when canMove is false", () => {
+    renderForm({ canMove: false });
+
+    expect(
+      screen.getByText("Túto položku môžete iba kopírovať, nie presunúť, pretože ste ju nevytvorili."),
+    ).toBeInTheDocument();
+  });
+
+  it("does not show the move-disabled hint when canMove is true", () => {
+    renderForm({ canMove: true });
+
+    expect(
+      screen.queryByText("Túto položku môžete iba kopírovať, nie presunúť, pretože ste ju nevytvorili."),
+    ).not.toBeInTheDocument();
+  });
+});

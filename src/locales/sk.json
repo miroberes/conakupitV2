@@ -54,6 +54,7 @@
   "item.moveOrCopyNoOtherLists": "Nemáte žiadny iný zoznam.",
   "item.moveOrCopyCopyButton": "Kopírovať",
   "item.moveOrCopyMoveButton": "Presunúť",
+  "item.moveOrCopyMoveDisabledHint": "Túto položku môžete iba kopírovať, nie presunúť, pretože ste ju nevytvorili.",
   "item.moveOrCopySuccessCopied": "Položka bola skopírovaná do zoznamu {{list}}.",
   "item.moveOrCopySuccessMoved": "Položka bola presunutá do zoznamu {{list}}.",
 

@@ -352,6 +352,18 @@ describe("ListEditorForm submit button disabled state", () => {
   });
 });
 
+describe("ListEditorForm read-only mode", () => {
+  it("leaves the textarea editable by default", () => {
+    renderForm();
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("readonly");
+  });
+
+  it("marks the textarea read-only when readOnly is true", () => {
+    renderForm({ readOnly: true });
+    expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
+  });
+});
+
 describe("ListEditorForm errorMessage", () => {
   it("renders nothing when errorMessage is not set", () => {
     renderForm();

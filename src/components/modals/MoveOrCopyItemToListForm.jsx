@@ -93,6 +93,7 @@ function MoveOrCopyItemToListForm({
   lists,
   currentUserId,
   ownerNicknames,
+  canMove = true,
   onCopy,
   onMove,
   onCancel,
@@ -178,6 +179,7 @@ function MoveOrCopyItemToListForm({
           {error && (
             <Error>{t("common.errorPrefix", { message: error })}</Error>
           )}
+          {!canMove && <Prompt>{t("item.moveOrCopyMoveDisabledHint")}</Prompt>}
           <ButtonRow>
             <Button
               visible
@@ -197,7 +199,7 @@ function MoveOrCopyItemToListForm({
             <Button
               visible
               clicked={() => runAction("move", onMove)}
-              disabled={!selectedListId || submitting}
+              disabled={!selectedListId || submitting || !canMove}
             >
               {t("item.moveOrCopyMoveButton")}
             </Button>
