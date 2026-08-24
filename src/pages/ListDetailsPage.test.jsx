@@ -1591,6 +1591,278 @@ describe("ListDetailsPage add item from category header", () => {
   });
 });
 
+describe("ListDetailsPage add multiple items at once", () => {
+  const LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1"],
+  };
+
+  function setup(catalogOverrides = {}, listsOverrides = {}) {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: LIST },
+      items: {},
+      findListBySlug: findListBySlugFor({ list1: LIST }),
+      ...listsOverrides,
+    });
+    useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
+    renderAt("/list-editor/user-1/nakup");
+  }
+
+  async function openAddForm() {
+    await userEvent.click(screen.getByText("Pridať novú položku do zoznamu"));
+  }
+
+  it("does not create anything and opens the batch review modal for a 2+ line submission", async () => {
+    const createItem = vi.fn();
+    setup({}, { createItem });
+
+    await openAddForm();
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko{enter}Chlieb");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Priradiť kategórie novým položkám"),
+    ).toBeInTheDocument();
+  });
+
+  it("still routes a single-line submission through the existing single-item modal, not the batch one", async () => {
+    setup();
+
+    await openAddForm();
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(screen.getByPlaceholderText("Kategória")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Priradiť kategórie novým položkám"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("blocks the whole batch on a duplicate-of-existing-item line, naming it, and keeps the textarea intact", async () => {
+    const createItem = vi.fn();
+    setup(
+      {},
+      {
+        createItem,
+        items: { item1: { listItemText: "Chlieb", listItemDone: false } },
+      },
+    );
+
+    await openAddForm();
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko{enter}Chlieb");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Chyba: Riadok "Chlieb" sa už v zozname nachádza.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue("Mlieko\nChlieb");
+  });
+
+  it("blocks the whole batch on a too-short line, naming it", async () => {
+    const createItem = vi.fn();
+    setup({}, { createItem });
+
+    await openAddForm();
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko{enter}ab");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Chyba: Riadok "ab" je príliš krátky.'),
+    ).toBeInTheDocument();
+  });
+
+  it("blocks the whole batch on a line duplicated within the pasted block itself", async () => {
+    const createItem = vi.fn();
+    setup({}, { createItem });
+
+    await openAddForm();
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko{enter}Mlieko");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        'Chyba: Riadok "Mlieko" je v zozname duplicitne viackrát.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("confirming the batch modal creates matched lines under their existing category and unmatched lines under the newly resolved one, saving the unmatched line to the catalog", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-new");
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      {
+        categories,
+        saveToCatalog,
+        resolveCategoryId,
+        findOwnCatalogItemByText: (text) =>
+          text === "Mlieko"
+            ? { id: "ci-1", text: "Mlieko", categoryId: "cat-1" }
+            : null,
+      },
+      { createItem },
+    );
+
+    await openAddForm();
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko{enter}Jogurt");
+    await userEvent.click(screen.getByText("Pridať"));
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(resolveCategoryId).toHaveBeenCalledWith("Ovocie");
+    expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Ovocie");
+    expect(createItem).toHaveBeenCalledWith("Mlieko", "cat-1");
+    expect(createItem).toHaveBeenCalledWith("Jogurt", "cat-new");
+  });
+
+  it("skipping the batch modal creates matched lines under their existing category and unmatched lines with no category, touching no catalog writes", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn();
+    setup(
+      {
+        saveToCatalog,
+        findOwnCatalogItemByText: (text) =>
+          text === "Mlieko"
+            ? { id: "ci-1", text: "Mlieko", categoryId: "cat-1" }
+            : null,
+      },
+      { createItem },
+    );
+
+    await openAddForm();
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko{enter}Jogurt");
+    await userEvent.click(screen.getByText("Pridať"));
+    await userEvent.click(screen.getByText("Preskočiť"));
+
+    expect(saveToCatalog).not.toHaveBeenCalled();
+    expect(createItem).toHaveBeenCalledWith("Mlieko", "cat-1");
+    expect(createItem).toHaveBeenCalledWith("Jogurt", undefined);
+  });
+
+  it("moves a matched line's catalog entry and list item to the newly chosen category when the move toggle is checked", async () => {
+    const createItem = vi.fn();
+    const moveCatalogItemToCategory = vi.fn();
+    const resolveCategoryId = vi.fn().mockResolvedValue("cat-new");
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      {
+        categories,
+        resolveCategoryId,
+        moveCatalogItemToCategory,
+        findOwnCatalogItemByText: () => ({
+          id: "ci-1",
+          text: "Mlieko",
+          categoryId: "cat-1",
+        }),
+      },
+      { createItem },
+    );
+
+    await openAddForm();
+    await userEvent.type(screen.getByRole("textbox"), "Mlieko{enter}Chlieb");
+    await userEvent.click(screen.getByText("Pridať"));
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "Raňajky");
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Presunúť už katalogizované položky do tejto kategórie",
+      }),
+    );
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(moveCatalogItemToCategory).toHaveBeenCalledWith("ci-1", "cat-new");
+    expect(createItem).toHaveBeenCalledWith("Mlieko", "cat-new");
+    expect(createItem).toHaveBeenCalledWith("Chlieb", "cat-new");
+  });
+
+  it("loops createItem once per line, with the preset category's id, when adding a multi-line batch directly into a category", async () => {
+    const createItem = vi.fn();
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      { isInCatalog: () => true, categories },
+      {
+        createItem,
+        items: {
+          item1: {
+            listItemText: "Existujúca",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
+    );
+    await userEvent.type(screen.getByRole("textbox"), "Maslo{enter}Jogurt");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(createItem).toHaveBeenCalledTimes(2);
+    expect(createItem).toHaveBeenCalledWith("Maslo", "cat-1");
+    expect(createItem).toHaveBeenCalledWith("Jogurt", "cat-1");
+    expect(
+      screen.queryByText("Priradiť kategórie novým položkám"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("saves only the not-yet-catalogued lines to the catalog on the preset-category batch path", async () => {
+    const createItem = vi.fn();
+    const saveToCatalog = vi.fn().mockResolvedValue("cat-1");
+    const categories = [
+      { id: "cat-1", name: "Mliečne", createdBy: "user-1", isSystem: false },
+    ];
+    setup(
+      {
+        isInCatalog: (text) => text === "Maslo",
+        saveToCatalog,
+        categories,
+      },
+      {
+        createItem,
+        items: {
+          item1: {
+            listItemText: "Existujúca",
+            listItemDone: false,
+            categoryId: "cat-1",
+          },
+        },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Mliečne",
+      }),
+    );
+    await userEvent.type(screen.getByRole("textbox"), "Maslo{enter}Jogurt");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(saveToCatalog).toHaveBeenCalledTimes(1);
+    expect(saveToCatalog).toHaveBeenCalledWith("Jogurt", "Mliečne");
+    expect(createItem).toHaveBeenCalledWith("Maslo", "cat-1");
+    expect(createItem).toHaveBeenCalledWith("Jogurt", "cat-1");
+  });
+});
+
 describe("ListDetailsPage catalog prompt on mark-done and delete", () => {
   const LIST = {
     listName: "Nákup",
