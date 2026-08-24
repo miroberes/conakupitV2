@@ -1311,7 +1311,16 @@ test.describe("add multiple items at once", () => {
     await expect(
       page.getByText('Riadok "Chlieb" sa už v zozname nachádza.'),
     ).toBeVisible();
-    await expect(page.getByText("Maslo")).toHaveCount(0);
+    // Not `getByText("Maslo")).toHaveCount(0)`: React renders a controlled
+    // <textarea>'s value as a child text node, so the still-open textarea
+    // (value "Maslo\nChlieb\nVajcia") itself matches that locator — the
+    // assertion would always find 1 match regardless of whether an item
+    // was created. Assert on the checkbox count instead: the list started
+    // with exactly 3 items (Mlieko, Chlieb, Vajcia per the mock seed), so
+    // an unchanged count proves nothing was created.
+    await expect(
+      page.getByRole("checkbox", { name: "mark list item as done" }),
+    ).toHaveCount(3);
     await expect(page.locator("textarea")).toHaveValue(
       "Maslo\nChlieb\nVajcia",
     );
