@@ -37,6 +37,7 @@ const baseCatalog = {
   addItemToCategory: vi.fn(),
   resolveOwnCategoryId: vi.fn(),
   catalogError: null,
+  clearCatalogError: vi.fn(),
 };
 
 beforeEach(() => {
@@ -220,6 +221,34 @@ describe("ListEditorPage list creation", () => {
     );
 
     expect(createList).toHaveBeenCalledWith("Chalupa", "chalupa");
+  });
+
+  it("clears a stale catalog error when opening the create-list modal", async () => {
+    const clearCatalogError = vi.fn();
+    setup();
+    useCatalog.mockReturnValue({ ...baseCatalog, clearCatalogError });
+    renderPage();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vytvoriť nový zoznam" }),
+    );
+
+    expect(clearCatalogError).toHaveBeenCalled();
+  });
+
+  it("clears a stale catalog error when canceling the create-list modal", async () => {
+    const clearCatalogError = vi.fn();
+    setup();
+    useCatalog.mockReturnValue({ ...baseCatalog, clearCatalogError });
+    renderPage();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vytvoriť nový zoznam" }),
+    );
+    clearCatalogError.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Zrušiť" }));
+
+    expect(clearCatalogError).toHaveBeenCalled();
   });
 });
 
@@ -437,5 +466,43 @@ describe("ListEditorPage incoming list sends", () => {
     expect(
       screen.getByText(/Chyba: Permission denied: catalog unavailable/),
     ).toBeInTheDocument();
+  });
+
+  it("clears a stale catalog error when declining an invite", async () => {
+    const clearCatalogError = vi.fn();
+    const declineListSend = vi.fn().mockResolvedValue();
+    setup(
+      {
+        incomingListSends: [
+          { id: "send-1", listName: "Chalupa", fromNickname: "bob", items: [] },
+        ],
+        declineListSend,
+      },
+      { clearCatalogError },
+    );
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: "Odmietnuť" }));
+
+    expect(clearCatalogError).toHaveBeenCalled();
+  });
+
+  it("clears a stale catalog error when accepting an invite", async () => {
+    const clearCatalogError = vi.fn();
+    const acceptListSend = vi.fn().mockResolvedValue();
+    setup(
+      {
+        acceptListSend,
+        incomingListSends: [
+          { id: "send-1", listName: "Chalupa", fromNickname: "bob", items: [] },
+        ],
+      },
+      { clearCatalogError },
+    );
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: "Prijať" }));
+
+    expect(clearCatalogError).toHaveBeenCalled();
   });
 });
