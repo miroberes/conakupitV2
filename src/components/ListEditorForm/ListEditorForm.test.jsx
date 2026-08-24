@@ -91,7 +91,9 @@ describe("ListEditorForm autocomplete", () => {
 describe("ListEditorForm multiline behavior", () => {
   it("shows the multiline hint when creating a new item", () => {
     renderForm({ listItemText: "" });
-    expect(screen.getByText("Viac riadkov = viac položiek")).toBeInTheDocument();
+    expect(
+      screen.getByText("Viac riadkov = viac položiek"),
+    ).toBeInTheDocument();
   });
 
   it("hides the multiline hint while updating an existing item", () => {

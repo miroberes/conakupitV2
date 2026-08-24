@@ -5,6 +5,7 @@ import IconButton from "../ui/IconButton";
 import { CatalogIcon, MoveToCategoryIcon, MoveToListIcon } from "../ui/icons";
 import Checkbox from "../ui/Checkbox";
 import CategoryNameField from "../modals/CategoryNameField";
+import { splitBatchLines } from "../../utils/listValidation";
 
 const StyledForm = styled.form`
   display: flex;
@@ -130,10 +131,11 @@ function ListEditorForm({
 }) {
   const { t } = useTranslation();
   const currentValue = updating ? listItemUpdating.listItemText : listItemText;
-  const isMultiline =
-    currentValue.split("\n").filter((line) => line.trim()).length > 1;
+  const isMultiline = splitBatchLines(currentValue).length > 1;
   const suggestions =
-    updating || isMultiline ? [] : filterCatalogItems(catalogItems, currentValue);
+    updating || isMultiline
+      ? []
+      : filterCatalogItems(catalogItems, currentValue);
 
   return (
     <StyledForm onSubmit={onSubmit}>

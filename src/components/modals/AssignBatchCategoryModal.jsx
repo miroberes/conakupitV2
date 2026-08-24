@@ -109,6 +109,7 @@ function AssignBatchCategoryModal({
     setCategory("");
     setMoveMatched(false);
     setSkipCatalogSave(false);
+    setLocalError(null);
   };
 
   const handleConfirm = async () => {
@@ -131,9 +132,14 @@ function AssignBatchCategoryModal({
     }
   };
 
-  const handleSkip = () => {
-    resetFields();
-    onSkip();
+  const handleSkip = async () => {
+    setSubmitting(true);
+    try {
+      await onSkip();
+      resetFields();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -142,7 +148,13 @@ function AssignBatchCategoryModal({
       footer={
         <ButtonRow>
           {unmatched.length > 0 && (
-            <Button visible btnType="ghost" clicked={handleSkip} type="button">
+            <Button
+              visible
+              btnType="ghost"
+              clicked={handleSkip}
+              type="button"
+              disabled={submitting}
+            >
               {t("catalog.skip")}
             </Button>
           )}
@@ -158,7 +170,9 @@ function AssignBatchCategoryModal({
     >
       <Title>{t("catalog.assignBatchModalTitle")}</Title>
       <SummaryList>
-        <SummaryHeading>{t("catalog.assignBatchSummaryHeading")}</SummaryHeading>
+        <SummaryHeading>
+          {t("catalog.assignBatchSummaryHeading")}
+        </SummaryHeading>
         {summaryGroups.map(([groupName, texts]) => (
           <div key={groupName}>
             <strong>{groupName}</strong>: {texts.join(", ")}

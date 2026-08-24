@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
@@ -12,10 +12,8 @@ const MATCHED = [
 ];
 const UNMATCHED = ["Jogurt"];
 
-function renderModal(props = {}) {
-  const onConfirm = vi.fn().mockResolvedValue(true);
-  const onSkip = vi.fn();
-  render(
+function buildModal(props = {}) {
+  return (
     <ThemeProvider theme={theme}>
       <AssignBatchCategoryModal
         visible
@@ -23,13 +21,24 @@ function renderModal(props = {}) {
         unmatched={UNMATCHED}
         categories={["Mliečne", "Pekáreň", "Ovocie"]}
         catalogError={null}
-        onConfirm={onConfirm}
-        onSkip={onSkip}
+        onConfirm={vi.fn().mockResolvedValue(true)}
+        onSkip={vi.fn()}
         {...props}
       />
-    </ThemeProvider>,
+    </ThemeProvider>
   );
-  return { onConfirm, onSkip };
+}
+
+function renderModal(props = {}) {
+  const onConfirm = props.onConfirm ?? vi.fn().mockResolvedValue(true);
+  const onSkip = props.onSkip ?? vi.fn();
+  const { rerender } = render(buildModal({ ...props, onConfirm, onSkip }));
+  return {
+    onConfirm,
+    onSkip,
+    rerender: (nextProps) =>
+      rerender(buildModal({ onConfirm, onSkip, ...nextProps })),
+  };
 }
 
 describe("AssignBatchCategoryModal", () => {
@@ -42,9 +51,13 @@ describe("AssignBatchCategoryModal", () => {
 
   it("groups matched items under their existing category and unmatched under Nezaradené", () => {
     renderModal();
-    expect(screen.getByText("Mliečne", { selector: "strong" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Mliečne", { selector: "strong" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Mlieko/)).toBeInTheDocument();
-    expect(screen.getByText("Pekáreň", { selector: "strong" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Pekáreň", { selector: "strong" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Chlieb/)).toBeInTheDocument();
     expect(
       screen.getByText("Nezaradené", { selector: "strong" }),
@@ -63,7 +76,9 @@ describe("AssignBatchCategoryModal", () => {
   it("re-groups the unmatched line under the typed category live, before confirming", async () => {
     renderModal();
     await userEvent.type(screen.getByPlaceholderText("Kategória"), "Ovocie");
-    expect(screen.getByText("Ovocie", { selector: "strong" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Ovocie", { selector: "strong" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Nezaradené")).not.toBeInTheDocument();
   });
 
@@ -142,5 +157,52 @@ describe("AssignBatchCategoryModal", () => {
   it("shows catalogError inline when present", () => {
     renderModal({ catalogError: "network down" });
     expect(screen.getByText(/network down/)).toBeInTheDocument();
+  });
+
+  it("clears a stale too-short-category error left over from a previous batch once a new batch is shown (issue #192 review finding 6)", async () => {
+    const onSkip = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = renderModal({ unmatched: ["Jogurt"], onSkip });
+
+    await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
+    await userEvent.click(screen.getByText("Pridať"));
+    expect(
+      screen.getByText(/Kategória musí mať aspoň 3 znaky/),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Preskočiť"));
+
+    // Simulate the parent replacing pendingBatchAssignment with a fresh,
+    // unrelated batch. The modal component itself is never unmounted (it
+    // just returns null while `visible` is false), so its internal state
+    // must be the thing clearing the stale error, not a remount.
+    rerender({ matched: [], unmatched: ["Maslo"] });
+
+    expect(
+      screen.queryByText(/Kategória musí mať aspoň 3 znaky/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("disables the Skip button while a skip is in flight so a double-click cannot double-invoke onSkip (issue #192 review finding 7)", async () => {
+    let resolveSkip;
+    const onSkip = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveSkip = resolve;
+        }),
+    );
+    renderModal({ onSkip });
+
+    await userEvent.click(screen.getByText("Preskočiť"));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Preskočiť")).toBeDisabled();
+
+    // A second click while still submitting must not re-invoke onSkip.
+    await userEvent.click(screen.getByText("Preskočiť"));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+
+    resolveSkip();
+    await waitFor(() =>
+      expect(screen.getByText("Preskočiť")).not.toBeDisabled(),
+    );
   });
 });
