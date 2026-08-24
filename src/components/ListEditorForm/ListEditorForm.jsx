@@ -120,6 +120,7 @@ function ListEditorForm({
   catalogCheckbox = null,
   catalogCategoryField = null,
   errorMessage,
+  readOnly = false,
 }) {
   const { t } = useTranslation();
   const currentValue = updating ? listItemUpdating.listItemText : listItemText;
@@ -134,6 +135,7 @@ function ListEditorForm({
       <ListEditorFormTextarea
         value={currentValue}
         onChange={onChange}
+        readOnly={readOnly}
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
       />

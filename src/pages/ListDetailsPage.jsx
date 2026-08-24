@@ -265,6 +265,12 @@ function ListDetailsPage() {
   const [isSearchingList, setIsSearchingList] = useState(false);
   const [listSearchQuery, setListSearchQuery] = useState("");
 
+  const editingItemCreatorNicknames = useUserNicknames(
+    editingItem && editingItem.createdBy !== user.uid
+      ? [editingItem.createdBy]
+      : [],
+  );
+
   if (loadingLists) return <Spinner />;
 
   if (!list) {
@@ -679,7 +685,13 @@ function ListDetailsPage() {
   const submitButtonCaption = isUpdating
     ? t("item.editSubmit")
     : t("item.addSubmit");
-  const isSubmitDisabled = false;
+  // Only the list owner or the item's own creator may write to it
+  // (firestore.rules) - a non-owner, non-creator member can still open the
+  // edit modal to reach copy/move-to-list, but text/category edits and
+  // submit must stay locked, since those calls would be rejected server-side.
+  const canEditEditingItem =
+    isUpdating && (isCurrentListOwner || editingItem.createdBy === user.uid);
+  const isSubmitDisabled = isUpdating && !canEditEditingItem;
   const listItemsArray = items ? Object.values(items) : [];
   const listDoneCount = listItemsArray.filter((i) => i.listItemDone).length;
   const listUndoneCount = listItemsArray.length - listDoneCount;
@@ -820,6 +832,12 @@ function ListDetailsPage() {
                     category: presetCategory.categoryName,
                   })
                 : t("item.addTitle")}
+            {isUpdating &&
+              editingItemCreatorNicknames[editingItem.createdBy] && (
+                <OwnerTag>
+                  ({editingItemCreatorNicknames[editingItem.createdBy]})
+                </OwnerTag>
+              )}
           </ItemFormTitle>
           <ListEditorForm
             onSubmit={listItemFormSubmitHandler}
@@ -836,6 +854,7 @@ function ListDetailsPage() {
                 setListItemText(e.target.value);
               }
             }}
+            readOnly={isUpdating && !canEditEditingItem}
             submitButtonCaption={submitButtonCaption}
             isSubmitDisabled={isSubmitDisabled}
             onCancel={cancelListItemEditingHandler}
@@ -849,7 +868,7 @@ function ListDetailsPage() {
               isUpdating || presetCategory ? undefined : handleOpenCatalogPicker
             }
             onOpenMoveCategory={
-              isUpdating
+              isUpdating && canEditEditingItem
                 ? () => {
                     setIsMovingToList(false);
                     setIsReassigningCategory(true);
@@ -919,6 +938,7 @@ function ListDetailsPage() {
               lists={otherLists}
               currentUserId={user.uid}
               ownerNicknames={otherListsOwnerNicknames}
+              canMove={canEditEditingItem}
               onCopy={(targetListId) =>
                 handleCopyItemToList(editingItem.id, targetListId)
               }

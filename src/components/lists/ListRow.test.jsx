@@ -34,7 +34,7 @@ describe("ListRow", () => {
 });
 
 describe("ListRow edit/delete gating", () => {
-  it("hides the delete button and renders the item as non-clickable when canEditOrDelete is false", () => {
+  it("hides the delete button but still renders the item as clickable when canEditOrDelete is false, so non-owners can reach copy/move", () => {
     render(
       <ThemeProvider theme={theme}>
         <ListRow
@@ -52,12 +52,12 @@ describe("ListRow edit/delete gating", () => {
     expect(
       screen.queryByRole("button", { name: "delete list item" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("Mlieko")).toHaveStyle({ cursor: "default" });
+    expect(screen.getByText("Mlieko")).toHaveStyle({ cursor: "pointer" });
     expect(
       screen.getByRole("checkbox", { name: "mark list item as done" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Mlieko").parentElement).toHaveStyle({
-      cursor: "default",
+      cursor: "pointer",
     });
   });
 
@@ -109,7 +109,7 @@ describe("ListRow click target", () => {
     expect(clicked).toHaveBeenCalledTimes(1);
   });
 
-  it("does not open edit when the row is not clickable", async () => {
+  it("still opens edit (view) when canEditOrDelete is false, so a non-owner can reach copy/move", async () => {
     const clicked = vi.fn();
     render(
       <ThemeProvider theme={theme}>
@@ -127,7 +127,7 @@ describe("ListRow click target", () => {
 
     await userEvent.click(screen.getByText("Mlieko").parentElement);
 
-    expect(clicked).not.toHaveBeenCalled();
+    expect(clicked).toHaveBeenCalledTimes(1);
   });
 
   it("marks the item done without opening edit when the checkbox is clicked", async () => {

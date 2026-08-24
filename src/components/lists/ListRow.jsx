@@ -79,7 +79,7 @@ function ListRow({
   ].sort((a, b) => b.at - a.at);
 
   const showHistoryToggle = isSharedList && historyEntries.length > 0;
-  const isRowClickable = !!itemKey && canEditOrDelete;
+  const isRowClickable = !!itemKey;
 
   return (
     <StyledListRowContainer>

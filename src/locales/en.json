@@ -54,6 +54,7 @@
   "item.moveOrCopyNoOtherLists": "You don't have any other list.",
   "item.moveOrCopyCopyButton": "Copy",
   "item.moveOrCopyMoveButton": "Move",
+  "item.moveOrCopyMoveDisabledHint": "You can only copy this item, not move it, because you didn't create it.",
   "item.moveOrCopySuccessCopied": "Item copied to {{list}}.",
   "item.moveOrCopySuccessMoved": "Item moved to {{list}}.",
 

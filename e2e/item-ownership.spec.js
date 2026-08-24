@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { ALICE, BOB, login, openNav, skipCategoryAssignment } from "./helpers.js";
 
 test.describe("shared-list item ownership", () => {
-  test("a non-owner member can add items and mark any item done/undone, but cannot edit or delete an item they didn't create", async ({
+  test("a non-owner member can add items and mark any item done/undone, but cannot edit, delete, or move (only copy) an item they didn't create", async ({
     page,
   }) => {
     await login(page, BOB);
@@ -34,9 +34,26 @@ test.describe("shared-list item ownership", () => {
       chliebRow.getByRole("button", { name: "delete list item" }),
     ).toHaveCount(0);
 
-    // Bob cannot open an edit form by clicking Alice's item text
+    // Bob can still open the item (issue #233: locked-for-edit items must
+    // stay reachable for copy/move), but the text is read-only, there's no
+    // move-to-category button, and in the copy/move-to-list picker only
+    // Copy is enabled (Move would delete Alice's item, which Bob can't do).
     await page.locator("text=Chlieb").first().click();
-    await expect(page.getByRole("textbox")).toHaveCount(0);
+    await expect(page.getByRole("textbox")).toHaveAttribute("readonly", "");
+    await expect(
+      page.getByRole("button", { name: "presunúť položku do inej kategórie" }),
+    ).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Kopírovať alebo presunúť do iného zoznamu" })
+      .click();
+    await page.getByRole("button", { name: "Drogéria" }).click();
+    await expect(
+      page.getByRole("button", { name: "Kopírovať", exact: true }),
+    ).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Presunúť", exact: true }),
+    ).toBeDisabled();
+    await page.getByRole("button", { name: "Zatvoriť" }).click();
 
     // Bob does have full control over his own new item
     const bobRow = page.locator("text=Bobova položka").locator("xpath=../..");

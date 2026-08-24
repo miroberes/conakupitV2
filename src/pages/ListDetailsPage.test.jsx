@@ -2658,3 +2658,169 @@ describe("ListDetailsPage move/copy item to another list", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
+
+describe("ListDetailsPage non-owner item edit lock (issue #233)", () => {
+  const SHARED_LIST = {
+    listName: "Nákup",
+    ownerId: "user-1",
+    listSlug: "nakup",
+    members: ["user-1", "user-2"],
+  };
+  const OTHER_LIST = {
+    listName: "Darčeky",
+    ownerId: "user-1",
+    listSlug: "darceky",
+    members: ["user-1"],
+  };
+
+  function setupAsNonOwnerNonCreator(overrides = {}) {
+    // Reset explicitly - an earlier test in this file may have left
+    // fetchNicknames resolving to a value that would otherwise leak into
+    // this suite's "Darčeky" list-picker button label.
+    fetchNicknames.mockResolvedValue({});
+    useAuth.mockReturnValue({
+      user: { uid: "user-2", email: "bob@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: SHARED_LIST, list2: OTHER_LIST },
+      items: {
+        item1: {
+          listItemText: "Chlieb",
+          listItemDone: false,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+      },
+      findListBySlug: findListBySlugFor({
+        list1: SHARED_LIST,
+        list2: OTHER_LIST,
+      }),
+      ...overrides,
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      categories: [
+        { id: "cat-1", name: "Pekáreň", createdBy: "user-1", isSystem: false },
+      ],
+    });
+    useNavigate.mockReturnValue(vi.fn());
+  }
+
+  it("still opens the edit modal for an item created by someone else, with the text read-only", async () => {
+    setupAsNonOwnerNonCreator();
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Chlieb"));
+
+    expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
+  });
+
+  it("hides the move-to-category button for a non-owner, non-creator member (categoryId writes are rejected by firestore.rules)", async () => {
+    setupAsNonOwnerNonCreator();
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Chlieb"));
+
+    expect(
+      screen.queryByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("still shows the move-to-list button for a non-owner, non-creator member", async () => {
+    setupAsNonOwnerNonCreator();
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Chlieb"));
+
+    expect(
+      screen.getByRole("button", {
+        name: "Kopírovať alebo presunúť do iného zoznamu",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps Copy enabled but Move disabled in the copy/move-to-list picker for a non-owner, non-creator member", async () => {
+    setupAsNonOwnerNonCreator();
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Chlieb"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Kopírovať alebo presunúť do iného zoznamu",
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Darčeky" }));
+
+    expect(screen.getByText("Kopírovať")).not.toBeDisabled();
+    expect(screen.getByText("Presunúť")).toBeDisabled();
+  });
+
+  it("disables the submit button for a non-owner, non-creator member (saving would be rejected by firestore.rules)", async () => {
+    setupAsNonOwnerNonCreator();
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Chlieb"));
+
+    expect(screen.getByRole("button", { name: "Uložiť" })).toBeDisabled();
+  });
+
+  it("shows the item creator's nickname next to the Edit item modal title", async () => {
+    setupAsNonOwnerNonCreator();
+    fetchNicknames.mockResolvedValue({ "user-1": "alice" });
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Chlieb"));
+
+    const heading = await screen.findByRole("heading", {
+      name: /Upraviť položku/,
+    });
+    expect(within(heading).getByText("(alice)")).toBeInTheDocument();
+  });
+
+  it("leaves text editing, category move and submit enabled for the item's own creator, with no nickname tag on the title", async () => {
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      lists: { list1: SHARED_LIST, list2: OTHER_LIST },
+      items: {
+        item1: {
+          listItemText: "Chlieb",
+          listItemDone: false,
+          createdBy: "user-1",
+          categoryId: "cat-1",
+        },
+      },
+      findListBySlug: findListBySlugFor({
+        list1: SHARED_LIST,
+        list2: OTHER_LIST,
+      }),
+    });
+    useCatalog.mockReturnValue({
+      ...baseCatalog,
+      categories: [
+        { id: "cat-1", name: "Pekáreň", createdBy: "user-1", isSystem: false },
+      ],
+    });
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderAt("/list-editor/user-1/nakup");
+
+    await userEvent.click(screen.getByText("Chlieb"));
+
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("readonly");
+    expect(
+      screen.getByRole("button", {
+        name: "presunúť položku do inej kategórie",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Uložiť" })).toBeEnabled();
+    expect(
+      screen.getByRole("heading", { name: "Upraviť položku" }),
+    ).toBeInTheDocument();
+  });
+});
