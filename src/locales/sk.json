@@ -28,6 +28,7 @@
   "item.duplicate": "Táto položka sa už v zozname nachádza",
   "item.dontSaveToCatalog": "Neukladať položku aj do katalógu",
   "item.dontSaveToCatalogBatch": "Neukladať položky aj do katalógu",
+  "item.multilineHint": "Viac riadkov = viac položiek",
   "item.editSubmit": "Uložiť",
   "item.addSubmit": "Pridať",
   "item.editTitle": "Upraviť položku",

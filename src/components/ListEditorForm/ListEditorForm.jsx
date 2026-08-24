@@ -86,6 +86,12 @@ const ErrorText = styled.p`
   margin: 0;
 `;
 
+const Hint = styled.p`
+  font-size: 0.78rem;
+  color: ${(props) => props.theme.colors.textMuted};
+  margin: 0;
+`;
+
 const CheckboxRow = styled.div`
   display: flex;
   align-items: center;
@@ -124,9 +130,10 @@ function ListEditorForm({
 }) {
   const { t } = useTranslation();
   const currentValue = updating ? listItemUpdating.listItemText : listItemText;
-  const suggestions = updating
-    ? []
-    : filterCatalogItems(catalogItems, currentValue);
+  const isMultiline =
+    currentValue.split("\n").filter((line) => line.trim()).length > 1;
+  const suggestions =
+    updating || isMultiline ? [] : filterCatalogItems(catalogItems, currentValue);
 
   return (
     <StyledForm onSubmit={onSubmit}>
@@ -139,6 +146,7 @@ function ListEditorForm({
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
       />
+      {!updating && !readOnly && <Hint>{t("item.multilineHint")}</Hint>}
       {errorMessage && (
         <ErrorText>
           {t("common.errorPrefix", { message: errorMessage })}

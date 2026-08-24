@@ -28,6 +28,7 @@
   "item.duplicate": "This item is already on the list",
   "item.dontSaveToCatalog": "Don't also save item to catalog",
   "item.dontSaveToCatalogBatch": "Don't also save the items to the catalog",
+  "item.multilineHint": "Multiple lines = multiple items",
   "item.editSubmit": "Save",
   "item.addSubmit": "Add",
   "item.editTitle": "Edit item",

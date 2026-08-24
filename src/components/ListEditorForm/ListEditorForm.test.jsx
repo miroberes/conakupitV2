@@ -88,6 +88,40 @@ describe("ListEditorForm autocomplete", () => {
   });
 });
 
+describe("ListEditorForm multiline behavior", () => {
+  it("shows the multiline hint when creating a new item", () => {
+    renderForm({ listItemText: "" });
+    expect(screen.getByText("Viac riadkov = viac položiek")).toBeInTheDocument();
+  });
+
+  it("hides the multiline hint while updating an existing item", () => {
+    renderForm({
+      updating: true,
+      listItemUpdating: { listItemText: "Mlieko" },
+    });
+    expect(
+      screen.queryByText("Viac riadkov = viac položiek"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the multiline hint when read-only", () => {
+    renderForm({ readOnly: true });
+    expect(
+      screen.queryByText("Viac riadkov = viac položiek"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides catalog-suggestion chips once the textarea has 2+ non-empty lines", () => {
+    renderForm({ listItemText: "Mlieko\nChlieb" });
+    expect(screen.queryByText("Mlieko kondenzované")).not.toBeInTheDocument();
+  });
+
+  it("still shows catalog-suggestion chips for a single-line value", () => {
+    renderForm({ listItemText: "Mli" });
+    expect(screen.getByText("Mlieko")).toBeInTheDocument();
+  });
+});
+
 describe("ListEditorForm catalog picker button", () => {
   it("renders the catalog picker button when onOpenCatalogPicker is provided", () => {
     renderForm({ onOpenCatalogPicker: () => {} });
