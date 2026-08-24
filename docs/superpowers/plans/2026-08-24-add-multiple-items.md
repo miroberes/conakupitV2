@@ -1031,7 +1031,7 @@ const BATCH_ERROR_KEYS = {
   const [pendingBatchAssignment, setPendingBatchAssignment] = useState(null);
 ```
 
-**4d.** Add a helper function right before `listItemFormSubmitHandler` (which starts with `const listItemFormSubmitHandler = async (event) => {`):
+**4d.** Add two helper functions right before `listItemFormSubmitHandler` (which starts with `const listItemFormSubmitHandler = async (event) => {`):
 
 ```js
   const groupBatchLinesByCatalog = (lines) =>
@@ -1044,9 +1044,30 @@ const BATCH_ERROR_KEYS = {
       },
       { matched: [], unmatched: [] },
     );
+
+  const createItemUnderPresetCategory = async (text) => {
+    const { categoryId: presetCategoryId, categoryName } = presetCategory;
+    let categoryId = presetCategoryId;
+    if (presetCategoryId) {
+      if (!isInCatalog(text) && !skipCatalogSave) {
+        categoryId = await saveToCatalog(text, categoryName);
+        if (!categoryId) return false;
+      }
+    } else {
+      const trimmedCatalogCategoryName = catalogCategoryName.trim();
+      if (trimmedCatalogCategoryName) {
+        categoryId = await saveToCatalog(text, trimmedCatalogCategoryName);
+        if (!categoryId) return false;
+      }
+    }
+    await createItem(text, categoryId);
+    return true;
+  };
 ```
 
-**4e.** Inside `listItemFormSubmitHandler`'s `else` branch (the "creating a new item" branch — currently starting `} else {` around what is currently line 302), insert batch handling right after the existing `if (!listItemText.trim()) { ...; return; }` check and before the existing `if (isNameTooShort(listItemText)) {` check. The branch currently reads:
+`createItemUnderPresetCategory` factors out the "resolve categoryId under the active preset category, then create the item" logic that the single-line preset-category branch already performs, so both the single-line path and the new batch loop call the exact same code — no duplicated block, and the single-line path's behavior is unchanged because it's still the same statements, just wrapped in a function.
+
+**4e.** Inside `listItemFormSubmitHandler`'s `else` branch (the "creating a new item" branch — currently starting `} else {` around what is currently line 302), insert batch handling right after the existing `if (!listItemText.trim()) { ...; return; }` check and before the existing `if (isNameTooShort(listItemText)) {` check, and replace the existing single-line preset-category block's body with a call to the new helper. The branch currently reads:
 
 ```js
     } else {
@@ -1116,26 +1137,9 @@ Replace it with:
           return;
         }
         if (presetCategory) {
-          const { categoryId: presetCategoryId, categoryName } =
-            presetCategory;
           for (const line of lines) {
-            let categoryId = presetCategoryId;
-            if (presetCategoryId) {
-              if (!isInCatalog(line) && !skipCatalogSave) {
-                categoryId = await saveToCatalog(line, categoryName);
-                if (!categoryId) return;
-              }
-            } else {
-              const trimmedCatalogCategoryName = catalogCategoryName.trim();
-              if (trimmedCatalogCategoryName) {
-                categoryId = await saveToCatalog(
-                  line,
-                  trimmedCatalogCategoryName,
-                );
-                if (!categoryId) return;
-              }
-            }
-            await createItem(line, categoryId);
+            const ok = await createItemUnderPresetCategory(line);
+            if (!ok) return;
           }
           setPresetCategory(null);
           setSkipCatalogSave(false);
@@ -1158,24 +1162,8 @@ Replace it with:
         return;
       }
       if (presetCategory) {
-        const { categoryId: presetCategoryId, categoryName } = presetCategory;
-        let categoryId = presetCategoryId;
-        if (presetCategoryId) {
-          if (!isInCatalog(listItemText) && !skipCatalogSave) {
-            categoryId = await saveToCatalog(listItemText, categoryName);
-            if (!categoryId) return;
-          }
-        } else {
-          const trimmedCatalogCategoryName = catalogCategoryName.trim();
-          if (trimmedCatalogCategoryName) {
-            categoryId = await saveToCatalog(
-              listItemText,
-              trimmedCatalogCategoryName,
-            );
-            if (!categoryId) return;
-          }
-        }
-        await createItem(listItemText, categoryId);
+        const ok = await createItemUnderPresetCategory(listItemText);
+        if (!ok) return;
         setPresetCategory(null);
         setSkipCatalogSave(false);
         setCatalogCategoryName("");
@@ -1193,7 +1181,7 @@ Replace it with:
     }
 ```
 
-Note: this duplicates the preset-category and non-preset single-item blocks verbatim below the new `if (lines.length > 1) { ... }` guard — nothing about those two blocks changes, they're just now reached only when `lines.length === 1` (i.e. the loop in the batch branch always runs at least twice, so a single line falls through unchanged).
+Note: the single-line preset-category branch now calls `createItemUnderPresetCategory` (Step 4d) instead of inlining the categoryId-resolution logic — same statements, same order, same early-return-on-falsy-categoryId behavior, just factored out so the batch loop can call the identical code per line. The non-preset single-item block (`setPendingCategoryAssignment`) is unchanged and reached only when `lines.length === 1`.
 
 **4f.** Add the two new handlers, right after `handleSkipCategoryAssignment` (which ends with `setPendingCategoryAssignment(null); clearCatalogError();\n  };`):
 
