@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isDuplicateListItem, isNameTooShort } from "./listValidation";
+import {
+  findInvalidBatchLine,
+  isDuplicateListItem,
+  isNameTooShort,
+  splitBatchLines,
+} from "./listValidation";
 
 const ITEMS = {
   item1: { listItemText: "Mlieko", listItemDone: false },
@@ -43,5 +48,57 @@ describe("isNameTooShort", () => {
 
   it("returns true when trimming brings it under 3 characters", () => {
     expect(isNameTooShort("  ab  ")).toBe(true);
+  });
+});
+
+describe("splitBatchLines", () => {
+  it("splits on newlines, trimming each line and dropping blank ones", () => {
+    expect(splitBatchLines("Mlieko\n  Chlieb  \n\nMaslo\n")).toEqual([
+      "Mlieko",
+      "Chlieb",
+      "Maslo",
+    ]);
+  });
+
+  it("returns a single-element array for a single line", () => {
+    expect(splitBatchLines("Mlieko")).toEqual(["Mlieko"]);
+  });
+
+  it("returns an empty array for blank/whitespace-only input", () => {
+    expect(splitBatchLines("   \n  \n")).toEqual([]);
+  });
+});
+
+describe("findInvalidBatchLine", () => {
+  it("returns null when every line is valid and unique", () => {
+    expect(findInvalidBatchLine(ITEMS, ["Maslo", "Vajcia"])).toBeNull();
+  });
+
+  it("returns the too-short reason for a line under 3 characters", () => {
+    expect(findInvalidBatchLine(ITEMS, ["Maslo", "ab"])).toEqual({
+      line: "ab",
+      reason: "tooShort",
+    });
+  });
+
+  it("returns the duplicateExisting reason for a line matching an existing item", () => {
+    expect(findInvalidBatchLine(ITEMS, ["Maslo", "Mlieko"])).toEqual({
+      line: "Mlieko",
+      reason: "duplicateExisting",
+    });
+  });
+
+  it("returns the duplicateInBatch reason for a line repeated within the batch, case-insensitively", () => {
+    expect(findInvalidBatchLine(ITEMS, ["Maslo", "maslo"])).toEqual({
+      line: "maslo",
+      reason: "duplicateInBatch",
+    });
+  });
+
+  it("checks lines in order, returning the first invalid one", () => {
+    expect(findInvalidBatchLine(ITEMS, ["ab", "Mlieko"])).toEqual({
+      line: "ab",
+      reason: "tooShort",
+    });
   });
 });
