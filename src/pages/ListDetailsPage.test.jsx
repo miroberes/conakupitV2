@@ -1936,6 +1936,48 @@ describe("ListDetailsPage add multiple items at once", () => {
     expect(createItem).toHaveBeenCalledWith("Maslo", "cat-1");
     expect(createItem).toHaveBeenCalledWith("Jogurt", "cat-1");
   });
+
+  it("keeps an already-catalogued line under its preset system category, only moving not-yet-catalogued lines to the resolved personal category (regression: issue #192 review finding 1 fix-round breakage)", async () => {
+    const createItem = vi.fn();
+    const addItemToCategory = vi.fn().mockResolvedValue(true);
+    const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-personal");
+    const categories = [{ id: "sys-1", name: "Ovocie", isSystem: true }];
+    setup(
+      {
+        isInCatalog: (text) => text === "Jablko",
+        addItemToCategory,
+        resolveOwnCategoryId,
+        categories,
+      },
+      {
+        createItem,
+        items: {
+          item1: {
+            listItemText: "Existujúca",
+            listItemDone: false,
+            categoryId: "sys-1",
+          },
+        },
+      },
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Pridať položku do kategórie Ovocie",
+      }),
+    );
+    await userEvent.type(screen.getByRole("textbox"), "Jablko{enter}Hruška");
+    await userEvent.click(screen.getByText("Pridať"));
+
+    expect(resolveOwnCategoryId).toHaveBeenCalledTimes(1);
+    expect(resolveOwnCategoryId).toHaveBeenCalledWith("Ovocie");
+    expect(addItemToCategory).toHaveBeenCalledTimes(1);
+    expect(addItemToCategory).toHaveBeenCalledWith("cat-personal", "Hruška");
+    // Already-catalogued "Jablko" keeps the preset system category id...
+    expect(createItem).toHaveBeenCalledWith("Jablko", "sys-1");
+    // ...while not-yet-catalogued "Hruška" moves to the resolved personal one.
+    expect(createItem).toHaveBeenCalledWith("Hruška", "cat-personal");
+  });
 });
 
 describe("ListDetailsPage catalog prompt on mark-done and delete", () => {

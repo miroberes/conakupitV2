@@ -358,24 +358,30 @@ function ListDetailsPage() {
         }
         if (presetCategory) {
           const { categoryId: presetCategoryId, categoryName } = presetCategory;
-          let categoryId = presetCategoryId;
           if (presetCategoryId) {
             const needsCatalogWrite = lines.some(
               (line) => !isInCatalog(line) && !skipCatalogSave,
             );
+            let resolvedOwnCategoryId;
             if (needsCatalogWrite) {
-              categoryId = await resolveOwnCategoryId(categoryName);
-              if (!categoryId) return;
+              resolvedOwnCategoryId = await resolveOwnCategoryId(categoryName);
+              if (!resolvedOwnCategoryId) return;
             }
             for (const line of lines) {
               if (!isInCatalog(line) && !skipCatalogSave) {
-                const saved = await addItemToCategory(categoryId, line);
+                const saved = await addItemToCategory(
+                  resolvedOwnCategoryId,
+                  line,
+                );
                 if (!saved) return;
+                await createItem(line, resolvedOwnCategoryId);
+              } else {
+                await createItem(line, presetCategoryId);
               }
-              await createItem(line, categoryId);
             }
           } else {
             const trimmedCatalogCategoryName = catalogCategoryName.trim();
+            let categoryId;
             if (trimmedCatalogCategoryName) {
               categoryId = await resolveOwnCategoryId(
                 trimmedCatalogCategoryName,
