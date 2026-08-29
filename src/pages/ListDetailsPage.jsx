@@ -124,6 +124,7 @@ function ListDetailsPage() {
     moveItemToList,
     markItemDone,
     markItemUndone,
+    lookupInvitee,
     shareList,
     sendList,
     removeShare,
@@ -1150,6 +1151,7 @@ function ListDetailsPage() {
           listData={list}
           ownerId={list.ownerId}
           onShare={handleShare}
+          onLookupInvitee={lookupInvitee}
           onRemoveShare={handleRemoveShare}
           onClose={() => setIsSharing(false)}
         />
@@ -1159,6 +1161,7 @@ function ListDetailsPage() {
         <SendListModal
           listName={list.listName}
           onSend={handleSendList}
+          onLookupInvitee={lookupInvitee}
           onClose={() => setIsSendingList(false)}
         />
       )}

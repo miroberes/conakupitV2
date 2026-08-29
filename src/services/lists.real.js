@@ -228,7 +228,11 @@ export async function findUserByEmail(email) {
   const snapshot = await getDocs(usersQuery);
   if (snapshot.empty) return null;
   const userDoc = snapshot.docs[0];
-  return { uid: userDoc.id, email: userDoc.data().email };
+  return {
+    uid: userDoc.id,
+    email: userDoc.data().email,
+    nickname: userDoc.data().nickname,
+  };
 }
 
 export async function shareList(listId, inviteeUid) {

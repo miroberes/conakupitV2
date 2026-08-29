@@ -7,6 +7,7 @@
   "languageSwitcher.slovak": "Slovenčina",
   "languageSwitcher.english": "English",
 
+  "common.back": "Späť",
   "common.cancel": "Zrušiť",
   "common.close": "Zatvoriť",
   "common.errorPrefix": "Chyba: {{message}}",
@@ -139,6 +140,10 @@
   "share.remove": "Odobrať",
   "share.userNotFound": "Používateľ s týmto e-mailom neexistuje.",
   "share.cannotShareWithSelf": "Zoznam nemôžete zdieľať sami so sebou.",
+  "share.confirmSharePrompt": "Zdieľať tento zoznam s používateľom {{nickname}}?",
+  "share.confirmSendPrompt": "Poslať tento zoznam používateľovi {{nickname}}?",
+  "share.confirmShareCta": "Zdieľať",
+  "share.confirmSendCta": "Poslať",
 
   "listSends.pendingTitle": "Čakajúce pozvánky",
   "listSends.from": "od {{nickname}}",

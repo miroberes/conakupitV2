@@ -58,6 +58,11 @@ const baseLists = {
   moveItemToList: vi.fn(),
   markItemDone: vi.fn(),
   markItemUndone: vi.fn(),
+  lookupInvitee: vi.fn().mockResolvedValue({
+    uid: "user-2",
+    nickname: "bob",
+    email: "bob@example.com",
+  }),
   shareList: vi.fn(),
   sendList: vi.fn(),
   removeShare: vi.fn(),
@@ -317,6 +322,9 @@ describe("ListDetailsPage valid list", () => {
       "bob@example.com",
     );
     await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Poslať" }),
+    );
 
     expect(sendList).toHaveBeenCalledWith(
       "Nákup",
@@ -329,9 +337,7 @@ describe("ListDetailsPage valid list", () => {
   });
 
   it("shows the sendList rejection inline in SendListModal instead of swallowing it", async () => {
-    const sendList = vi
-      .fn()
-      .mockRejectedValue(new Error("Používateľ neexistuje"));
+    const sendList = vi.fn().mockRejectedValue(new Error("Zlyhalo odoslanie"));
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
     });
@@ -350,22 +356,21 @@ describe("ListDetailsPage valid list", () => {
     await userEvent.click(screen.getByLabelText("Poslať zoznam"));
     await userEvent.type(
       screen.getByPlaceholderText("e-mailová adresa"),
-      "ghost@example.com",
+      "bob@example.com",
     );
     await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Poslať" }),
+    );
 
-    expect(
-      await screen.findByText("Používateľ neexistuje"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Zlyhalo odoslanie")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Poslať zoznam" }),
     ).toBeInTheDocument();
   });
 
   it("shows the shareList rejection inline in ShareListModal instead of swallowing it", async () => {
-    const shareList = vi
-      .fn()
-      .mockRejectedValue(new Error("Používateľ neexistuje"));
+    const shareList = vi.fn().mockRejectedValue(new Error("Zlyhalo zdieľanie"));
     useAuth.mockReturnValue({
       user: { uid: "user-1", email: "alice@example.com" },
     });
@@ -384,13 +389,14 @@ describe("ListDetailsPage valid list", () => {
     await userEvent.click(screen.getByLabelText("Zdieľať zoznam"));
     await userEvent.type(
       screen.getByPlaceholderText("e-mailová adresa"),
-      "ghost@example.com",
+      "bob@example.com",
     );
     await userEvent.click(screen.getByText("Pozvať"));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Zdieľať" }),
+    );
 
-    expect(
-      await screen.findByText("Používateľ neexistuje"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Zlyhalo zdieľanie")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Zdieľať zoznam" }),
     ).toBeInTheDocument();

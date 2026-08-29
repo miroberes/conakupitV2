@@ -13,10 +13,20 @@ describe("mockStore seed data", () => {
     expect(store.findUserByEmail("alice@example.com")).toEqual({
       uid: expect.any(String),
       email: "alice@example.com",
+      nickname: "alice",
     });
     expect(store.findUserByEmail("bob@example.com")).toEqual({
       uid: expect.any(String),
       email: "bob@example.com",
+      nickname: "bob",
+    });
+  });
+
+  it("returns nickname as undefined from findUserByEmail for a pre-nickname account", () => {
+    expect(store.findUserByEmail("legacy@example.com")).toEqual({
+      uid: expect.any(String),
+      email: "legacy@example.com",
+      nickname: undefined,
     });
   });
 

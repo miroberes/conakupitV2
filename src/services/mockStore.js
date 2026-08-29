@@ -420,7 +420,11 @@ export function findUserByEmail(email) {
   ensureStore();
   const entry = credentialsByEmail.get(email);
   if (!entry) return null;
-  return { uid: entry.uid, email };
+  return {
+    uid: entry.uid,
+    email,
+    nickname: usersById.get(entry.uid)?.nickname,
+  };
 }
 
 export function checkNicknameAvailable(nickname) {

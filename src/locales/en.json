@@ -7,6 +7,7 @@
   "languageSwitcher.slovak": "Slovenčina",
   "languageSwitcher.english": "English",
 
+  "common.back": "Back",
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.errorPrefix": "Error: {{message}}",
@@ -139,6 +140,10 @@
   "share.remove": "Remove",
   "share.userNotFound": "No user found with this email address.",
   "share.cannotShareWithSelf": "You can't share a list with yourself.",
+  "share.confirmSharePrompt": "Share this list with {{nickname}}?",
+  "share.confirmSendPrompt": "Send this list to {{nickname}}?",
+  "share.confirmShareCta": "Share",
+  "share.confirmSendCta": "Send",
 
   "listSends.pendingTitle": "Pending invites",
   "listSends.from": "from {{nickname}}",

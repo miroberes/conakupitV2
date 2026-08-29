@@ -205,6 +205,29 @@ function ShareListProbe({ listId, email }) {
   );
 }
 
+function LookupInviteeProbe({ email }) {
+  const { lookupInvitee } = useLists();
+  const [state, setState] = useState(null);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={async () => {
+          try {
+            const invitee = await lookupInvitee(email);
+            setState(`ok:${invitee.nickname}:${invitee.uid}`);
+          } catch (err) {
+            setState(`err:${err.message}`);
+          }
+        }}
+      >
+        lookup
+      </button>
+      <span data-testid="result">{state ?? ""}</span>
+    </div>
+  );
+}
+
 function IncomingListSendsProbe() {
   const { incomingListSends } = useLists();
   return (
@@ -483,6 +506,67 @@ describe("ListsContext shareList success", () => {
     await userEvent.click(screen.getByText("share"));
 
     expect(shareList).toHaveBeenCalledWith("list-1", "invitee-uid");
+  });
+});
+
+describe("ListsContext lookupInvitee", () => {
+  it("returns the resolved invitee for a known, non-self email", async () => {
+    findUserByEmail.mockResolvedValueOnce({
+      uid: "invitee-uid",
+      email: "carol@example.com",
+      nickname: "carol",
+    });
+
+    render(
+      <ListsProvider>
+        <LookupInviteeProbe email="carol@example.com" />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("lookup"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent(
+      "ok:carol:invitee-uid",
+    );
+  });
+
+  it("throws the translated user-not-found error for an unknown email", async () => {
+    findUserByEmail.mockResolvedValueOnce(null);
+
+    render(
+      <ListsProvider>
+        <LookupInviteeProbe email="ghost@example.com" />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("lookup"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent(
+      "err:Používateľ s týmto e-mailom neexistuje.",
+    );
+  });
+
+  it("throws the translated self-share error for the current user's own email", async () => {
+    findUserByEmail.mockResolvedValueOnce({
+      uid: "test-uid",
+      email: "alice@example.com",
+      nickname: "alice",
+    });
+
+    render(
+      <ListsProvider>
+        <LookupInviteeProbe email="alice@example.com" />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("lookup"));
+
+    expect(screen.getByTestId("result")).toHaveTextContent(
+      "err:Zoznam nemôžete zdieľať sami so sebou.",
+    );
   });
 });
 

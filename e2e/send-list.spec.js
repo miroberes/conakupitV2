@@ -22,6 +22,13 @@ test.describe("send a list to another user", () => {
     await page.getByPlaceholder("e-mailová adresa").fill(BOB.email);
     // Use exact: true to disambiguate from the icon button's aria-label "Poslať zoznam"
     await page.getByRole("button", { name: "Poslať", exact: true }).click();
+    // A confirm step resolves the email to its account and shows who will
+    // receive the list (issue #43) before the send actually happens.
+    await expect(
+      page.getByText("Poslať tento zoznam používateľovi bob?"),
+    ).toBeVisible();
+    await page.getByText(BOB.email).waitFor();
+    await page.getByRole("button", { name: "Poslať", exact: true }).click();
     await expect(page.getByText("Zoznam bol odoslaný")).toBeVisible();
     await page.getByRole("button", { name: "Zatvoriť" }).first().click();
 

@@ -19,6 +19,24 @@ const Field = styled.div`
   gap: 10px;
 `;
 
+const ConfirmPrompt = styled.p`
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: ${(props) => props.theme.colors.text};
+`;
+
+const ConfirmEmail = styled.p`
+  margin: 0;
+  font-size: 0.85rem;
+  color: ${(props) => props.theme.colors.textMuted};
+`;
+
+const ConfirmButtons = styled.div`
+  display: flex;
+  gap: 10px;
+`;
+
 const MembersList = styled.div`
   margin-top: 20px;
   display: flex;
@@ -74,11 +92,13 @@ function ShareListModal({
   listData,
   ownerId,
   onShare,
+  onLookupInvitee,
   onRemoveShare,
   onClose,
 }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
+  const [pendingInvitee, setPendingInvitee] = useState(null);
   const [localError, setLocalError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -87,14 +107,34 @@ function ShareListModal({
     : [];
   const nicknames = useUserNicknames(memberUids);
 
-  const handleShare = async () => {
+  const handleLookup = async () => {
     if (!email.trim()) return;
     setLocalError(null);
     setSubmitting(true);
     try {
-      await onShare(listId, email.trim());
-      setEmail("");
+      const invitee = await onLookupInvitee(email.trim());
+      setPendingInvitee(invitee);
     } catch (err) {
+      setLocalError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleBack = () => {
+    setPendingInvitee(null);
+    setLocalError(null);
+  };
+
+  const handleConfirm = async () => {
+    setLocalError(null);
+    setSubmitting(true);
+    try {
+      await onShare(listId, pendingInvitee.email);
+      setEmail("");
+      setPendingInvitee(null);
+    } catch (err) {
+      setPendingInvitee(null);
       setLocalError(err.message);
     } finally {
       setSubmitting(false);
@@ -123,18 +163,45 @@ function ShareListModal({
     >
       <Title>{t("list.share")}</Title>
 
-      <Field>
-        <Input
-          type="email"
-          placeholder={t("common.emailPlaceholder")}
-          value={email}
-          inputChanged={(e) => setEmail(e.target.value)}
-        />
-        {localError && <ErrorText>{localError}</ErrorText>}
-        <Button visible clicked={handleShare} disabled={submitting}>
-          {t("share.invite")}
-        </Button>
-      </Field>
+      {pendingInvitee ? (
+        <Field>
+          <ConfirmPrompt>
+            {t("share.confirmSharePrompt", {
+              nickname: pendingInvitee.nickname || pendingInvitee.email,
+            })}
+          </ConfirmPrompt>
+          {pendingInvitee.nickname && (
+            <ConfirmEmail>{pendingInvitee.email}</ConfirmEmail>
+          )}
+          {localError && <ErrorText>{localError}</ErrorText>}
+          <ConfirmButtons>
+            <Button
+              visible
+              btnType="ghost"
+              clicked={handleBack}
+              disabled={submitting}
+            >
+              {t("common.back")}
+            </Button>
+            <Button visible clicked={handleConfirm} disabled={submitting}>
+              {t("share.confirmShareCta")}
+            </Button>
+          </ConfirmButtons>
+        </Field>
+      ) : (
+        <Field>
+          <Input
+            type="email"
+            placeholder={t("common.emailPlaceholder")}
+            value={email}
+            inputChanged={(e) => setEmail(e.target.value)}
+          />
+          {localError && <ErrorText>{localError}</ErrorText>}
+          <Button visible clicked={handleLookup} disabled={submitting}>
+            {t("share.invite")}
+          </Button>
+        </Field>
+      )}
 
       {memberUids.length > 0 && (
         <MembersList>

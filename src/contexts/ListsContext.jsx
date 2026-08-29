@@ -370,6 +370,21 @@ export function ListsProvider({ children }) {
     setLoadingNotes(false);
   };
 
+  // Resolve an email to its account and reject self-shares, so the caller
+  // (the share/send modals) can confirm *who* is about to receive the list
+  // before any write happens - guards against a typo landing on a real
+  // stranger's account (issue #43).
+  const lookupInvitee = async (email) => {
+    const invitee = await findUserByEmail(email);
+    if (!invitee) {
+      throw new Error(t("share.userNotFound"));
+    }
+    if (invitee.uid === user.uid) {
+      throw new Error(t("share.cannotShareWithSelf"));
+    }
+    return invitee;
+  };
+
   const shareList = async (listId, email) => {
     const invitee = await findUserByEmail(email);
     if (!invitee) {
@@ -471,6 +486,7 @@ export function ListsProvider({ children }) {
     moveItemToList,
     markItemDone,
     markItemUndone,
+    lookupInvitee,
     shareList,
     removeShare,
     incomingListSends,
