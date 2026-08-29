@@ -138,7 +138,12 @@ service cloud.firestore {
               && request.resource.data.nickname.size() <= 20);
       }
 
-      allow read: if request.auth != null;
+      // get only: resolving a member's nickname (fetchNicknames), the profile
+      // subscription, and the isListmateOf() rule all read users/{uid} by exact
+      // id. No client queries the collection — findUserByEmail was removed when
+      // sharing moved to the invite model — so `list` stays denied to prevent
+      // enumeration of accounts by email.
+      allow get: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid == uid
                     && !('role' in request.resource.data)
                     && validNicknameField();

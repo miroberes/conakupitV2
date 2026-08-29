@@ -5,12 +5,16 @@ import {
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
 import {
+  collection,
   doc,
   getDoc,
+  getDocs,
+  query,
   setDoc,
   updateDoc,
   deleteField,
   serverTimestamp,
+  where,
 } from "firebase/firestore";
 import { beforeAll, afterAll, beforeEach, describe, it } from "vitest";
 
@@ -352,5 +356,33 @@ describe("listSends/{sendId} rules", () => {
         ),
       );
     });
+  });
+});
+
+describe("users/{uid} read rules — enumeration lockdown", () => {
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "users", "u-alice"), {
+        email: "alice@example.com",
+        nickname: "alice",
+      });
+    });
+  });
+
+  it("allows an authenticated get by exact uid", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertSucceeds(getDoc(doc(db, "users", "u-alice")));
+  });
+
+  it("denies a collection query (list) by any authenticated user", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertFails(
+      getDocs(query(collection(db, "users"), where("email", "==", "alice@example.com"))),
+    );
+  });
+
+  it("denies an unfiltered collection list", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertFails(getDocs(collection(db, "users")));
   });
 });
