@@ -226,9 +226,16 @@ service cloud.firestore {
     }
 
     match /listSends/{sendId} {
+      function sendTokenEmailKey() {
+        return request.auth.token.email is string
+          ? request.auth.token.email.lower()
+          : "";
+      }
+
       function validListSendShape() {
         return request.resource.data.listName is string
           && request.resource.data.fromNickname is string
+          && request.resource.data.toEmailKey is string
           && request.resource.data.items is list
           && request.resource.data.items.size() <= 500
           && request.resource.data.respondedAt == null
@@ -236,16 +243,16 @@ service cloud.firestore {
       }
 
       allow read: if request.auth != null &&
-        (request.auth.uid == resource.data.fromUid || request.auth.uid == resource.data.toUid);
+        (request.auth.uid == resource.data.fromUid || resource.data.toEmailKey == sendTokenEmailKey());
 
       allow create: if request.auth != null
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.status == "pending"
-        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.toEmailKey != sendTokenEmailKey()
         && validListSendShape();
 
       allow update: if request.auth != null
-        && request.auth.uid == resource.data.toUid
+        && resource.data.toEmailKey == sendTokenEmailKey()
         && resource.data.status == "pending"
         && request.resource.data.status in ["accepted", "declined"]
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "respondedAt"]);

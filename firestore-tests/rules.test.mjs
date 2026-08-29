@@ -179,12 +179,14 @@ describe("listSends/{sendId} rules", () => {
   const SEND_ID = "send-1";
   const FROM = "sender-uid";
   const TO = "recipient-uid";
+  const FROM_EMAIL = "from@example.com";
+  const TO_EMAIL = "recipient@example.com";
 
   function basePendingSend(overrides = {}) {
     return {
       fromUid: FROM,
       fromNickname: "alice",
-      toUid: TO,
+      toEmailKey: TO_EMAIL,
       listName: "Nákup",
       items: [{ text: "Mlieko", categoryName: null }],
       status: "pending",
@@ -195,24 +197,24 @@ describe("listSends/{sendId} rules", () => {
   }
 
   it("allows the sender to create a pending send to someone else", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
     await assertSucceeds(
       setDoc(doc(senderDb, "listSends", SEND_ID), basePendingSend()),
     );
   });
 
   it("blocks creating a send addressed to yourself", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
     await assertFails(
       setDoc(
         doc(senderDb, "listSends", SEND_ID),
-        basePendingSend({ toUid: FROM }),
+        basePendingSend({ toEmailKey: FROM_EMAIL }),
       ),
     );
   });
 
   it("blocks creating a send that impersonates a different sender", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
     await assertFails(
       setDoc(
         doc(senderDb, "listSends", SEND_ID),
@@ -222,7 +224,7 @@ describe("listSends/{sendId} rules", () => {
   });
 
   it("blocks creating a send that isn't pending", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
     await assertFails(
       setDoc(
         doc(senderDb, "listSends", SEND_ID),
@@ -239,7 +241,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("lets the recipient accept it", async () => {
-      const recipientDb = testEnv.authenticatedContext(TO).firestore();
+      const recipientDb = testEnv.authenticatedContext(TO, { email: TO_EMAIL }).firestore();
       await assertSucceeds(
         updateDoc(doc(recipientDb, "listSends", SEND_ID), {
           status: "accepted",
@@ -249,7 +251,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("lets the recipient decline it", async () => {
-      const recipientDb = testEnv.authenticatedContext(TO).firestore();
+      const recipientDb = testEnv.authenticatedContext(TO, { email: TO_EMAIL }).firestore();
       await assertSucceeds(
         updateDoc(doc(recipientDb, "listSends", SEND_ID), {
           status: "declined",
@@ -259,7 +261,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks the sender from responding to their own send", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         updateDoc(doc(senderDb, "listSends", SEND_ID), {
           status: "accepted",
@@ -274,7 +276,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks the recipient from altering the item snapshot when responding", async () => {
-      const recipientDb = testEnv.authenticatedContext(TO).firestore();
+      const recipientDb = testEnv.authenticatedContext(TO, { email: TO_EMAIL }).firestore();
       await assertFails(
         updateDoc(doc(recipientDb, "listSends", SEND_ID), {
           status: "accepted",
@@ -287,7 +289,7 @@ describe("listSends/{sendId} rules", () => {
 
   describe("shape validation on create", () => {
     it("blocks a send with listName as a non-string", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -297,7 +299,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with listName as a number", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -307,7 +309,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with fromNickname as a non-string", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -317,7 +319,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with items not a list", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -327,7 +329,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with more than 500 items", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       const tooManyItems = Array(501).fill({ text: "item" });
       await assertFails(
         setDoc(
@@ -338,7 +340,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with respondedAt not null on create", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -348,7 +350,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("allows a valid send with exactly 500 items", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       const exactItems = Array(500).fill({ text: "item" });
       await assertSucceeds(
         setDoc(
@@ -357,6 +359,24 @@ describe("listSends/{sendId} rules", () => {
         ),
       );
     });
+  });
+
+  it("rejects create when toEmailKey equals the caller's own token email", async () => {
+    const db = testEnv
+      .authenticatedContext(FROM, { email: "from@example.com" })
+      .firestore();
+    await assertFails(
+      setDoc(doc(db, "listSends", "send-self"), {
+        fromUid: FROM,
+        fromNickname: "from",
+        toEmailKey: "from@example.com",
+        listName: "Nákup",
+        items: [],
+        status: "pending",
+        createdAt: serverTimestamp(),
+        respondedAt: null,
+      }),
+    );
   });
 });
 
