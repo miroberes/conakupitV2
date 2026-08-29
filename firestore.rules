@@ -137,10 +137,13 @@ service cloud.firestore {
       // authenticate with — requiring auth here made every signup fail
       // outright (issue #185). A single-key existence check ("is this
       // nickname taken") isn't sensitive, so this is safe to open up.
-      // list stays authenticated-only so this can't be used to enumerate
-      // the whole nickname->uid mapping.
+      // list is denied outright: signup is open, so "authenticated" is no
+      // barrier, and a list of nickname->uid pairs composed with a get on
+      // users/{uid} would let any authenticated user dump every account's
+      // nickname and email. Uniqueness still holds via the exact-key get +
+      // `resource == null` create guard, which needs no list.
       allow get: if true;
-      allow list: if request.auth != null;
+      allow list: if false;
       allow create: if request.auth != null
                     && request.resource.data.uid == request.auth.uid
                     && resource == null;

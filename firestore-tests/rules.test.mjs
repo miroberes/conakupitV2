@@ -408,6 +408,31 @@ describe("users/{uid} read rules — enumeration lockdown", () => {
   });
 });
 
+describe("nicknames/{key} — no enumeration", () => {
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "nicknames", "alice"), { uid: "u-alice" });
+    });
+  });
+
+  it("allows an authenticated get by exact key", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertSucceeds(getDoc(doc(db, "nicknames", "alice")));
+  });
+
+  it("denies an unfiltered collection list", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertFails(getDocs(collection(db, "nicknames")));
+  });
+
+  it("denies a filtered collection query", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertFails(
+      getDocs(query(collection(db, "nicknames"), where("uid", "==", "u-alice"))),
+    );
+  });
+});
+
 describe("listInvites/{inviteId} rules", () => {
   const LIST_ID = "list-inv-1";
   const OWNER_UID = "owner-inv";
@@ -683,6 +708,29 @@ describe("lists/{listId} update — self-join via invite", () => {
   it("rejects the join when the invite fromUid is not the list owner", async () => {
     await seed(async (db) => {
       await updateDoc(doc(db, "listInvites", INVITE_ID), { fromUid: "someone-else" });
+    });
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+
+  it("rejects a join whose members diff also removes an existing member", async () => {
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+
+  it("rejects the self-join branch when the caller is already a member", async () => {
+    await seed(async (db) => {
+      await updateDoc(doc(db, "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+      });
     });
     await assertFails(
       updateDoc(doc(joinerDb(), "lists", LIST_ID), {

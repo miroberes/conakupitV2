@@ -193,8 +193,12 @@ function ListEditorPage() {
 
   const acceptInviteHandler = async (invite) => {
     setRespondingInviteId(invite.id);
+    setLocalError(null);
+    clearListsError();
     try {
       await acceptListInvite(invite);
+    } catch (err) {
+      setLocalError(err.message);
     } finally {
       setRespondingInviteId(null);
     }
@@ -202,8 +206,12 @@ function ListEditorPage() {
 
   const declineInviteHandler = async (inviteId) => {
     setRespondingInviteId(inviteId);
+    setLocalError(null);
+    clearListsError();
     try {
       await declineListInvite(inviteId);
+    } catch (err) {
+      setLocalError(err.message);
     } finally {
       setRespondingInviteId(null);
     }

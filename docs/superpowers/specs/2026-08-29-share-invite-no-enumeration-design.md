@@ -75,7 +75,9 @@ reserved `__.*__` pattern.
 | `respondedAt`  | timestamp \| null | set on accept/decline                            |
 
 Re-inviting the same address to the same list overwrites the doc (same id).
-Only `create` is permitted for the sharer — no `update` path for them.
+This intentionally resets a prior `declined` or `accepted` invite back to
+`pending`, so a decliner can be re-asked or a removed member can be re-invited
+to rejoin. Only `create` is permitted for the sharer — no `update` path for them.
 
 ### `listSends/{sendId}` — re-keyed
 
@@ -99,6 +101,19 @@ all read by exact uid and are unaffected.
 + allow get: if request.auth != null;
 + // no list rule — the collection is not queryable by clients
 ```
+
+### `nicknames/{key}`
+
+```
+- allow list: if request.auth != null;
++ allow list: if false;
+```
+
+Closed as part of this change: `nicknames` `list` + `users` `get` compose into
+exactly the account-enumeration capability (nickname→uid→email) this feature
+removes. `get` stays public for the signup-time availability check, and
+uniqueness still holds via the exact-key `get` + `resource == null` create guard,
+which needs no `list`.
 
 ### `listInvites/{inviteId}`
 
@@ -369,8 +384,8 @@ New `describe` blocks, using `testEnv.authenticatedContext(uid, { email })`:
 - `CLAUDE.md` — Firestore data-model section: add `listInvites/{inviteId}`,
   note `listSends` is keyed by `toEmailKey`, note `users` reads are `get`-only
   (no client queries), note `findUserByEmail` removed.
-- Version bump: patch, `0.25.6 → 0.25.7`, in this PR (pull `main` fresh before
-  bumping).
+- Version bump: patch, `0.25.5 → 0.25.6`, in this PR (pull `main` fresh before
+  bumping). `main` was never at `0.25.6` — PR #237 was closed unmerged.
 - New branch off fresh `main`. PR #237 / branch
   `issue-43-confirm-share-recipient` is superseded — close PR #237 in favor of
   this one, referencing issue #43.
@@ -382,3 +397,20 @@ target uses the app gains nothing new: they can send an invite (as anyone
 could), and learn nothing about whether it was received unless the target
 accepts. No nickname, name, or existence bit is returned to the sharer at any
 point. The `users` collection is no longer queryable.
+
+Two residual points, both accepted:
+
+- **A declined invite is observable by the sender.** When the recipient
+  declines, the pending row disappears from the sharer's Share modal and the
+  invite doc's `status: "declined"` is readable by `fromUid`. This is a weak,
+  recipient-action-gated existence bit — it requires the target to act and
+  cannot be probed passively — and is far weaker than the removed
+  `findUserByEmail`, which returned existence + nickname synchronously with no
+  target involvement.
+- **No email verification.** The rules match the raw
+  `request.auth.token.email`; the app performs no email-verification step, so
+  any "verified email" framing is aspirational. The residual threat is a user
+  registering an account on an address they don't own and pre-claiming
+  (squatting) an invite sent to that *unregistered* address; Firebase Auth
+  blocks signup on an already-registered address, so a real account holder is
+  unaffected. This is unchanged from the prior model.

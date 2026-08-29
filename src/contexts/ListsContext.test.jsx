@@ -27,7 +27,13 @@ import {
   declineListSend,
   subscribeToIncomingListSends,
 } from "../services/listSends";
-import { acceptListInvite, createListInvite } from "../services/listInvites";
+import {
+  acceptListInvite,
+  createListInvite,
+  declineListInvite,
+  revokeListInvite,
+  subscribeToIncomingListInvites,
+} from "../services/listInvites";
 import { useAuth } from "./AuthContext";
 import { ListsProvider, useLists } from "./ListsContext";
 
@@ -60,7 +66,7 @@ vi.mock("../services/listSends", () => ({
 }));
 vi.mock("../services/listInvites", () => ({
   createListInvite: vi.fn(),
-  subscribeToIncomingListInvites: vi.fn(() => () => {}),
+  subscribeToIncomingListInvites: vi.fn(),
   subscribeToOutgoingListInvites: vi.fn(() => () => {}),
   acceptListInvite: vi.fn(),
   declineListInvite: vi.fn(),
@@ -73,6 +79,7 @@ let itemsOnNextByListId;
 let itemsOnErrorByListId;
 let latestNotesOnNext;
 let latestIncomingSendsOnNext;
+let latestIncomingInvitesOnNext;
 
 beforeEach(() => {
   latestListsOnNext = null;
@@ -132,6 +139,14 @@ beforeEach(() => {
   createListSend.mockReset();
   declineListSend.mockReset();
   acceptListSend.mockReset();
+
+  subscribeToIncomingListInvites.mockReset();
+  subscribeToIncomingListInvites.mockImplementation((uid, onNext) => {
+    latestIncomingInvitesOnNext = onNext;
+    return () => {};
+  });
+  declineListInvite.mockReset();
+  revokeListInvite.mockReset();
 });
 
 function emitLists(lists) {
@@ -170,6 +185,12 @@ function emitIncomingListSends(sends) {
   });
 }
 
+function emitIncomingListInvites(invites) {
+  act(() => {
+    latestIncomingInvitesOnNext(invites);
+  });
+}
+
 function DeleteListProbe({ listId }) {
   const { deleteList: contextDeleteList, listsError } = useLists();
   return (
@@ -201,12 +222,20 @@ function CanDeleteListProbe({ listId, listName }) {
 
 function ShareListProbe({ listId, email }) {
   const { shareList: contextShareList, listsError } = useLists();
+  const [caught, setCaught] = useState(null);
+  const handleClick = async () => {
+    try {
+      await contextShareList(listId, email);
+    } catch (e) {
+      setCaught(e.message);
+    }
+  };
   return (
     <div>
-      <button type="button" onClick={() => contextShareList(listId, email)}>
+      <button type="button" onClick={handleClick}>
         share
       </button>
-      <span data-testid="error">{listsError ?? ""}</span>
+      <span data-testid="error">{caught ?? listsError ?? ""}</span>
     </div>
   );
 }
@@ -222,17 +251,51 @@ function IncomingListSendsProbe() {
   );
 }
 
+function IncomingListInvitesProbe() {
+  const { incomingListInvites } = useLists();
+  return (
+    <ul>
+      {incomingListInvites.map((invite) => (
+        <li key={invite.id}>{invite.listName}</li>
+      ))}
+    </ul>
+  );
+}
+
+function DeclineListInviteProbe({ inviteId }) {
+  const { declineListInvite: contextDeclineListInvite } = useLists();
+  return (
+    <button type="button" onClick={() => contextDeclineListInvite(inviteId)}>
+      decline invite
+    </button>
+  );
+}
+
+function RevokeListInviteProbe({ inviteId }) {
+  const { revokeListInvite: contextRevokeListInvite } = useLists();
+  return (
+    <button type="button" onClick={() => contextRevokeListInvite(inviteId)}>
+      revoke invite
+    </button>
+  );
+}
+
 function SendListProbe({ listName, items, email }) {
   const { sendList: contextSendList, listsError } = useLists();
+  const [caught, setCaught] = useState(null);
+  const handleClick = async () => {
+    try {
+      await contextSendList(listName, items, email);
+    } catch (e) {
+      setCaught(e.message);
+    }
+  };
   return (
     <div>
-      <button
-        type="button"
-        onClick={() => contextSendList(listName, items, email)}
-      >
+      <button type="button" onClick={handleClick}>
         send
       </button>
-      <span data-testid="error">{listsError ?? ""}</span>
+      <span data-testid="error">{caught ?? listsError ?? ""}</span>
     </div>
   );
 }
@@ -515,6 +578,56 @@ describe("ListsContext incomingListSends", () => {
     ]);
 
     expect(screen.getByText("Chalupa")).toBeInTheDocument();
+  });
+});
+
+describe("ListsContext incomingListInvites", () => {
+  it("reflects the pending invites emitted by the subscription", () => {
+    render(
+      <ListsProvider>
+        <IncomingListInvitesProbe />
+      </ListsProvider>,
+    );
+    emitLists({});
+    emitIncomingListInvites([
+      {
+        id: "list-1_alice@example.com",
+        listName: "Záhrada",
+        fromNickname: "bob",
+      },
+    ]);
+
+    expect(screen.getByText("Záhrada")).toBeInTheDocument();
+  });
+
+  it("declineListInvite forwards the invite id to the service layer", async () => {
+    declineListInvite.mockResolvedValueOnce(undefined);
+
+    render(
+      <ListsProvider>
+        <DeclineListInviteProbe inviteId="list-1_alice@example.com" />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("decline invite"));
+
+    expect(declineListInvite).toHaveBeenCalledWith("list-1_alice@example.com");
+  });
+
+  it("revokeListInvite forwards the invite id to the service layer", async () => {
+    revokeListInvite.mockResolvedValueOnce(undefined);
+
+    render(
+      <ListsProvider>
+        <RevokeListInviteProbe inviteId="list-1_bob@example.com" />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("revoke invite"));
+
+    expect(revokeListInvite).toHaveBeenCalledWith("list-1_bob@example.com");
   });
 });
 

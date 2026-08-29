@@ -137,6 +137,7 @@ function ShareListModal({
 
   const handleBack = () => {
     setPendingEmail(null);
+    setLocalError(null);
   };
 
   const handleConfirm = async () => {
@@ -156,6 +157,14 @@ function ShareListModal({
     setLocalError(null);
     try {
       await onRemoveShare(listId, uid);
+    } catch (err) {
+      setLocalError(err.message);
+    }
+  };
+
+  const handleRevoke = async (inviteId) => {
+    try {
+      await onRevokeInvite(inviteId);
     } catch (err) {
       setLocalError(err.message);
     }
@@ -231,7 +240,7 @@ function ShareListModal({
               <Button
                 visible
                 btnType="ghost"
-                clicked={() => onRevokeInvite(inv.id)}
+                clicked={() => handleRevoke(inv.id)}
               >
                 {t("share.revokeInvite")}
               </Button>

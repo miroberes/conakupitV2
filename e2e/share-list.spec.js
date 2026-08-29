@@ -60,4 +60,34 @@ test.describe("share a list with another user", () => {
     await page.click("text=Darčeky");
     await page.waitForSelector("text=Sviečka");
   });
+
+  // A mistyped / non-account address must yield an ordinary pending invite
+  // with zero existence signal — no "user not found", no distinction from a
+  // real account. This is the whole point of dropping findUserByEmail.
+  test("inviting a non-account address gives no existence signal", async ({
+    page,
+  }) => {
+    await login(page, ALICE);
+    await page.click("text=Darčeky");
+    await page.waitForSelector("text=Sviečka");
+
+    await page.getByLabel("Zdieľať zoznam").click();
+    await expect(
+      page.getByRole("heading", { name: "Zdieľať zoznam" }),
+    ).toBeVisible();
+    await page.getByPlaceholder("e-mailová adresa").fill("nobody@nowhere.test");
+    await page.getByRole("button", { name: "Pozvať", exact: true }).click();
+    await expect(
+      page.getByText("Poslať pozvánku na nobody@nowhere.test?"),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Poslať pozvánku", exact: true })
+      .click();
+
+    // The pending-invite row appears exactly as it would for a real account.
+    await expect(page.getByText("nobody@nowhere.test")).toBeVisible();
+    // No error / not-found copy of any kind is shown.
+    await expect(page.getByText(/nenašiel|nenájden|nájden/i)).toHaveCount(0);
+    await expect(page.getByText("Používateľ", { exact: false })).toHaveCount(0);
+  });
 });

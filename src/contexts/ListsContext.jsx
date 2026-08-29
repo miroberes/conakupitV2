@@ -395,8 +395,7 @@ export function ListsProvider({ children }) {
     if (!user || !profile?.nickname) return;
     const toEmailKey = normalizeEmailKey(email);
     if (toEmailKey === normalizeEmailKey(user.email)) {
-      setListsError(t("share.cannotShareWithSelf"));
-      return;
+      throw new Error(t("share.cannotShareWithSelf"));
     }
     const listName = lists?.[listId]?.listName ?? currentListName ?? "";
     await createListInvite(
@@ -416,8 +415,7 @@ export function ListsProvider({ children }) {
     if (!user || !profile?.nickname) return;
     const toEmailKey = normalizeEmailKey(email);
     if (toEmailKey === normalizeEmailKey(user.email)) {
-      setListsError(t("share.cannotShareWithSelf"));
-      return;
+      throw new Error(t("share.cannotShareWithSelf"));
     }
     await serviceCreateListSend(
       user.uid,
