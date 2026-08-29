@@ -13,6 +13,7 @@ import {
   setDoc,
   updateDoc,
   deleteField,
+  deleteDoc,
   serverTimestamp,
   where,
 } from "firebase/firestore";
@@ -384,5 +385,192 @@ describe("users/{uid} read rules — enumeration lockdown", () => {
   it("denies an unfiltered collection list", async () => {
     const db = testEnv.authenticatedContext("someone").firestore();
     await assertFails(getDocs(collection(db, "users")));
+  });
+});
+
+describe("listInvites/{inviteId} rules", () => {
+  const LIST_ID = "list-inv-1";
+  const OWNER_UID = "owner-inv";
+  const OWNER_EMAIL = "owner@example.com";
+  const INVITEE_EMAIL = "invitee@example.com";
+  const INVITE_ID = `${LIST_ID}_${INVITEE_EMAIL}`;
+
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "lists", LIST_ID), {
+        listName: "Nákup",
+        listSlug: "nakup",
+        ownerId: OWNER_UID,
+        members: [OWNER_UID],
+        sharedWith: {},
+        createdAt: serverTimestamp(),
+      });
+    });
+  });
+
+  const validInvite = () => ({
+    listId: LIST_ID,
+    listName: "Nákup",
+    fromUid: OWNER_UID,
+    fromNickname: "owner",
+    toEmailKey: INVITEE_EMAIL,
+    status: "pending",
+    createdAt: serverTimestamp(),
+    respondedAt: null,
+  });
+
+  it("lets the list owner create a well-formed invite", async () => {
+    const db = testEnv
+      .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+      .firestore();
+    await assertSucceeds(setDoc(doc(db, "listInvites", INVITE_ID), validInvite()));
+  });
+
+  it("rejects a non-owner creating an invite", async () => {
+    const db = testEnv
+      .authenticatedContext("stranger", { email: "s@example.com" })
+      .firestore();
+    await assertFails(
+      setDoc(doc(db, "listInvites", INVITE_ID), {
+        ...validInvite(),
+        fromUid: "stranger",
+      }),
+    );
+  });
+
+  it("rejects an invite whose id does not equal listId_toEmailKey", async () => {
+    const db = testEnv
+      .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+      .firestore();
+    await assertFails(
+      setDoc(doc(db, "listInvites", `${LIST_ID}_wrong@example.com`), validInvite()),
+    );
+  });
+
+  it("rejects a self-invite (toEmailKey == caller token email)", async () => {
+    const db = testEnv
+      .authenticatedContext(OWNER_UID, { email: INVITEE_EMAIL })
+      .firestore();
+    await assertFails(setDoc(doc(db, "listInvites", INVITE_ID), validInvite()));
+  });
+
+  it("rejects create with status != pending", async () => {
+    const db = testEnv
+      .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+      .firestore();
+    await assertFails(
+      setDoc(doc(db, "listInvites", INVITE_ID), {
+        ...validInvite(),
+        status: "accepted",
+      }),
+    );
+  });
+
+  describe("with a pending invite present", () => {
+    beforeEach(async () => {
+      await seed(async (db) => {
+        await setDoc(doc(db, "listInvites", INVITE_ID), {
+          ...validInvite(),
+          createdAt: serverTimestamp(),
+        });
+      });
+    });
+
+    it("lets the addressee read it by matching token email", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertSucceeds(getDoc(doc(db, "listInvites", INVITE_ID)));
+    });
+
+    it("lets the sender read it", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertSucceeds(getDoc(doc(db, "listInvites", INVITE_ID)));
+    });
+
+    it("denies read to an unrelated user", async () => {
+      const db = testEnv
+        .authenticatedContext("nobody", { email: "nobody@example.com" })
+        .firestore();
+      await assertFails(getDoc(doc(db, "listInvites", INVITE_ID)));
+    });
+
+    it("lets the addressee query pending invites for their own email", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertSucceeds(
+        getDocs(
+          query(
+            collection(db, "listInvites"),
+            where("toEmailKey", "==", INVITEE_EMAIL),
+            where("status", "==", "pending"),
+          ),
+        ),
+      );
+    });
+
+    it("denies a query for someone else's email", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertFails(
+        getDocs(
+          query(
+            collection(db, "listInvites"),
+            where("toEmailKey", "==", "someone.else@example.com"),
+          ),
+        ),
+      );
+    });
+
+    it("lets the addressee accept (pending -> accepted, status+respondedAt only)", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertSucceeds(
+        updateDoc(doc(db, "listInvites", INVITE_ID), {
+          status: "accepted",
+          respondedAt: serverTimestamp(),
+        }),
+      );
+    });
+
+    it("rejects the addressee changing any other field", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertFails(
+        updateDoc(doc(db, "listInvites", INVITE_ID), {
+          status: "accepted",
+          fromUid: "invitee-uid",
+        }),
+      );
+    });
+
+    it("rejects a non-addressee updating status", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertFails(
+        updateDoc(doc(db, "listInvites", INVITE_ID), { status: "declined" }),
+      );
+    });
+
+    it("lets the sender delete (revoke) the invite", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertSucceeds(deleteDoc(doc(db, "listInvites", INVITE_ID)));
+    });
+
+    it("denies the addressee deleting the invite", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertFails(deleteDoc(doc(db, "listInvites", INVITE_ID)));
+    });
   });
 });

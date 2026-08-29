@@ -235,5 +235,41 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    match /listInvites/{inviteId} {
+      function inviteTokenEmailKey() {
+        return request.auth.token.email is string
+          ? request.auth.token.email.lower()
+          : "";
+      }
+      function validInviteShape() {
+        return request.resource.data.listId is string
+          && request.resource.data.listName is string
+          && request.resource.data.fromNickname is string
+          && request.resource.data.toEmailKey is string
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.respondedAt == null;
+      }
+
+      allow create: if request.auth != null
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.status == "pending"
+        && inviteId == request.resource.data.listId + "_" + request.resource.data.toEmailKey
+        && request.resource.data.toEmailKey != inviteTokenEmailKey()
+        && get(/databases/$(database)/documents/lists/$(request.resource.data.listId)).data.ownerId == request.auth.uid
+        && validInviteShape();
+
+      allow read: if request.auth != null
+        && ( resource.data.fromUid == request.auth.uid
+          || resource.data.toEmailKey == inviteTokenEmailKey() );
+
+      allow update: if request.auth != null
+        && resource.data.toEmailKey == inviteTokenEmailKey()
+        && resource.data.status == "pending"
+        && request.resource.data.status in ["accepted", "declined"]
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "respondedAt"]);
+
+      allow delete: if request.auth != null && resource.data.fromUid == request.auth.uid;
+    }
   }
 }
