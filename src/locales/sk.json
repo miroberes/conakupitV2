@@ -153,6 +153,11 @@
   "listSends.accept": "Prijať",
   "listSends.decline": "Odmietnuť",
 
+  "listInvites.pendingTitle": "Pozvánky do zoznamov",
+  "listInvites.from": "{{nickname}} ťa pozýva do zoznamu {{listName}}",
+  "listInvites.accept": "Prijať",
+  "listInvites.decline": "Odmietnuť",
+
   "notes.title": "Diskusia: {{itemText}}",
   "notes.empty": "Zatiaľ žiadne poznámky",
   "notes.placeholder": "Napíšte poznámku...",

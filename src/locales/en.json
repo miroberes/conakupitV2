@@ -153,6 +153,11 @@
   "listSends.accept": "Accept",
   "listSends.decline": "Decline",
 
+  "listInvites.pendingTitle": "List invitations",
+  "listInvites.from": "{{nickname}} invited you to the list {{listName}}",
+  "listInvites.accept": "Accept",
+  "listInvites.decline": "Decline",
+
   "notes.title": "Discussion: {{itemText}}",
   "notes.empty": "No notes yet",
   "notes.placeholder": "Write a note...",
