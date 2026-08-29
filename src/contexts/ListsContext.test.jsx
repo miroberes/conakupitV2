@@ -11,12 +11,10 @@ import {
   deleteItem,
   deleteList,
   deleteNote,
-  findUserByEmail,
   markItemDone,
   markItemUndone,
   markNotesUnread,
   markNotesViewed,
-  shareList,
   subscribeToItems,
   subscribeToLists,
   subscribeToNotes,
@@ -29,6 +27,7 @@ import {
   declineListSend,
   subscribeToIncomingListSends,
 } from "../services/listSends";
+import { acceptListInvite, createListInvite } from "../services/listInvites";
 import { useAuth } from "./AuthContext";
 import { ListsProvider, useLists } from "./ListsContext";
 
@@ -45,7 +44,6 @@ vi.mock("../services/lists", () => ({
   deleteItem: vi.fn(),
   markItemDone: vi.fn(),
   markItemUndone: vi.fn(),
-  findUserByEmail: vi.fn(),
   shareList: vi.fn(),
   removeShare: vi.fn(),
   subscribeToNotes: vi.fn(),
@@ -59,6 +57,14 @@ vi.mock("../services/listSends", () => ({
   createListSend: vi.fn(),
   declineListSend: vi.fn(),
   acceptListSend: vi.fn(),
+}));
+vi.mock("../services/listInvites", () => ({
+  createListInvite: vi.fn(),
+  subscribeToIncomingListInvites: vi.fn(() => () => {}),
+  subscribeToOutgoingListInvites: vi.fn(() => () => {}),
+  acceptListInvite: vi.fn(),
+  declineListInvite: vi.fn(),
+  revokeListInvite: vi.fn(),
 }));
 
 let latestListsOnNext;
@@ -100,8 +106,8 @@ beforeEach(() => {
   deleteList.mockReset();
   deleteItem.mockReset();
   createItem.mockReset();
-  findUserByEmail.mockReset();
-  shareList.mockReset();
+  createListInvite.mockReset();
+  acceptListInvite.mockReset();
   createList.mockClear();
   markItemDone.mockReset();
   markItemUndone.mockReset();
@@ -241,6 +247,15 @@ function AcceptListSendProbe({ sendId, resolvedItems, listName, listSlug }) {
       }
     >
       accept
+    </button>
+  );
+}
+
+function AcceptListInviteProbe({ invite }) {
+  const { acceptListInvite: contextAcceptListInvite } = useLists();
+  return (
+    <button type="button" onClick={() => contextAcceptListInvite(invite)}>
+      accept invite
     </button>
   );
 }
@@ -426,32 +441,54 @@ describe("ListsContext deleteList", () => {
 });
 
 describe("ListsContext shareList", () => {
-  it("surfaces the translated user-not-found error", async () => {
-    findUserByEmail.mockResolvedValueOnce(null);
+  it("creates a pending invite addressed to the normalized email", async () => {
+    createListInvite.mockResolvedValueOnce("list-1_bob@example.com");
 
     render(
       <ListsProvider>
-        <ShareListProbe listId="list-1" email="unknown@example.com" />
+        <ShareListProbe listId="list-1" email="  Bob@Example.com " />
       </ListsProvider>,
     );
     emitLists({ "list-1": { listName: "Nákup" } });
 
     await userEvent.click(screen.getByText("share"));
 
-    expect(screen.getByTestId("error")).toHaveTextContent(
-      "Používateľ s týmto e-mailom neexistuje.",
+    expect(createListInvite).toHaveBeenCalledWith(
+      "list-1",
+      "Nákup",
+      "test-uid",
+      "alice",
+      "bob@example.com",
     );
+    expect(screen.getByTestId("error")).toHaveTextContent("");
   });
 
-  it("surfaces the translated self-share error and does not call the service layer", async () => {
-    findUserByEmail.mockResolvedValueOnce({
-      uid: "test-uid",
-      email: "alice@example.com",
-    });
+  it("still creates an invite for a mistyped address (there is no not-found path anymore)", async () => {
+    createListInvite.mockResolvedValueOnce("list-1_unknown@example.com");
 
     render(
       <ListsProvider>
-        <ShareListProbe listId="list-1" email="alice@example.com" />
+        <ShareListProbe listId="list-1" email="Unknown@Example.com" />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+
+    await userEvent.click(screen.getByText("share"));
+
+    expect(createListInvite).toHaveBeenCalledWith(
+      "list-1",
+      "Nákup",
+      "test-uid",
+      "alice",
+      "unknown@example.com",
+    );
+    expect(screen.getByTestId("error")).toHaveTextContent("");
+  });
+
+  it("surfaces the translated self-share error and does not call the service layer", async () => {
+    render(
+      <ListsProvider>
+        <ShareListProbe listId="list-1" email="ALICE@example.com" />
       </ListsProvider>,
     );
     emitLists({ "list-1": { listName: "Nákup" } });
@@ -461,28 +498,7 @@ describe("ListsContext shareList", () => {
     expect(screen.getByTestId("error")).toHaveTextContent(
       "Zoznam nemôžete zdieľať sami so sebou.",
     );
-    expect(shareList).not.toHaveBeenCalled();
-  });
-});
-
-describe("ListsContext shareList success", () => {
-  it("calls the service layer with only the invitee's uid, not their email", async () => {
-    findUserByEmail.mockResolvedValueOnce({
-      uid: "invitee-uid",
-      email: "carol@example.com",
-    });
-    shareList.mockResolvedValueOnce(undefined);
-
-    render(
-      <ListsProvider>
-        <ShareListProbe listId="list-1" email="carol@example.com" />
-      </ListsProvider>,
-    );
-    emitLists({ "list-1": { listName: "Nákup" } });
-
-    await userEvent.click(screen.getByText("share"));
-
-    expect(shareList).toHaveBeenCalledWith("list-1", "invitee-uid");
+    expect(createListInvite).not.toHaveBeenCalled();
   });
 });
 
@@ -503,15 +519,15 @@ describe("ListsContext incomingListSends", () => {
 });
 
 describe("ListsContext sendList", () => {
-  it("surfaces the translated user-not-found error and does not call the service layer", async () => {
-    findUserByEmail.mockResolvedValueOnce(null);
+  it("still creates a send for a mistyped address (there is no not-found path anymore)", async () => {
+    createListSend.mockResolvedValueOnce("send-1");
 
     render(
       <ListsProvider>
         <SendListProbe
           listName="Nákup"
           items={[]}
-          email="unknown@example.com"
+          email="Unknown@Example.com"
         />
       </ListsProvider>,
     );
@@ -519,21 +535,20 @@ describe("ListsContext sendList", () => {
 
     await userEvent.click(screen.getByText("send"));
 
-    expect(screen.getByTestId("error")).toHaveTextContent(
-      "Používateľ s týmto e-mailom neexistuje.",
+    expect(createListSend).toHaveBeenCalledWith(
+      "test-uid",
+      "alice",
+      "unknown@example.com",
+      "Nákup",
+      [],
     );
-    expect(createListSend).not.toHaveBeenCalled();
+    expect(screen.getByTestId("error")).toHaveTextContent("");
   });
 
   it("surfaces the translated self-share error and does not call the service layer", async () => {
-    findUserByEmail.mockResolvedValueOnce({
-      uid: "test-uid",
-      email: "alice@example.com",
-    });
-
     render(
       <ListsProvider>
-        <SendListProbe listName="Nákup" items={[]} email="alice@example.com" />
+        <SendListProbe listName="Nákup" items={[]} email="ALICE@example.com" />
       </ListsProvider>,
     );
     emitLists({});
@@ -546,11 +561,7 @@ describe("ListsContext sendList", () => {
     expect(createListSend).not.toHaveBeenCalled();
   });
 
-  it("calls the service layer with the sender's uid/nickname, the invitee's uid, and the given snapshot", async () => {
-    findUserByEmail.mockResolvedValueOnce({
-      uid: "invitee-uid",
-      email: "carol@example.com",
-    });
+  it("calls the service layer with the sender's uid/nickname, the normalized email key, and the given snapshot", async () => {
     createListSend.mockResolvedValueOnce("send-1");
     const items = [{ text: "Mlieko", categoryName: null }];
 
@@ -559,7 +570,7 @@ describe("ListsContext sendList", () => {
         <SendListProbe
           listName="Nákup"
           items={items}
-          email="carol@example.com"
+          email="  Carol@Example.com "
         />
       </ListsProvider>,
     );
@@ -570,9 +581,32 @@ describe("ListsContext sendList", () => {
     expect(createListSend).toHaveBeenCalledWith(
       "test-uid",
       "alice",
-      "invitee-uid",
+      "carol@example.com",
       "Nákup",
       items,
+    );
+  });
+});
+
+describe("ListsContext acceptListInvite", () => {
+  it("forwards the invite id, list id and current user's uid to the service", async () => {
+    acceptListInvite.mockResolvedValueOnce(undefined);
+
+    render(
+      <ListsProvider>
+        <AcceptListInviteProbe
+          invite={{ id: "list-1_bob@example.com", listId: "list-1" }}
+        />
+      </ListsProvider>,
+    );
+    emitLists({});
+
+    await userEvent.click(screen.getByText("accept invite"));
+
+    expect(acceptListInvite).toHaveBeenCalledWith(
+      "list-1_bob@example.com",
+      "list-1",
+      "test-uid",
     );
   });
 });

@@ -7,7 +7,6 @@ import {
   deleteField,
   doc,
   getDocs,
-  limit,
   onSnapshot,
   orderBy,
   query,
@@ -217,18 +216,6 @@ export async function deleteItem(listId, itemId) {
   notesSnap.forEach((noteDoc) => batch.delete(noteDoc.ref));
   batch.delete(doc(db, "lists", listId, "items", itemId));
   await batch.commit();
-}
-
-export async function findUserByEmail(email) {
-  const usersQuery = query(
-    collection(getFirebaseDb(), "users"),
-    where("email", "==", email),
-    limit(1),
-  );
-  const snapshot = await getDocs(usersQuery);
-  if (snapshot.empty) return null;
-  const userDoc = snapshot.docs[0];
-  return { uid: userDoc.id, email: userDoc.data().email };
 }
 
 export async function shareList(listId, inviteeUid) {
