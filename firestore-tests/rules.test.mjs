@@ -574,3 +574,101 @@ describe("listInvites/{inviteId} rules", () => {
     });
   });
 });
+
+describe("lists/{listId} update — self-join via invite", () => {
+  const LIST_ID = "list-join-1";
+  const OWNER_UID = "owner-join";
+  const JOINER_UID = "joiner-uid";
+  const JOINER_EMAIL = "joiner@example.com";
+  const INVITE_ID = `${LIST_ID}_${JOINER_EMAIL}`;
+
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "lists", LIST_ID), {
+        listName: "Nákup",
+        listSlug: "nakup",
+        ownerId: OWNER_UID,
+        members: [OWNER_UID],
+        sharedWith: {},
+        createdAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, "listInvites", INVITE_ID), {
+        listId: LIST_ID,
+        listName: "Nákup",
+        fromUid: OWNER_UID,
+        fromNickname: "owner",
+        toEmailKey: JOINER_EMAIL,
+        status: "pending",
+        createdAt: serverTimestamp(),
+        respondedAt: null,
+      });
+    });
+  });
+
+  const joinerDb = () =>
+    testEnv.authenticatedContext(JOINER_UID, { email: JOINER_EMAIL }).firestore();
+
+  it("lets the addressee add exactly themselves to members + sharedWith", async () => {
+    await assertSucceeds(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+
+  it("rejects the join when the invite is not pending", async () => {
+    await seed(async (db) => {
+      await updateDoc(doc(db, "listInvites", INVITE_ID), { status: "accepted" });
+    });
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+
+  it("rejects the join when there is no invite for that email", async () => {
+    const otherDb = testEnv
+      .authenticatedContext("no-invite-uid", { email: "noinvite@example.com" })
+      .firestore();
+    await assertFails(
+      updateDoc(doc(otherDb, "lists", LIST_ID), {
+        members: [OWNER_UID, "no-invite-uid"],
+        sharedWith: { "no-invite-uid": true },
+      }),
+    );
+  });
+
+  it("rejects adding another uid alongside self", async () => {
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID, "smuggled-uid"],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+
+  it("rejects touching another field during the join", async () => {
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+        listName: "Hijacked",
+      }),
+    );
+  });
+
+  it("rejects the join when the invite fromUid is not the list owner", async () => {
+    await seed(async (db) => {
+      await updateDoc(doc(db, "listInvites", INVITE_ID), { fromUid: "someone-else" });
+    });
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+});

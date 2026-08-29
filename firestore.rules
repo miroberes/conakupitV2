@@ -22,10 +22,27 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'sharedWith']);
       }
 
-      allow update: if request.auth != null && request.auth.uid in resource.data.members
+      function isSelfJoinViaInvite() {
+        let key = request.auth.token.email is string
+          ? request.auth.token.email.lower() : "";
+        let invitePath = /databases/$(database)/documents/listInvites/$(listId + "_" + key);
+        return key != ""
+          && exists(invitePath)
+          && get(invitePath).data.status == "pending"
+          && get(invitePath).data.fromUid == resource.data.ownerId
+          && !(request.auth.uid in resource.data.members)
+          && request.resource.data.members.removeAll(resource.data.members) == [request.auth.uid]
+          && resource.data.members.removeAll(request.resource.data.members).size() == 0
+          && request.resource.data.sharedWith.diff(resource.data.sharedWith).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.sharedWith[request.auth.uid] == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'sharedWith']);
+      }
+
+      allow update: if request.auth != null
                     && (
-                      resource.data.ownerId == request.auth.uid
-                      || isSelfLeave()
+                      ( request.auth.uid in resource.data.members
+                        && ( resource.data.ownerId == request.auth.uid || isSelfLeave() ) )
+                      || isSelfJoinViaInvite()
                     );
       allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
 
