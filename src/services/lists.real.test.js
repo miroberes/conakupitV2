@@ -16,6 +16,8 @@ vi.mock("firebase/firestore", () => ({
   setDoc: vi.fn(),
   writeBatch: vi.fn(),
   serverTimestamp: vi.fn(() => "SERVER_TIMESTAMP"),
+  query: vi.fn((ref) => ref),
+  where: vi.fn((field, op, value) => ({ __type: "where", field, op, value })),
 }));
 vi.mock("../firebase", () => ({ getFirebaseDb: vi.fn(() => ({})) }));
 
@@ -39,9 +41,14 @@ function docRef(path) {
 // Builds a fake items collection (with `notesByItem[id]` note counts) and
 // wires `getDocs` to answer both the items query and each item's notes
 // query, keyed by the collection path `lists.real.js` requests.
-function seedItemsWithNotes(listId, notesByItem) {
+function seedItemsWithNotes(listId, notesByItem, inviteIds = []) {
   const itemIds = Object.keys(notesByItem);
   getDocs.mockImplementation(async (colRef) => {
+    if (colRef.path === "listInvites") {
+      return snapshot(
+        inviteIds.map((id) => ({ id, ref: docRef(`listInvites/${id}`) })),
+      );
+    }
     if (colRef.path === `lists/${listId}/items`) {
       return snapshot(
         itemIds.map((id) => ({
@@ -135,6 +142,23 @@ describe("lists.real deleteList cascade", () => {
       __type: "doc",
       path: "lists/list-3",
       id: "list-3",
+    });
+  });
+
+  it("also deletes every pending listInvites doc for the list, before the list doc", async () => {
+    seedItemsWithNotes("list-X", { "item-a": 0 }, [
+      "list-X_a@x.com",
+      "list-X_b@x.com",
+    ]);
+
+    await deleteList("list-X");
+
+    const allDeletedPaths = batchCommits.flat();
+    expect(allDeletedPaths).toContain("listInvites/list-X_a@x.com");
+    expect(allDeletedPaths).toContain("listInvites/list-X_b@x.com");
+    expect(callLog[callLog.length - 1]).toEqual({
+      type: "deleteDoc",
+      path: "lists/list-X",
     });
   });
 });

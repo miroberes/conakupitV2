@@ -523,6 +523,10 @@ export function deleteList(listId) {
   listsById.delete(listId);
   itemsByListId.delete(listId);
   itemsTopics.delete(listId);
+  for (const [id, inv] of listInvitesById) {
+    if (inv.listId === listId) listInvitesById.delete(id);
+  }
+  listInvitesTopic.publish();
   listsTopic.publish();
 }
 

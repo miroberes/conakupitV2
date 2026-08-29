@@ -411,6 +411,29 @@ describe("mockStore lists and items", () => {
     expect(notesAfterDelete).toEqual({});
   });
 
+  it("deletes a list's pending invites when the list is deleted", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    store.createList(alice.uid, "Zoznam s pozvankou");
+    const listId = Object.keys(aliceLists).find(
+      (id) => aliceLists[id].listName === "Zoznam s pozvankou",
+    );
+
+    store.createListInvite(listId, "Nákup", alice.uid, "owner", "x@y.com");
+
+    let incoming;
+    store.subscribeToIncomingListInvites("x@y.com", (data) => {
+      incoming = data;
+    });
+    expect(incoming).toHaveLength(1);
+
+    store.deleteList(listId);
+    expect(incoming).toEqual([]);
+  });
+
   it("shares a list with another user and can remove that share", () => {
     const alice = store.findUserByEmail("alice@example.com");
     const bob = store.findUserByEmail("bob@example.com");

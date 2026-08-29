@@ -115,6 +115,14 @@ export async function deleteList(listId) {
 
   await deleteRefsInChunks(db, noteRefs);
   await deleteRefsInChunks(db, itemRefs);
+
+  const invitesSnap = await getDocs(
+    query(collection(db, "listInvites"), where("listId", "==", listId)),
+  );
+  const inviteRefs = [];
+  invitesSnap.forEach((inviteDoc) => inviteRefs.push(inviteDoc.ref));
+  await deleteRefsInChunks(db, inviteRefs);
+
   await deleteDoc(doc(db, "lists", listId));
 }
 
