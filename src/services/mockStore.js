@@ -887,24 +887,32 @@ export function deleteCatalogItem(id) {
 
 // ---- List sends ----
 
-export function subscribeToIncomingListSends(uid, onNext) {
+export function subscribeToIncomingListSends(emailKey, onNext) {
   ensureStore();
   return listSendsTopic.subscribe(() => {
     const data = [...listSendsById.entries()]
-      .filter(([, send]) => send.toUid === uid && send.status === "pending")
+      .filter(
+        ([, send]) => send.toEmailKey === emailKey && send.status === "pending",
+      )
       .sort((a, b) => a[1].createdAt - b[1].createdAt)
       .map(([id, send]) => ({ id, ...send }));
     onNext(data);
   });
 }
 
-export function createListSend(fromUid, fromNickname, toUid, listName, items) {
+export function createListSend(
+  fromUid,
+  fromNickname,
+  toEmailKey,
+  listName,
+  items,
+) {
   ensureStore();
   const id = nextId();
   listSendsById.set(id, {
     fromUid,
     fromNickname,
-    toUid,
+    toEmailKey,
     listName,
     items,
     status: "pending",

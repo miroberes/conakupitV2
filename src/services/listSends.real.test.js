@@ -41,9 +41,13 @@ describe("listSends.real createListSend/declineListSend", () => {
   it("createListSend addDocs a pending send with the given fields", async () => {
     addDoc.mockResolvedValueOnce({ id: "send-1" });
 
-    const id = await createListSend("uid-from", "alice", "uid-to", "Nákup", [
-      { text: "Mlieko", categoryName: null },
-    ]);
+    const id = await createListSend(
+      "uid-from",
+      "alice",
+      "bob@example.com",
+      "Nákup",
+      [{ text: "Mlieko", categoryName: null }],
+    );
 
     expect(id).toBe("send-1");
     expect(addDoc).toHaveBeenCalledWith(
@@ -51,7 +55,7 @@ describe("listSends.real createListSend/declineListSend", () => {
       expect.objectContaining({
         fromUid: "uid-from",
         fromNickname: "alice",
-        toUid: "uid-to",
+        toEmailKey: "bob@example.com",
         listName: "Nákup",
         items: [{ text: "Mlieko", categoryName: null }],
         status: "pending",
@@ -81,7 +85,7 @@ describe("listSends.real subscribeToIncomingListSends", () => {
         {
           id: "send-3",
           data: () => ({
-            toUid: "user-1",
+            toEmailKey: "user-1",
             status: "pending",
             createdAt: { toMillis: () => 30000 },
           }),
@@ -89,7 +93,7 @@ describe("listSends.real subscribeToIncomingListSends", () => {
         {
           id: "send-1",
           data: () => ({
-            toUid: "user-1",
+            toEmailKey: "user-1",
             status: "pending",
             createdAt: { toMillis: () => 10000 },
           }),
@@ -97,7 +101,7 @@ describe("listSends.real subscribeToIncomingListSends", () => {
         {
           id: "send-2",
           data: () => ({
-            toUid: "user-1",
+            toEmailKey: "user-1",
             status: "pending",
             createdAt: { toMillis: () => 20000 },
           }),
@@ -110,7 +114,7 @@ describe("listSends.real subscribeToIncomingListSends", () => {
       return vi.fn(); // unsubscribe function
     });
 
-    subscribeToIncomingListSends("user-1", onNext, onError);
+    subscribeToIncomingListSends("user@example.com", onNext, onError);
 
     const calls = onNext.mock.calls[0][0];
     expect(calls).toHaveLength(3);
@@ -131,7 +135,7 @@ describe("listSends.real subscribeToIncomingListSends", () => {
         {
           id: "send-1",
           data: () => ({
-            toUid: "user-1",
+            toEmailKey: "user-1",
             status: "pending",
             createdAt: timestamp1,
           }),
@@ -139,7 +143,7 @@ describe("listSends.real subscribeToIncomingListSends", () => {
         {
           id: "send-2",
           data: () => ({
-            toUid: "user-1",
+            toEmailKey: "user-1",
             status: "pending",
             createdAt: timestamp2,
           }),
@@ -152,7 +156,7 @@ describe("listSends.real subscribeToIncomingListSends", () => {
       return vi.fn();
     });
 
-    subscribeToIncomingListSends("user-1", onNext, onError);
+    subscribeToIncomingListSends("user@example.com", onNext, onError);
 
     const calls = onNext.mock.calls[0][0];
     expect(calls[0].id).toBe("send-2");

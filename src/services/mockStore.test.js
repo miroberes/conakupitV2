@@ -1068,18 +1068,17 @@ describe("mockStore nicknames", () => {
 describe("mockStore list sends", () => {
   it("only surfaces a pending send to its intended recipient", () => {
     const alice = store.findUserByEmail("alice@example.com");
-    const bob = store.findUserByEmail("bob@example.com");
 
     let bobSends;
     let aliceSends;
-    store.subscribeToIncomingListSends(bob.uid, (data) => {
+    store.subscribeToIncomingListSends("bob@example.com", (data) => {
       bobSends = data;
     });
-    store.subscribeToIncomingListSends(alice.uid, (data) => {
+    store.subscribeToIncomingListSends("alice@example.com", (data) => {
       aliceSends = data;
     });
 
-    store.createListSend(alice.uid, "alice", bob.uid, "Chalupa", [
+    store.createListSend(alice.uid, "alice", "bob@example.com", "Chalupa", [
       { text: "Stan", categoryName: null },
     ]);
 
@@ -1087,7 +1086,7 @@ describe("mockStore list sends", () => {
     expect(bobSends[0]).toMatchObject({
       fromUid: alice.uid,
       fromNickname: "alice",
-      toUid: bob.uid,
+      toEmailKey: "bob@example.com",
       listName: "Chalupa",
       status: "pending",
     });

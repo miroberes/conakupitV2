@@ -12,11 +12,11 @@ import {
 } from "firebase/firestore";
 import { getFirebaseDb } from "../firebase";
 
-export function subscribeToIncomingListSends(uid, onNext, onError) {
+export function subscribeToIncomingListSends(emailKey, onNext, onError) {
   const db = getFirebaseDb();
   const sendsQuery = query(
     collection(db, "listSends"),
-    where("toUid", "==", uid),
+    where("toEmailKey", "==", emailKey),
     where("status", "==", "pending"),
   );
 
@@ -42,14 +42,14 @@ export function subscribeToIncomingListSends(uid, onNext, onError) {
 export async function createListSend(
   fromUid,
   fromNickname,
-  toUid,
+  toEmailKey,
   listName,
   items,
 ) {
   const ref = await addDoc(collection(getFirebaseDb(), "listSends"), {
     fromUid,
     fromNickname,
-    toUid,
+    toEmailKey,
     listName,
     items,
     status: "pending",
