@@ -20,6 +20,8 @@ let notesByItemKey; // Map<`${listId}:${itemId}`, Map<noteId, note>>
 let notesTopics; // Map<`${listId}:${itemId}`, Topic>
 let listSendsById;
 let listSendsTopic;
+let listInvitesById;
+let listInvitesTopic;
 let storeInitialized = false;
 
 // Mock auth has no real backend session, so without this a full page
@@ -335,6 +337,8 @@ export function resetStore() {
   notesTopics = new Map();
   listSendsById = new Map();
   listSendsTopic = createTopic();
+  listInvitesById = new Map();
+  listInvitesTopic = createTopic();
 
   seed();
   storeInitialized = true;
@@ -955,6 +959,94 @@ export function acceptListSend(sendId, resolvedItems, uid, listName, listSlug) {
   listsTopic.publish();
   listSendsTopic.publish();
   return listId;
+}
+
+// ---- List invites ----
+
+export function createListInvite(
+  listId,
+  listName,
+  fromUid,
+  fromNickname,
+  toEmailKey,
+) {
+  ensureStore();
+  const id = `${listId}_${toEmailKey}`;
+  listInvitesById.set(id, {
+    id,
+    listId,
+    listName,
+    fromUid,
+    fromNickname,
+    toEmailKey,
+    status: "pending",
+    createdAt: Date.now(),
+    respondedAt: null,
+  });
+  listInvitesTopic.publish();
+  return id;
+}
+
+export function subscribeToIncomingListInvites(emailKey, onNext) {
+  ensureStore();
+  return listInvitesTopic.subscribe(() => {
+    onNext(
+      [...listInvitesById.values()]
+        .filter((i) => i.toEmailKey === emailKey && i.status === "pending")
+        .sort((a, b) => a.createdAt - b.createdAt),
+    );
+  });
+}
+
+export function subscribeToOutgoingListInvites(listId, fromUid, onNext) {
+  ensureStore();
+  return listInvitesTopic.subscribe(() => {
+    onNext(
+      [...listInvitesById.values()]
+        .filter(
+          (i) =>
+            i.listId === listId &&
+            i.fromUid === fromUid &&
+            i.status === "pending",
+        )
+        .sort((a, b) => a.createdAt - b.createdAt),
+    );
+  });
+}
+
+export function acceptListInvite(id, listId, uid) {
+  ensureStore();
+  const list = listsById.get(listId);
+  if (list && !list.members.includes(uid)) {
+    listsById.set(listId, {
+      ...list,
+      members: [...list.members, uid],
+      sharedWith: { ...list.sharedWith, [uid]: true },
+    });
+    listsTopic.publish();
+  }
+  listInvitesById.set(id, {
+    ...listInvitesById.get(id),
+    status: "accepted",
+    respondedAt: Date.now(),
+  });
+  listInvitesTopic.publish();
+}
+
+export function declineListInvite(id) {
+  ensureStore();
+  listInvitesById.set(id, {
+    ...listInvitesById.get(id),
+    status: "declined",
+    respondedAt: Date.now(),
+  });
+  listInvitesTopic.publish();
+}
+
+export function revokeListInvite(id) {
+  ensureStore();
+  listInvitesById.delete(id);
+  listInvitesTopic.publish();
 }
 
 export function createListWithItems(uid, listName, listSlug, items) {

@@ -1193,6 +1193,97 @@ describe("mockStore list sends", () => {
   });
 });
 
+describe("mockStore listInvites", () => {
+  function seedOwnedList(name, slug) {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    store.createList(alice.uid, name, slug);
+    const listId = Object.keys(aliceLists).find(
+      (id) => aliceLists[id].listName === name,
+    );
+    return { alice, listId, getLists: () => aliceLists };
+  }
+
+  it("surfaces a pending invite to the addressed email, then acceptListInvite self-joins the list and clears it", () => {
+    const { alice, listId, getLists } = seedOwnedList(
+      "Zoznam na pozvanie",
+      "zoznam-na-pozvanie",
+    );
+
+    const id = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    expect(id).toBe(`${listId}_bob@example.com`);
+
+    let incoming;
+    store.subscribeToIncomingListInvites("bob@example.com", (data) => {
+      incoming = data;
+    });
+    expect(incoming).toHaveLength(1);
+    expect(incoming[0]).toMatchObject({
+      id,
+      listId,
+      status: "pending",
+      toEmailKey: "bob@example.com",
+    });
+
+    store.acceptListInvite(id, listId, "bob-uid");
+
+    expect(getLists()[listId].members).toContain("bob-uid");
+    expect(getLists()[listId].sharedWith["bob-uid"]).toBe(true);
+    expect(incoming).toEqual([]);
+  });
+
+  it("only surfaces a pending outgoing invite to its own list/sender", () => {
+    const { alice, listId } = seedOwnedList("Zoznam odchádzajúce", "zoznam-o");
+
+    const id = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+
+    let outgoing;
+    store.subscribeToOutgoingListInvites(listId, alice.uid, (data) => {
+      outgoing = data;
+    });
+    expect(outgoing).toHaveLength(1);
+    expect(outgoing[0]).toMatchObject({ id, status: "pending" });
+
+    store.revokeListInvite(id);
+    expect(outgoing).toEqual([]);
+  });
+
+  it("declineListInvite removes the invite from the incoming subscription", () => {
+    const { alice, listId } = seedOwnedList("Zoznam odmietnutie", "zoznam-od");
+
+    let incoming;
+    store.subscribeToIncomingListInvites("bob@example.com", (data) => {
+      incoming = data;
+    });
+    const id = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    expect(incoming).toHaveLength(1);
+
+    store.declineListInvite(id);
+    expect(incoming).toEqual([]);
+  });
+});
+
 describe("createListWithItems", () => {
   it("creates a new independent list with all items batched, preserving each item's done state and omitting categoryId when uncategorized", () => {
     const alice = store.findUserByEmail("alice@example.com");
