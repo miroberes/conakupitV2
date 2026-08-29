@@ -61,6 +61,7 @@ const baseLists = {
   shareList: vi.fn(),
   sendList: vi.fn(),
   removeShare: vi.fn(),
+  revokeListInvite: vi.fn(),
   clearListsError: vi.fn(),
   openNotesItemId: null,
   notes: null,
@@ -387,6 +388,9 @@ describe("ListDetailsPage valid list", () => {
       "ghost@example.com",
     );
     await userEvent.click(screen.getByText("Pozvať"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Poslať pozvánku" }),
+    );
 
     expect(
       await screen.findByText("Používateľ neexistuje"),

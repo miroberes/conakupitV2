@@ -7,6 +7,7 @@
   "languageSwitcher.slovak": "Slovenčina",
   "languageSwitcher.english": "English",
 
+  "common.back": "Back",
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.errorPrefix": "Error: {{message}}",
@@ -134,6 +135,11 @@
   "catalog.noSearchResults": "No items match your search",
 
   "share.invite": "Invite",
+  "share.confirmSharePrompt": "Send an invite to {{email}}?",
+  "share.confirmShareCta": "Send invite",
+  "share.inviteSent": "Invite sent to {{email}}.",
+  "share.pendingInvitesTitle": "Pending invites",
+  "share.revokeInvite": "Cancel",
   "share.sendInvite": "Send",
   "share.sharedWith": "Shared with:",
   "share.remove": "Remove",

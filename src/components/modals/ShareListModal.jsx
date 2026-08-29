@@ -5,6 +5,7 @@ import Button from "../ui/Button";
 import Input from "../ui/Input";
 import Modal from "../ui/Modal";
 import { useUserNicknames } from "../../hooks/useUserNicknames";
+import { useOutgoingListInvites } from "../../hooks/useOutgoingListInvites";
 
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
@@ -69,16 +70,55 @@ const CloseRow = styled.div`
   justify-content: flex-end;
 `;
 
+const ConfirmPrompt = styled.p`
+  color: ${(props) => props.theme.colors.text};
+  font-size: 0.92rem;
+  margin: 0;
+`;
+
+const ConfirmButtons = styled.div`
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+`;
+
+const PendingInvites = styled.div`
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+`;
+
+const PendingTitle = styled.div`
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: ${(props) => props.theme.colors.textMuted};
+  margin-bottom: 6px;
+`;
+
+const PendingRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
+  color: ${(props) => props.theme.colors.text};
+  font-size: 0.88rem;
+`;
+
 function ShareListModal({
   listId,
   listData,
   ownerId,
   onShare,
   onRemoveShare,
+  onRevokeInvite,
   onClose,
 }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
+  const [pendingEmail, setPendingEmail] = useState(null);
   const [localError, setLocalError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -86,14 +126,25 @@ function ShareListModal({
     ? Object.keys(listData.sharedWith)
     : [];
   const nicknames = useUserNicknames(memberUids);
+  const outgoingInvites = useOutgoingListInvites(listId);
 
-  const handleShare = async () => {
-    if (!email.trim()) return;
+  const handleContinue = () => {
+    const v = email.trim();
+    if (!v) return;
     setLocalError(null);
+    setPendingEmail(v);
+  };
+
+  const handleBack = () => {
+    setPendingEmail(null);
+  };
+
+  const handleConfirm = async () => {
     setSubmitting(true);
     try {
-      await onShare(listId, email.trim());
+      await onShare(listId, pendingEmail);
       setEmail("");
+      setPendingEmail(null);
     } catch (err) {
       setLocalError(err.message);
     } finally {
@@ -124,16 +175,35 @@ function ShareListModal({
       <Title>{t("list.share")}</Title>
 
       <Field>
-        <Input
-          type="email"
-          placeholder={t("common.emailPlaceholder")}
-          value={email}
-          inputChanged={(e) => setEmail(e.target.value)}
-        />
-        {localError && <ErrorText>{localError}</ErrorText>}
-        <Button visible clicked={handleShare} disabled={submitting}>
-          {t("share.invite")}
-        </Button>
+        {pendingEmail ? (
+          <>
+            <ConfirmPrompt>
+              {t("share.confirmSharePrompt", { email: pendingEmail })}
+            </ConfirmPrompt>
+            {localError && <ErrorText>{localError}</ErrorText>}
+            <ConfirmButtons>
+              <Button visible btnType="ghost" clicked={handleBack}>
+                {t("common.back")}
+              </Button>
+              <Button visible clicked={handleConfirm} disabled={submitting}>
+                {t("share.confirmShareCta")}
+              </Button>
+            </ConfirmButtons>
+          </>
+        ) : (
+          <>
+            <Input
+              type="email"
+              placeholder={t("common.emailPlaceholder")}
+              value={email}
+              inputChanged={(e) => setEmail(e.target.value)}
+            />
+            {localError && <ErrorText>{localError}</ErrorText>}
+            <Button visible clicked={handleContinue} disabled={submitting}>
+              {t("share.invite")}
+            </Button>
+          </>
+        )}
       </Field>
 
       {memberUids.length > 0 && (
@@ -150,6 +220,24 @@ function ShareListModal({
             </MemberRow>
           ))}
         </MembersList>
+      )}
+
+      {outgoingInvites.length > 0 && (
+        <PendingInvites>
+          <PendingTitle>{t("share.pendingInvitesTitle")}</PendingTitle>
+          {outgoingInvites.map((inv) => (
+            <PendingRow key={inv.id}>
+              <span>{inv.toEmailKey}</span>
+              <Button
+                visible
+                btnType="ghost"
+                clicked={() => onRevokeInvite(inv.id)}
+              >
+                {t("share.revokeInvite")}
+              </Button>
+            </PendingRow>
+          ))}
+        </PendingInvites>
       )}
     </Modal>
   );
