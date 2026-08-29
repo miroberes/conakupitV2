@@ -137,6 +137,8 @@
   "share.invite": "Pozvať",
   "share.confirmSharePrompt": "Poslať pozvánku na {{email}}?",
   "share.confirmShareCta": "Poslať pozvánku",
+  "share.confirmSendPrompt": "Poslať zoznam na {{email}}?",
+  "share.confirmSendCta": "Odoslať",
   "share.inviteSent": "Pozvánka odoslaná na {{email}}.",
   "share.pendingInvitesTitle": "Čakajúce pozvánky",
   "share.revokeInvite": "Zrušiť",
