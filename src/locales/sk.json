@@ -173,6 +173,7 @@
   "userMenu.profile": "Profil",
   "profile.title": "Profil",
   "profile.accountInfo": "Účet",
+  "profile.backToList": "Späť na {{name}}",
   "profile.email": "E-mail: {{email}}",
   "profile.logout": "Odhlásiť",
   "profile.nicknameTitle": "Prezývka",

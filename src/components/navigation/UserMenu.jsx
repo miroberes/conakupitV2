@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import avatarIcon from "../../assets/avatarIcon.svg";
@@ -47,6 +47,7 @@ function UserMenu({
   onSelectUnreadItem,
 }) {
   const { t } = useTranslation();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -81,6 +82,7 @@ function UserMenu({
           />
           <NavLink
             to="/profile"
+            state={{ from: location.pathname }}
             onClick={() => {
               setOpen(false);
               close && close();
