@@ -128,7 +128,6 @@ function ListDetailsPage() {
     shareList,
     sendList,
     removeShare,
-    revokeListInvite,
     clearListsError,
     openNotesItemId,
     notes,
@@ -1153,7 +1152,6 @@ function ListDetailsPage() {
           ownerId={list.ownerId}
           onShare={handleShare}
           onRemoveShare={handleRemoveShare}
-          onRevokeInvite={revokeListInvite}
           onClose={() => setIsSharing(false)}
         />
       )}

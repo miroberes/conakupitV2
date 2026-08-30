@@ -37,7 +37,6 @@ import {
   acceptListInvite as serviceAcceptListInvite,
   createListInvite,
   declineListInvite as serviceDeclineListInvite,
-  revokeListInvite as serviceRevokeListInvite,
   subscribeToIncomingListInvites,
 } from "../services/listInvites";
 import computeUnreadNoteItems from "../utils/computeUnreadNoteItems";
@@ -443,10 +442,6 @@ export function ListsProvider({ children }) {
     await serviceDeclineListInvite(inviteId);
   };
 
-  const revokeListInvite = async (inviteId) => {
-    await serviceRevokeListInvite(inviteId);
-  };
-
   const declineListSend = async (sendId) => {
     await serviceDeclineListSend(sendId);
   };
@@ -518,7 +513,6 @@ export function ListsProvider({ children }) {
     sendList,
     acceptListInvite,
     declineListInvite,
-    revokeListInvite,
     declineListSend,
     acceptListSend,
     restoreList,

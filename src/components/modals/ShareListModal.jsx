@@ -5,7 +5,6 @@ import Button from "../ui/Button";
 import Input from "../ui/Input";
 import Modal from "../ui/Modal";
 import { useUserNicknames } from "../../hooks/useUserNicknames";
-import { useOutgoingListInvites } from "../../hooks/useOutgoingListInvites";
 import { toUserMessage } from "../../utils/errorMessage";
 
 const Title = styled.h3`
@@ -83,38 +82,12 @@ const ConfirmButtons = styled.div`
   gap: 10px;
 `;
 
-const PendingInvites = styled.div`
-  margin-top: 20px;
-  display: flex;
-  flex-direction: column;
-`;
-
-const PendingTitle = styled.div`
-  font-size: 0.88rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: ${(props) => props.theme.colors.textMuted};
-  margin-bottom: 6px;
-`;
-
-const PendingRow = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid ${(props) => props.theme.colors.border};
-  color: ${(props) => props.theme.colors.text};
-  font-size: 0.88rem;
-`;
-
 function ShareListModal({
   listId,
   listData,
   ownerId,
   onShare,
   onRemoveShare,
-  onRevokeInvite,
   onClose,
 }) {
   const { t } = useTranslation();
@@ -127,7 +100,6 @@ function ShareListModal({
     ? Object.keys(listData.sharedWith)
     : [];
   const nicknames = useUserNicknames(memberUids);
-  const outgoingInvites = useOutgoingListInvites(listId);
 
   const handleContinue = () => {
     const v = email.trim();
@@ -158,14 +130,6 @@ function ShareListModal({
     setLocalError(null);
     try {
       await onRemoveShare(listId, uid);
-    } catch (err) {
-      setLocalError(toUserMessage(err, t));
-    }
-  };
-
-  const handleRevoke = async (inviteId) => {
-    try {
-      await onRevokeInvite(inviteId);
     } catch (err) {
       setLocalError(toUserMessage(err, t));
     }
@@ -230,24 +194,6 @@ function ShareListModal({
             </MemberRow>
           ))}
         </MembersList>
-      )}
-
-      {outgoingInvites.length > 0 && (
-        <PendingInvites>
-          <PendingTitle>{t("share.pendingInvitesTitle")}</PendingTitle>
-          {outgoingInvites.map((inv) => (
-            <PendingRow key={inv.id}>
-              <span>{inv.toEmailKey}</span>
-              <Button
-                visible
-                btnType="ghost"
-                clicked={() => handleRevoke(inv.id)}
-              >
-                {t("share.revokeInvite")}
-              </Button>
-            </PendingRow>
-          ))}
-        </PendingInvites>
       )}
     </Modal>
   );

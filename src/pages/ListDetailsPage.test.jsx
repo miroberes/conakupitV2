@@ -61,7 +61,6 @@ const baseLists = {
   shareList: vi.fn(),
   sendList: vi.fn(),
   removeShare: vi.fn(),
-  revokeListInvite: vi.fn(),
   clearListsError: vi.fn(),
   openNotesItemId: null,
   notes: null,

@@ -1,29 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "../../i18n";
 import theme from "../../theme";
 import { fetchNicknames } from "../../services/auth";
-import { useOutgoingListInvites } from "../../hooks/useOutgoingListInvites";
 import ShareListModal from "./ShareListModal";
 
 vi.mock("../../services/auth", () => ({
   fetchNicknames: vi.fn().mockResolvedValue({}),
 }));
 
-vi.mock("../../hooks/useOutgoingListInvites", () => ({
-  useOutgoingListInvites: vi.fn(() => []),
-}));
-
-beforeEach(() => {
-  vi.mocked(useOutgoingListInvites).mockReturnValue([]);
-});
-
 function renderModal(props = {}) {
   const onShare = vi.fn().mockResolvedValue();
   const onRemoveShare = vi.fn();
-  const onRevokeInvite = vi.fn().mockResolvedValue();
   const onClose = vi.fn();
   render(
     <ThemeProvider theme={theme}>
@@ -33,13 +23,12 @@ function renderModal(props = {}) {
         ownerId="owner-uid"
         onShare={onShare}
         onRemoveShare={onRemoveShare}
-        onRevokeInvite={onRevokeInvite}
         onClose={onClose}
         {...props}
       />
     </ThemeProvider>,
   );
-  return { onShare, onRemoveShare, onRevokeInvite, onClose };
+  return { onShare, onRemoveShare, onClose };
 }
 
 describe("ShareListModal translated labels", () => {
@@ -135,21 +124,6 @@ describe("ShareListModal invite submission", () => {
     expect(screen.getByPlaceholderText("e-mailová adresa")).toHaveValue(
       "bob@example.com",
     );
-  });
-});
-
-describe("ShareListModal pending outgoing invites", () => {
-  it("lists pending outgoing invites and calls onRevokeInvite", async () => {
-    vi.mocked(useOutgoingListInvites).mockReturnValue([
-      { id: "l1_b@x.com", toEmailKey: "b@x.com" },
-    ]);
-    const { onRevokeInvite } = renderModal();
-
-    expect(screen.getByText("b@x.com")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Zrušiť" }));
-
-    expect(onRevokeInvite).toHaveBeenCalledWith("l1_b@x.com");
   });
 });
 

@@ -1263,28 +1263,6 @@ describe("mockStore listInvites", () => {
     expect(incoming).toEqual([]);
   });
 
-  it("only surfaces a pending outgoing invite to its own list/sender", () => {
-    const { alice, listId } = seedOwnedList("Zoznam odchádzajúce", "zoznam-o");
-
-    const id = store.createListInvite(
-      listId,
-      "Nákup",
-      alice.uid,
-      "owner",
-      "bob@example.com",
-    );
-
-    let outgoing;
-    store.subscribeToOutgoingListInvites(listId, alice.uid, (data) => {
-      outgoing = data;
-    });
-    expect(outgoing).toHaveLength(1);
-    expect(outgoing[0]).toMatchObject({ id, status: "pending" });
-
-    store.revokeListInvite(id);
-    expect(outgoing).toEqual([]);
-  });
-
   it("declineListInvite removes the invite from the incoming subscription", () => {
     const { alice, listId } = seedOwnedList("Zoznam odmietnutie", "zoznam-od");
 

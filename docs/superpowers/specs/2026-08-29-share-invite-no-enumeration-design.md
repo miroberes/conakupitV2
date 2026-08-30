@@ -75,10 +75,14 @@ reserved `__.*__` pattern.
 | `createdAt`    | timestamp | `serverTimestamp()`                                      |
 | `respondedAt`  | timestamp \| null | set on accept/decline                            |
 
-Re-inviting the same address to the same list overwrites the doc (same id).
-This intentionally resets a prior `declined` or `accepted` invite back to
-`pending`, so a decliner can be re-asked or a removed member can be re-invited
-to rejoin. Only `create` is permitted for the sharer — no `update` path for them.
+Re-inviting the same address to the same list reuses the id. A plain `setDoc`
+over an existing doc would route through the addressee-only `update` rule, so
+`createListInvite` first queries the sharer's own invites for the list
+(`where("listId") && where("fromUid" == self)` — the read shape the rules
+permit) and, if it finds a `declined`/`accepted` doc for that address, deletes
+it before writing a fresh `pending` one. An already-`pending` invite is left
+untouched (re-send is a no-op). Only `create`/`delete` are permitted for the
+sharer — no `update` path for them.
 
 ### `listSends/{sendId}` — re-keyed
 
@@ -234,15 +238,16 @@ allow delete: if false;
   `where("toEmailKey","==",emailKey)`, `where("status","==","pending")`; sort
   client-side by `createdAt` ascending (same helper shape as
   `subscribeToIncomingListSends`)
-- `subscribeToOutgoingListInvites(listId, fromUid, onNext, onError)` —
-  `where("listId","==",listId)`, `where("fromUid","==",fromUid)`,
-  `where("status","==","pending")`
-- `acceptListInvite(inviteId, listId, uid)` — `writeBatch`:
-  `update(lists/{listId}, { members: arrayUnion(uid), [sharedWith.{uid}]: true })`
-  + `update(listInvites/{inviteId}, { status: "accepted", respondedAt:
-  serverTimestamp() })`
+- `acceptListInvite(inviteId, listId, uid, alreadyMember)` — when already a
+  member, just `update(listInvites/{inviteId}, {status:"accepted", …})`;
+  otherwise `writeBatch`: `update(lists/{listId}, { members: arrayUnion(uid),
+  [sharedWith.{uid}]: true })` + `update(listInvites/{inviteId}, { status:
+  "accepted", respondedAt: serverTimestamp() })`
 - `declineListInvite(inviteId)` — `update` status→declined + respondedAt
-- `revokeListInvite(inviteId)` — `deleteDoc`
+
+There is no `subscribeToOutgoingListInvites` or `revokeListInvite`: the sender
+has no view of, or control over, an invite after sending it (see Residual
+risk — decline oracle).
 
 **`src/services/listSends.real.js` / `.mock.js`:**
 
@@ -274,7 +279,7 @@ addition. Remove `findUserByEmail` from `lists.real.js`, `lists.mock.js`,
   on logout — same pattern as `incomingListSends`.
 - New `acceptListInvite(invite)` / `declineListInvite(inviteId)` context methods;
   `acceptListInvite` calls the service with `(invite.id, invite.listId,
-  user.uid)`.
+  user.uid, alreadyMember)` where `alreadyMember = Boolean(lists[invite.listId])`.
 - Expose `incomingListInvites`, `acceptListInvite`, `declineListInvite`; drop
   `lookupInvitee` from the value object.
 
@@ -285,10 +290,9 @@ addition. Remove `findUserByEmail` from `lists.real.js`, `lists.mock.js`,
 - Remove `onLookupInvitee` prop. Confirm step is local state, no async:
   email input → on submit, `setPendingEmail(email.trim())` →
   render "`{t("share.confirmSharePrompt", { email })}`" + Back / Send →
-  Send calls `onShare(listId, pendingEmail)`.
-- New "pending invites" section below the members list, fed by a
-  `subscribeToOutgoingListInvites` subscription (via a small hook or inline
-  effect): each row shows `toEmailKey` + a `Zrušiť` button → `revokeListInvite`.
+  Send calls `onShare(listId, pendingEmail)`. On success the step clears back
+  to an empty field — the sender is shown nothing about the invite afterwards.
+- No outgoing/pending-invites section: the sender has no post-send view.
 
 **`src/components/modals/SendListModal.jsx`**
 
@@ -308,9 +312,8 @@ nickname, listName })}`" + `Prijať` / `Odmietnuť` → `onAccept(invite)` /
 - Rework `share.confirmSharePrompt` / `share.confirmSendPrompt` to interpolate
   `{email}` instead of `{nickname}`; drop the now-unused `ConfirmEmail`
   sub-line rendering in both modals.
-- New: `share.pendingInvitesTitle`, `share.revokeInvite`,
-  `listInvites.pendingTitle`, `listInvites.from`, `listInvites.accept`,
-  `listInvites.decline`, `share.inviteSent` (toast/inline confirmation copy).
+- New: `listInvites.pendingTitle`, `listInvites.from`, `listInvites.accept`,
+  `listInvites.decline` (recipient-side incoming list).
 
 ### `deleteList`
 
@@ -357,15 +360,14 @@ New `describe` blocks, using `testEnv.authenticatedContext(uid, { email })`:
 
 - `src/services/listInvites.real.test.js` — each function's Firestore calls
   (mirrors `listSends.real.test.js`).
-- `src/services/mockStore.test.js` — invite create/accept/decline/revoke
-  semantics; **delete the `findUserByEmail` tests**.
+- `src/services/mockStore.test.js` — invite create/accept/decline semantics
+  (incl. re-invite after decline); **delete the `findUserByEmail` tests**.
 - `src/contexts/ListsContext.test.jsx` — `shareList` creates an invite (not a
   direct member write); self-address rejected; `sendList` passes an email key;
   `incomingListInvites` subscription populates; `acceptListInvite` /
   `declineListInvite` call through. Remove `findUserByEmail` mock and its cases.
 - `src/components/modals/ShareListModal.test.jsx` — echo confirm (no async
-  lookup), Back returns to input, Send calls `onShare`; pending-invites section
-  renders and revoke fires.
+  lookup), Back returns to input, Send calls `onShare`.
 - `src/components/modals/SendListModal.test.jsx` — echo confirm shape; no
   lookup call.
 - `src/components/lists/IncomingListInvites.test.jsx` (new) — renders rows,
@@ -399,15 +401,19 @@ could), and learn nothing about whether it was received unless the target
 accepts. No nickname, name, or existence bit is returned to the sharer at any
 point. The `users` collection is no longer queryable.
 
-Two residual points, both accepted:
+The **decline oracle is closed**: there is no sender-side view of outgoing
+invites (the `subscribeToOutgoingListInvites` service, the
+`useOutgoingListInvites` hook, and the Share modal's pending-invites section
+were removed), so a recipient declining changes nothing the sender can see. The
+declined invite doc still carries `status: "declined"` and remains readable by
+`fromUid` at its deterministic `{listId}_{email}` path, but no product code
+reads it — extracting the bit now requires scripting directly against Firestore
+*and* already knowing the list's random id. Invites are fire-and-forget; there
+is no revoke (a mistyped invite is simply never claimed, and `deleteList`
+still cascade-deletes a list's invites).
 
-- **A declined invite is observable by the sender.** When the recipient
-  declines, the pending row disappears from the sharer's Share modal and the
-  invite doc's `status: "declined"` is readable by `fromUid`. This is a weak,
-  recipient-action-gated existence bit — it requires the target to act and
-  cannot be probed passively — and is far weaker than the removed
-  `findUserByEmail`, which returned existence + nickname synchronously with no
-  target involvement.
+One residual point, accepted:
+
 - **No email verification.** The rules match the raw
   `request.auth.token.email`; the app performs no email-verification step, so
   any "verified email" framing is aspirational. The residual threat is a user

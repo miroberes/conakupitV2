@@ -3,10 +3,10 @@ import { ALICE, BOB, login, openNav } from "./helpers.js";
 
 // Proves the collaborate-share invite path end to end: alice invites bob to
 // her solo "Darčeky" list by email (no account enumeration — the modal only
-// takes an address and an echo-confirm step), a pending invite row shows in
-// the ShareListModal, then bob — switched in via inline client-side login so
-// the mock store survives — sees the incoming invite on the lists page,
-// accepts it, and the shared list (with its item) becomes visible to him.
+// takes an address and an echo-confirm step, and shows the sender nothing
+// afterwards), then bob — switched in via inline client-side login so the mock
+// store survives — sees the incoming invite on the lists page, accepts it, and
+// the shared list (with its item) becomes visible to him.
 // Category-resolution/dedup on accept has direct unit coverage elsewhere;
 // this test's job is just the cross-page, cross-user wiring.
 test.describe("share a list with another user", () => {
@@ -29,8 +29,12 @@ test.describe("share a list with another user", () => {
     await page
       .getByRole("button", { name: "Poslať pozvánku", exact: true })
       .click();
-    // The pending-invite row (rendered from toEmailKey) now appears in the modal.
-    await expect(page.getByText(BOB.email)).toBeVisible();
+    // The sender gets no feedback tied to account existence: the confirm step
+    // just clears back to an empty address field — no pending row, no receipt.
+    await expect(
+      page.getByText("Poslať pozvánku na bob@example.com?"),
+    ).not.toBeVisible();
+    await expect(page.getByPlaceholder("e-mailová adresa")).toHaveValue("");
     await page.getByRole("button", { name: "Zatvoriť" }).first().click();
 
     await openNav(page);
@@ -61,9 +65,10 @@ test.describe("share a list with another user", () => {
     await page.waitForSelector("text=Sviečka");
   });
 
-  // A mistyped / non-account address must yield an ordinary pending invite
-  // with zero existence signal — no "user not found", no distinction from a
-  // real account. This is the whole point of dropping findUserByEmail.
+  // A mistyped / non-account address must be indistinguishable from a real one:
+  // no "user not found", and — now that the sender-side pending list is gone —
+  // no observable trace at all. This is the whole point of dropping
+  // findUserByEmail and the outgoing-invite view.
   test("inviting a non-account address gives no existence signal", async ({
     page,
   }) => {
@@ -84,9 +89,13 @@ test.describe("share a list with another user", () => {
       .getByRole("button", { name: "Poslať pozvánku", exact: true })
       .click();
 
-    // The pending-invite row appears exactly as it would for a real account.
-    await expect(page.getByText("nobody@nowhere.test")).toBeVisible();
-    // No error / not-found copy of any kind is shown.
+    // Same outcome as a real account: confirm step clears, no error/not-found
+    // copy, no pending row, and the address is not echoed back anywhere.
+    await expect(
+      page.getByText("Poslať pozvánku na nobody@nowhere.test?"),
+    ).not.toBeVisible();
+    await expect(page.getByPlaceholder("e-mailová adresa")).toHaveValue("");
+    await expect(page.getByText("nobody@nowhere.test")).toHaveCount(0);
     await expect(page.getByText(/nenašiel|nenájden|nájden/i)).toHaveCount(0);
     await expect(page.getByText("Používateľ", { exact: false })).toHaveCount(0);
   });

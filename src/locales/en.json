@@ -142,8 +142,6 @@
   "share.confirmShareCta": "Send invite",
   "share.confirmSendPrompt": "Send the list to {{email}}?",
   "share.confirmSendCta": "Send",
-  "share.pendingInvitesTitle": "Pending invites",
-  "share.revokeInvite": "Cancel",
   "share.sendInvite": "Send",
   "share.sharedWith": "Shared with:",
   "share.remove": "Remove",

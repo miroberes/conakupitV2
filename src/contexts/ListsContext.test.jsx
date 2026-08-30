@@ -31,7 +31,6 @@ import {
   acceptListInvite,
   createListInvite,
   declineListInvite,
-  revokeListInvite,
   subscribeToIncomingListInvites,
 } from "../services/listInvites";
 import { useAuth } from "./AuthContext";
@@ -67,10 +66,8 @@ vi.mock("../services/listSends", () => ({
 vi.mock("../services/listInvites", () => ({
   createListInvite: vi.fn(),
   subscribeToIncomingListInvites: vi.fn(),
-  subscribeToOutgoingListInvites: vi.fn(() => () => {}),
   acceptListInvite: vi.fn(),
   declineListInvite: vi.fn(),
-  revokeListInvite: vi.fn(),
 }));
 
 let latestListsOnNext;
@@ -146,7 +143,6 @@ beforeEach(() => {
     return () => {};
   });
   declineListInvite.mockReset();
-  revokeListInvite.mockReset();
 });
 
 function emitLists(lists) {
@@ -267,15 +263,6 @@ function DeclineListInviteProbe({ inviteId }) {
   return (
     <button type="button" onClick={() => contextDeclineListInvite(inviteId)}>
       decline invite
-    </button>
-  );
-}
-
-function RevokeListInviteProbe({ inviteId }) {
-  const { revokeListInvite: contextRevokeListInvite } = useLists();
-  return (
-    <button type="button" onClick={() => contextRevokeListInvite(inviteId)}>
-      revoke invite
     </button>
   );
 }
@@ -613,21 +600,6 @@ describe("ListsContext incomingListInvites", () => {
     await userEvent.click(screen.getByText("decline invite"));
 
     expect(declineListInvite).toHaveBeenCalledWith("list-1_alice@example.com");
-  });
-
-  it("revokeListInvite forwards the invite id to the service layer", async () => {
-    revokeListInvite.mockResolvedValueOnce(undefined);
-
-    render(
-      <ListsProvider>
-        <RevokeListInviteProbe inviteId="list-1_bob@example.com" />
-      </ListsProvider>,
-    );
-    emitLists({});
-
-    await userEvent.click(screen.getByText("revoke invite"));
-
-    expect(revokeListInvite).toHaveBeenCalledWith("list-1_bob@example.com");
   });
 });
 

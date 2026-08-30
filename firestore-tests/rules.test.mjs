@@ -630,7 +630,7 @@ describe("listInvites/{inviteId} rules", () => {
       );
     });
 
-    it("lets the sender delete (revoke) the invite", async () => {
+    it("lets the sender delete their own invite (deleteList cascade)", async () => {
       const db = testEnv
         .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
         .firestore();

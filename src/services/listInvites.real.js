@@ -84,28 +84,6 @@ export function subscribeToIncomingListInvites(emailKey, onNext, onError) {
   );
 }
 
-export function subscribeToOutgoingListInvites(
-  listId,
-  fromUid,
-  onNext,
-  onError,
-) {
-  const q = query(
-    collection(getFirebaseDb(), "listInvites"),
-    where("listId", "==", listId),
-    where("fromUid", "==", fromUid),
-    where("status", "==", "pending"),
-  );
-  return onSnapshot(
-    q,
-    (snap) =>
-      onNext(
-        sortByCreatedAtAsc(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      ),
-    onError,
-  );
-}
-
 export async function acceptListInvite(id, listId, uid, alreadyMember = false) {
   const db = getFirebaseDb();
   const closeInvite = { status: "accepted", respondedAt: serverTimestamp() };
@@ -133,8 +111,4 @@ export async function declineListInvite(id) {
     status: "declined",
     respondedAt: serverTimestamp(),
   });
-}
-
-export async function revokeListInvite(id) {
-  await deleteDoc(doc(getFirebaseDb(), "listInvites", id));
 }

@@ -1016,22 +1016,6 @@ export function subscribeToIncomingListInvites(emailKey, onNext) {
   });
 }
 
-export function subscribeToOutgoingListInvites(listId, fromUid, onNext) {
-  ensureStore();
-  return listInvitesTopic.subscribe(() => {
-    onNext(
-      [...listInvitesById.values()]
-        .filter(
-          (i) =>
-            i.listId === listId &&
-            i.fromUid === fromUid &&
-            i.status === "pending",
-        )
-        .sort((a, b) => a.createdAt - b.createdAt),
-    );
-  });
-}
-
 export function acceptListInvite(id, listId, uid) {
   ensureStore();
   const list = listsById.get(listId);
@@ -1058,12 +1042,6 @@ export function declineListInvite(id) {
     status: "declined",
     respondedAt: Date.now(),
   });
-  listInvitesTopic.publish();
-}
-
-export function revokeListInvite(id) {
-  ensureStore();
-  listInvitesById.delete(id);
   listInvitesTopic.publish();
 }
 

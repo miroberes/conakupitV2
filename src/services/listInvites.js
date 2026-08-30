@@ -6,8 +6,6 @@ const impl = import.meta.env.MODE === "mock" ? mock : real;
 export const {
   createListInvite,
   subscribeToIncomingListInvites,
-  subscribeToOutgoingListInvites,
   acceptListInvite,
   declineListInvite,
-  revokeListInvite,
 } = impl;

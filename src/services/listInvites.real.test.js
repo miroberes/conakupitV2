@@ -31,7 +31,6 @@ import {
   createListInvite,
   acceptListInvite,
   declineListInvite,
-  revokeListInvite,
 } from "./listInvites.real";
 
 beforeEach(() => {
@@ -166,14 +165,6 @@ describe("listInvites.real", () => {
     expect(updateDoc).toHaveBeenCalledWith(
       expect.objectContaining({ path: "listInvites/list-1_b@x.com" }),
       { status: "declined", respondedAt: "SERVER_TIMESTAMP" },
-    );
-  });
-
-  it("revokeListInvite deletes the doc", async () => {
-    deleteDoc.mockResolvedValueOnce();
-    await revokeListInvite("list-1_b@x.com");
-    expect(deleteDoc).toHaveBeenCalledWith(
-      expect.objectContaining({ path: "listInvites/list-1_b@x.com" }),
     );
   });
 });

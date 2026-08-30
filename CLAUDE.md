@@ -85,9 +85,13 @@ nicknames/{normalizedKey}
 listInvites/{inviteId}         ← inviteId = "{listId}_{toEmailKey}"; a pending
   listId, listName               collaborate-share invite. The recipient's client
   fromUid, fromNickname          resolves it via request.auth.token.email; the
-  toEmailKey                     sharer performs no lookup, so a typo just yields
-  status: pending|accepted|declined   an unclaimed invite. Deterministic id lets
-  createdAt, respondedAt         the lists self-join rule reconstruct the path.
+  toEmailKey                     sharer performs no lookup and has NO view of the
+  status: pending|accepted|declined   invite after sending (no outgoing/pending
+  createdAt, respondedAt         list, no revoke) — a typo just yields an
+                                 unclaimed invite, a decline is unobservable.
+                                 Deterministic id lets the lists self-join rule
+                                 reconstruct the path; re-inviting an address
+                                 deletes any stale declined/accepted doc first.
 ```
 
 Security rules: any `members` uid can read and toggle-done items; only the `ownerId` or the item's `createdBy` uid may edit or delete an item; only the `ownerId` can modify `sharedWith`/`members` or delete the list. Notes follow the same member/owner/author split: any member can read and create a note (as its own author), and either the note's author or the list owner may delete it; notes are immutable (no update rule) and are removed atomically alongside their item on item deletion. `nicknames/{key}` docs may only be created by the uid they name and deleted by that same uid; `users/{uid}.nickname` is guarded by a type/length check (2–20 chars) on create and update. `users/{uid}` is readable only by exact-id `get` (no client collection queries) — sharing resolves recipients via `listInvites`/`listSends` keyed by `request.auth.token.email`, never by querying `users` (the former `findUserByEmail` query was removed). Besides the `ownerId`, an invite addressee may add ONLY their own uid to a list's `members`/`sharedWith`, via the `isSelfJoinViaInvite()` branch of the `lists` update rule.
