@@ -20,6 +20,5 @@ export const {
   deleteNote,
   markNotesUnread,
   markNotesViewed,
-  shareList,
   removeShare,
 } = impl;

@@ -21,6 +21,8 @@ export function subscribeToOutgoingListInvites(listId, fromUid, onNext) {
 }
 
 export async function acceptListInvite(id, listId, uid) {
+  // store.acceptListInvite already skips the member add when uid is present,
+  // so the real path's `alreadyMember` arg needs no mock equivalent.
   store.acceptListInvite(id, listId, uid);
 }
 

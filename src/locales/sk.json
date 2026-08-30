@@ -11,6 +11,9 @@
   "common.cancel": "Zrušiť",
   "common.close": "Zatvoriť",
   "common.errorPrefix": "Chyba: {{message}}",
+  "common.genericError": "Niečo sa nepodarilo. Skús to znova.",
+  "common.permissionDenied": "Na túto akciu nemáš oprávnenie.",
+  "common.tryAgainSoon": "Skús to o chvíľu znova.",
   "common.emailPlaceholder": "e-mailová adresa",
 
   "errorBoundary.message": "Niečo sa pokazilo.",
@@ -144,8 +147,8 @@
   "share.sendInvite": "Poslať",
   "share.sharedWith": "Zdieľané s:",
   "share.remove": "Odobrať",
-  "share.userNotFound": "Používateľ s týmto e-mailom neexistuje.",
   "share.cannotShareWithSelf": "Zoznam nemôžete zdieľať sami so sebou.",
+  "share.profileNotReady": "Počkaj chvíľu, načítava sa tvoj profil.",
 
   "listSends.pendingTitle": "Čakajúce pozvánky",
   "listSends.from": "od {{nickname}}",

@@ -40,6 +40,7 @@ import {
   splitBatchLines,
 } from "../utils/listValidation";
 import { hasSlugCollision, slugify } from "../utils/slug";
+import { toUserMessage } from "../utils/errorMessage";
 
 const BATCH_ERROR_KEYS = {
   tooShort: "item.batchTextTooShort",
@@ -519,7 +520,7 @@ function ListDetailsPage() {
         });
       }
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     }
     setDeletingItemId(null);
   };
@@ -774,7 +775,7 @@ function ListDetailsPage() {
       await deleteList(list.id);
       navigate("/list-editor");
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     }
     setListDeleteStep(null);
   };

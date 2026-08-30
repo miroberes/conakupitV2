@@ -530,6 +530,8 @@ export function deleteList(listId) {
   listsTopic.publish();
 }
 
+// Test-seeding helper only — the app shares via listInvites now (no direct
+// member write). Kept for mockStore tests, like findUserByEmail.
 export function shareList(listId, inviteeUid) {
   ensureStore();
   const list = listsById.get(listId);

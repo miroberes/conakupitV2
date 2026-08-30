@@ -52,10 +52,6 @@ export async function deleteNote(listId, itemId, noteId) {
   store.deleteNote(listId, itemId, noteId);
 }
 
-export async function shareList(listId, inviteeUid) {
-  store.shareList(listId, inviteeUid);
-}
-
 export async function removeShare(listId, uid) {
   store.removeShare(listId, uid);
 }

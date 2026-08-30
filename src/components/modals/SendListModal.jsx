@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
 import Modal from "../ui/Modal";
+import { toUserMessage } from "../../utils/errorMessage";
 
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
@@ -83,7 +84,7 @@ function SendListModal({ listName, onSend, onClose }) {
       setPendingEmail(null);
       setSent(true);
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     } finally {
       setSubmitting(false);
     }

@@ -106,17 +106,25 @@ export function subscribeToOutgoingListInvites(
   );
 }
 
-export async function acceptListInvite(id, listId, uid) {
+export async function acceptListInvite(id, listId, uid, alreadyMember = false) {
   const db = getFirebaseDb();
+  const closeInvite = { status: "accepted", respondedAt: serverTimestamp() };
+
+  // The self-join rule (isSelfJoinViaInvite) forbids re-adding a uid that is
+  // already in members, so a plain accept would fail the whole write. If the
+  // caller is already on the list (manual add, or a double accept), just close
+  // the invite.
+  if (alreadyMember) {
+    await updateDoc(doc(db, "listInvites", id), closeInvite);
+    return;
+  }
+
   const batch = writeBatch(db);
   batch.update(doc(db, "lists", listId), {
     members: arrayUnion(uid),
     [`sharedWith.${uid}`]: true,
   });
-  batch.update(doc(db, "listInvites", id), {
-    status: "accepted",
-    respondedAt: serverTimestamp(),
-  });
+  batch.update(doc(db, "listInvites", id), closeInvite);
   await batch.commit();
 }
 

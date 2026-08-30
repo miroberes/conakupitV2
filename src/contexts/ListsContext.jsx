@@ -392,7 +392,8 @@ export function ListsProvider({ children }) {
   };
 
   const shareList = async (listId, email) => {
-    if (!user || !profile?.nickname) return;
+    if (!user) return;
+    if (!profile?.nickname) throw new Error(t("share.profileNotReady"));
     const toEmailKey = normalizeEmailKey(email);
     if (toEmailKey === normalizeEmailKey(user.email)) {
       throw new Error(t("share.cannotShareWithSelf"));
@@ -412,7 +413,8 @@ export function ListsProvider({ children }) {
   };
 
   const sendList = async (listName, items, email) => {
-    if (!user || !profile?.nickname) return;
+    if (!user) return;
+    if (!profile?.nickname) throw new Error(t("share.profileNotReady"));
     const toEmailKey = normalizeEmailKey(email);
     if (toEmailKey === normalizeEmailKey(user.email)) {
       throw new Error(t("share.cannotShareWithSelf"));
@@ -428,7 +430,13 @@ export function ListsProvider({ children }) {
 
   const acceptListInvite = async (invite) => {
     if (!user) return;
-    await serviceAcceptListInvite(invite.id, invite.listId, user.uid);
+    const alreadyMember = Boolean(lists?.[invite.listId]);
+    await serviceAcceptListInvite(
+      invite.id,
+      invite.listId,
+      user.uid,
+      alreadyMember,
+    );
   };
 
   const declineListInvite = async (inviteId) => {

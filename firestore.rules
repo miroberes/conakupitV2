@@ -8,6 +8,13 @@ service cloud.firestore {
     function isAdmin() {
       return profile().get('role', null) == 'admin';
     }
+    // The invite/send email key: the auth token's email, lowercased. Must stay
+    // in lockstep with normalizeEmailKey() in src/utils/email.js.
+    function tokenEmailKey() {
+      return request.auth.token.email is string
+        ? request.auth.token.email.lower()
+        : "";
+    }
 
     match /lists/{listId} {
       allow read: if request.auth != null && request.auth.uid in resource.data.members;
@@ -23,8 +30,7 @@ service cloud.firestore {
       }
 
       function isSelfJoinViaInvite() {
-        let key = request.auth.token.email is string
-          ? request.auth.token.email.lower() : "";
+        let key = tokenEmailKey();
         let invitePath = /databases/$(database)/documents/listInvites/$(listId + "_" + key);
         return key != ""
           && exists(invitePath)
@@ -229,12 +235,6 @@ service cloud.firestore {
     }
 
     match /listSends/{sendId} {
-      function sendTokenEmailKey() {
-        return request.auth.token.email is string
-          ? request.auth.token.email.lower()
-          : "";
-      }
-
       function validListSendShape() {
         return request.resource.data.listName is string
           && request.resource.data.fromNickname is string
@@ -246,16 +246,16 @@ service cloud.firestore {
       }
 
       allow read: if request.auth != null &&
-        (request.auth.uid == resource.data.fromUid || resource.data.toEmailKey == sendTokenEmailKey());
+        (request.auth.uid == resource.data.fromUid || resource.data.toEmailKey == tokenEmailKey());
 
       allow create: if request.auth != null
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.status == "pending"
-        && request.resource.data.toEmailKey != sendTokenEmailKey()
+        && request.resource.data.toEmailKey != tokenEmailKey()
         && validListSendShape();
 
       allow update: if request.auth != null
-        && resource.data.toEmailKey == sendTokenEmailKey()
+        && resource.data.toEmailKey == tokenEmailKey()
         && resource.data.status == "pending"
         && request.resource.data.status in ["accepted", "declined"]
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "respondedAt"]);
@@ -264,11 +264,6 @@ service cloud.firestore {
     }
 
     match /listInvites/{inviteId} {
-      function inviteTokenEmailKey() {
-        return request.auth.token.email is string
-          ? request.auth.token.email.lower()
-          : "";
-      }
       function validInviteShape() {
         return request.resource.data.listId is string
           && request.resource.data.listName is string
@@ -282,16 +277,16 @@ service cloud.firestore {
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.status == "pending"
         && inviteId == request.resource.data.listId + "_" + request.resource.data.toEmailKey
-        && request.resource.data.toEmailKey != inviteTokenEmailKey()
+        && request.resource.data.toEmailKey != tokenEmailKey()
         && get(/databases/$(database)/documents/lists/$(request.resource.data.listId)).data.ownerId == request.auth.uid
         && validInviteShape();
 
       allow read: if request.auth != null
         && ( resource.data.fromUid == request.auth.uid
-          || resource.data.toEmailKey == inviteTokenEmailKey() );
+          || resource.data.toEmailKey == tokenEmailKey() );
 
       allow update: if request.auth != null
-        && resource.data.toEmailKey == inviteTokenEmailKey()
+        && resource.data.toEmailKey == tokenEmailKey()
         && resource.data.status == "pending"
         && request.resource.data.status in ["accepted", "declined"]
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "respondedAt"]);

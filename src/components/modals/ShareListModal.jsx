@@ -6,6 +6,7 @@ import Input from "../ui/Input";
 import Modal from "../ui/Modal";
 import { useUserNicknames } from "../../hooks/useUserNicknames";
 import { useOutgoingListInvites } from "../../hooks/useOutgoingListInvites";
+import { toUserMessage } from "../../utils/errorMessage";
 
 const Title = styled.h3`
   font-family: ${(props) => props.theme.font.display};
@@ -147,7 +148,7 @@ function ShareListModal({
       setEmail("");
       setPendingEmail(null);
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     } finally {
       setSubmitting(false);
     }
@@ -158,7 +159,7 @@ function ShareListModal({
     try {
       await onRemoveShare(listId, uid);
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     }
   };
 
@@ -166,7 +167,7 @@ function ShareListModal({
     try {
       await onRevokeInvite(inviteId);
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     }
   };
 

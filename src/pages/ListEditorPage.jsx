@@ -10,6 +10,7 @@ import ListModal from "../components/modals/ListModal";
 import IncomingListSends from "../components/lists/IncomingListSends";
 import IncomingListInvites from "../components/lists/IncomingListInvites";
 import { isNameTooShort } from "../utils/listValidation";
+import { toUserMessage } from "../utils/errorMessage";
 import { hasSlugCollision, slugify } from "../utils/slug";
 
 const ErrorText = styled.p`
@@ -133,7 +134,7 @@ function ListEditorPage() {
     try {
       await declineListSend(sendId);
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     } finally {
       setRespondingSendId(null);
     }
@@ -185,7 +186,7 @@ function ListEditorPage() {
 
       await acceptListSend(send.id, resolvedItems, send.listName, slug);
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     } finally {
       setRespondingSendId(null);
     }
@@ -198,7 +199,7 @@ function ListEditorPage() {
     try {
       await acceptListInvite(invite);
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     } finally {
       setRespondingInviteId(null);
     }
@@ -211,7 +212,7 @@ function ListEditorPage() {
     try {
       await declineListInvite(inviteId);
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     } finally {
       setRespondingInviteId(null);
     }

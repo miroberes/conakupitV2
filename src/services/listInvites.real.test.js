@@ -150,6 +150,16 @@ describe("listInvites.real", () => {
     expect(batch.commit).toHaveBeenCalled();
   });
 
+  it("acceptListInvite skips the lists write when alreadyMember", async () => {
+    updateDoc.mockResolvedValueOnce();
+    await acceptListInvite("list-1_b@x.com", "list-1", "u-joiner", true);
+    expect(writeBatch).not.toHaveBeenCalled();
+    expect(updateDoc).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "listInvites/list-1_b@x.com" }),
+      { status: "accepted", respondedAt: "SERVER_TIMESTAMP" },
+    );
+  });
+
   it("declineListInvite flips status to declined", async () => {
     updateDoc.mockResolvedValueOnce();
     await declineListInvite("list-1_b@x.com");

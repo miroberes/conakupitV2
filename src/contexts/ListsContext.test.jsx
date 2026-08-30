@@ -702,7 +702,7 @@ describe("ListsContext sendList", () => {
 });
 
 describe("ListsContext acceptListInvite", () => {
-  it("forwards the invite id, list id and current user's uid to the service", async () => {
+  it("forwards the invite id, list id and current user's uid to the service, alreadyMember=false when the list isn't in state", async () => {
     acceptListInvite.mockResolvedValueOnce(undefined);
 
     render(
@@ -720,6 +720,29 @@ describe("ListsContext acceptListInvite", () => {
       "list-1_bob@example.com",
       "list-1",
       "test-uid",
+      false,
+    );
+  });
+
+  it("passes alreadyMember=true when the invited list is already in the user's lists", async () => {
+    acceptListInvite.mockResolvedValueOnce(undefined);
+
+    render(
+      <ListsProvider>
+        <AcceptListInviteProbe
+          invite={{ id: "list-1_bob@example.com", listId: "list-1" }}
+        />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Nákup" } });
+
+    await userEvent.click(screen.getByText("accept invite"));
+
+    expect(acceptListInvite).toHaveBeenCalledWith(
+      "list-1_bob@example.com",
+      "list-1",
+      "test-uid",
+      true,
     );
   });
 });

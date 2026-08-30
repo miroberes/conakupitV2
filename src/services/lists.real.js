@@ -235,13 +235,6 @@ export async function deleteItem(listId, itemId) {
   await batch.commit();
 }
 
-export async function shareList(listId, inviteeUid) {
-  await updateDoc(doc(getFirebaseDb(), "lists", listId), {
-    [`sharedWith.${inviteeUid}`]: true,
-    members: arrayUnion(inviteeUid),
-  });
-}
-
 export async function removeShare(listId, uid) {
   await updateDoc(doc(getFirebaseDb(), "lists", listId), {
     [`sharedWith.${uid}`]: deleteField(),

@@ -18,9 +18,10 @@ collection must be impossible.
 
 Chosen mechanism: **email-addressed invites that the recipient claims after
 authentication.** The recipient's client resolves invites addressed to its own
-verified `request.auth.token.email`; the sharer performs no lookup and receives
-no success/failure signal tied to account existence. A typo produces an invite
-that is simply never claimed — no stranger is added, nothing is revealed.
+`request.auth.token.email` (the app runs no email-verification step — see
+Residual risk); the sharer performs no lookup and receives no success/failure
+signal tied to account existence. A typo produces an invite that is simply
+never claimed — no stranger is added, nothing is revealed.
 
 `findUserByEmail` is deleted. Both email-addressed flows are converted:
 
