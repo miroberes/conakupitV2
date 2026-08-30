@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
@@ -29,7 +29,8 @@ const Page = styled.div`
 `;
 
 // Mirrors the header row on an open list (ListDetailsPage) so the
-// back-to-lists control looks and sits the same on both pages.
+// back control looks and sits the same on both pages - here the label
+// is shown, not just a tooltip, so the user sees where it leads.
 const HeaderRow = styled.div`
   display: flex;
   align-items: center;
@@ -37,6 +38,38 @@ const HeaderRow = styled.div`
   padding: 6px 6px 6px 12px;
   border-bottom: 1px solid ${(props) => props.theme.colors.border};
 `;
+
+const BackLabel = styled.span`
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ${(props) => props.theme.font.display};
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: ${(props) => props.theme.colors.text};
+`;
+
+// The profile link (UserMenu) passes the route it was opened from as
+// `location.state.from`. If that was an open list we recognise, the
+// back control names that list and returns straight to it; otherwise
+// it falls back to the all-lists view.
+function resolveBackTarget(from, lists, t) {
+  const segments = (from || "").split("/").filter(Boolean);
+  if (segments[0] === "list-editor" && segments.length >= 3) {
+    const [, ownerId, listSlug] = segments;
+    const list = Object.values(lists || {}).find(
+      (l) => l.ownerId === ownerId && l.listSlug === listSlug,
+    );
+    if (list) {
+      return {
+        to: from,
+        label: t("profile.backToList", { name: list.listName }),
+      };
+    }
+  }
+  return { to: "/list-editor", label: t("list.backToAll") };
+}
 
 const Card = styled.section`
   background: ${(props) => props.theme.colors.surface};
@@ -318,6 +351,7 @@ function ProfilePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const { lists } = useLists();
   const {
     user,
     profile,
@@ -332,6 +366,11 @@ function ProfilePage() {
   } = useAuth();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [password, setPassword] = useState("");
+
+  const backTarget = useMemo(
+    () => resolveBackTarget(location.state?.from, lists, t),
+    [location.state, lists, t],
+  );
 
   const requestedAt = profile?.accountDeletionRequestedAt;
   const allDataDeleted = profile?.allDataDeleted;
@@ -352,26 +391,15 @@ function ProfilePage() {
     loadDeletionManifest();
   };
 
-  // Return to wherever the user came from. `location.key === "default"`
-  // means this is the first history entry (profile opened directly, e.g.
-  // a bookmark or refresh), so there is nothing to go back to - fall
-  // back to the all-lists view rather than leaving the app.
-  const handleBack = () => {
-    if (location.key === "default") {
-      navigate("/list-editor");
-    } else {
-      navigate(-1);
-    }
-  };
-
   return (
     <>
       <HeaderRow>
         <IconButton
           icon={BackIcon}
-          altName={t("list.backToAll")}
-          clicked={handleBack}
+          altName={backTarget.label}
+          clicked={() => navigate(backTarget.to)}
         />
+        <BackLabel>{backTarget.label}</BackLabel>
       </HeaderRow>
       <Page>
         <Card>

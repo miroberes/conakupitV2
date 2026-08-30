@@ -242,31 +242,46 @@ describe("ProfilePage", () => {
   });
 });
 
-describe("ProfilePage back-to-lists button", () => {
-  const backLabel = "Späť na všetky zoznamy";
+describe("ProfilePage back button", () => {
+  const allListsLabel = "Späť na všetky zoznamy";
 
-  it("renders a back button labelled like the open-list back control", () => {
-    renderPage();
-    expect(screen.getByRole("button", { name: backLabel })).toBeInTheDocument();
+  const openFrom = (from) => ({
+    initialEntries: [{ pathname: "/profile", state: from ? { from } : {} }],
   });
 
-  it("returns to the previous page when profile was opened from another in-app page", async () => {
-    renderPage(
-      {},
-      {},
-      {},
-      {
-        initialEntries: ["/list-editor", "/profile"],
-        initialIndex: 1,
-      },
+  const listsWithNakup = {
+    lists: {
+      l1: { ownerId: "u1", listSlug: "nakup", listName: "Nákup" },
+    },
+  };
+
+  it("shows a visible 'all lists' label and navigates there when opened with no origin", async () => {
+    renderPage();
+    const btn = screen.getByRole("button", { name: allListsLabel });
+    expect(screen.getByText(allListsLabel)).toBeInTheDocument();
+    await userEvent.click(btn);
+    expect(mockNavigate).toHaveBeenCalledWith("/list-editor");
+  });
+
+  it("names the list and returns straight to it when opened from a known open list", async () => {
+    renderPage({}, listsWithNakup, {}, openFrom("/list-editor/u1/nakup"));
+    expect(screen.getByText("Späť na Nákup")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Späť na Nákup" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: backLabel }));
-    expect(mockNavigate).toHaveBeenCalledWith(-1);
+    expect(mockNavigate).toHaveBeenCalledWith("/list-editor/u1/nakup");
   });
 
-  it("falls back to the all-lists view when profile was opened directly (no in-app history)", async () => {
-    renderPage();
-    await userEvent.click(screen.getByRole("button", { name: backLabel }));
+  it("falls back to the all-lists view when the origin list is not among the user's lists", async () => {
+    renderPage({}, listsWithNakup, {}, openFrom("/list-editor/u9/unknown"));
+    expect(screen.getByText(allListsLabel)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: allListsLabel }));
+    expect(mockNavigate).toHaveBeenCalledWith("/list-editor");
+  });
+
+  it("shows the all-lists label when opened from the all-lists view itself", async () => {
+    renderPage({}, listsWithNakup, {}, openFrom("/list-editor"));
+    await userEvent.click(screen.getByRole("button", { name: allListsLabel }));
     expect(mockNavigate).toHaveBeenCalledWith("/list-editor");
   });
 });

@@ -173,6 +173,7 @@
   "userMenu.profile": "Profile",
   "profile.title": "Profile",
   "profile.accountInfo": "Account",
+  "profile.backToList": "Back to {{name}}",
   "profile.email": "Email: {{email}}",
   "profile.logout": "Log out",
   "profile.nicknameTitle": "Nickname",

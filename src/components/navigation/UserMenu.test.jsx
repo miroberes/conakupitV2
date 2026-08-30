@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it, vi } from "vitest";
 import "../../i18n";
@@ -72,5 +72,33 @@ describe("UserMenu", () => {
   it("renders a different displayed nickname than a plain email local-part when given one with different casing", () => {
     renderUserMenu({ nickname: "Zuzka22" });
     expect(screen.getByText("Zuzka22")).toBeInTheDocument();
+  });
+
+  it("passes the current route to /profile as location.state.from, so the profile page can offer a labelled way back", async () => {
+    function LocationProbe() {
+      const location = useLocation();
+      return <div data-testid="probe">{JSON.stringify(location.state)}</div>;
+    }
+
+    render(
+      <MemoryRouter initialEntries={["/list-editor/u1/nakup"]}>
+        <ThemeProvider theme={theme}>
+          <Routes>
+            <Route
+              path="/list-editor/u1/nakup"
+              element={<UserMenu nickname="alice" close={() => {}} />}
+            />
+            <Route path="/profile" element={<LocationProbe />} />
+          </Routes>
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(screen.getByText("alice"));
+    await userEvent.click(screen.getByText("Profil"));
+
+    expect(screen.getByTestId("probe")).toHaveTextContent(
+      '{"from":"/list-editor/u1/nakup"}',
+    );
   });
 });
