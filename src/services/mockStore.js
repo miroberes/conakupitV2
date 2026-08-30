@@ -984,6 +984,10 @@ export function createListInvite(
 ) {
   ensureStore();
   const id = `${listId}_${toEmailKey}`;
+  const existing = listInvitesById.get(id);
+  // Mirrors listInvites.real: a still-pending invite is left untouched; a
+  // declined/accepted one is replaced with a fresh pending invite.
+  if (existing && existing.status === "pending") return id;
   listInvitesById.set(id, {
     id,
     listId,

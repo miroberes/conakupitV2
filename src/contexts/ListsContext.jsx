@@ -255,7 +255,7 @@ export function ListsProvider({ children }) {
   };
 
   const deleteList = async (listId) => {
-    await serviceDeleteList(listId);
+    await serviceDeleteList(listId, user?.uid);
 
     if (currentListId === listId) {
       setCurrentListId(null);

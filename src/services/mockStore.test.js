@@ -1304,6 +1304,63 @@ describe("mockStore listInvites", () => {
     store.declineListInvite(id);
     expect(incoming).toEqual([]);
   });
+
+  it("re-inviting after a decline replaces the declined invite with a fresh pending one", () => {
+    const { alice, listId } = seedOwnedList("Zoznam re-invite", "zoznam-ri");
+
+    let incoming;
+    store.subscribeToIncomingListInvites("bob@example.com", (data) => {
+      incoming = data;
+    });
+
+    const id = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    store.declineListInvite(id);
+    expect(incoming).toEqual([]);
+
+    const reId = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    expect(reId).toBe(id);
+    expect(incoming).toHaveLength(1);
+    expect(incoming[0]).toMatchObject({ id, status: "pending" });
+  });
+
+  it("re-inviting while an invite is still pending keeps a single pending invite", () => {
+    const { alice, listId } = seedOwnedList("Zoznam pending-noop", "zoznam-pn");
+
+    const id = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    const again = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    expect(again).toBe(id);
+
+    let incoming;
+    store.subscribeToIncomingListInvites("bob@example.com", (data) => {
+      incoming = data;
+    });
+    expect(incoming).toHaveLength(1);
+    expect(incoming[0]).toMatchObject({ id, status: "pending" });
+  });
 });
 
 describe("createListWithItems", () => {

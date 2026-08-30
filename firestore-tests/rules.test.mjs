@@ -571,6 +571,32 @@ describe("listInvites/{inviteId} rules", () => {
       );
     });
 
+    it("lets the owner query their list's invites scoped by fromUid (deleteList cascade)", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertSucceeds(
+        getDocs(
+          query(
+            collection(db, "listInvites"),
+            where("listId", "==", LIST_ID),
+            where("fromUid", "==", OWNER_UID),
+          ),
+        ),
+      );
+    });
+
+    it("denies an unscoped where(listId) query — the read rule needs fromUid/toEmailKey", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertFails(
+        getDocs(
+          query(collection(db, "listInvites"), where("listId", "==", LIST_ID)),
+        ),
+      );
+    });
+
     it("lets the addressee accept (pending -> accepted, status+respondedAt only)", async () => {
       const db = testEnv
         .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
@@ -616,6 +642,52 @@ describe("listInvites/{inviteId} rules", () => {
         .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
         .firestore();
       await assertFails(deleteDoc(doc(db, "listInvites", INVITE_ID)));
+    });
+  });
+
+  describe("re-inviting after a decline", () => {
+    beforeEach(async () => {
+      await seed(async (db) => {
+        await setDoc(doc(db, "listInvites", INVITE_ID), {
+          ...validInvite(),
+          status: "declined",
+          respondedAt: serverTimestamp(),
+        });
+      });
+    });
+
+    it("rejects the owner overwriting the declined doc via setDoc (routes through update)", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertFails(
+        setDoc(doc(db, "listInvites", INVITE_ID), validInvite()),
+      );
+    });
+
+    it("lets the owner find the declined doc via the fromUid-scoped query (no status filter)", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertSucceeds(
+        getDocs(
+          query(
+            collection(db, "listInvites"),
+            where("listId", "==", LIST_ID),
+            where("fromUid", "==", OWNER_UID),
+          ),
+        ),
+      );
+    });
+
+    it("lets the owner delete the declined doc then create a fresh pending one", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertSucceeds(deleteDoc(doc(db, "listInvites", INVITE_ID)));
+      await assertSucceeds(
+        setDoc(doc(db, "listInvites", INVITE_ID), validInvite()),
+      );
     });
   });
 });

@@ -16,7 +16,7 @@ vi.mock("firebase/firestore", () => ({
   setDoc: vi.fn(),
   writeBatch: vi.fn(),
   serverTimestamp: vi.fn(() => "SERVER_TIMESTAMP"),
-  query: vi.fn((ref) => ref),
+  query: vi.fn((ref, ...clauses) => ({ ...ref, __clauses: clauses })),
   where: vi.fn((field, op, value) => ({ __type: "where", field, op, value })),
 }));
 vi.mock("../firebase", () => ({ getFirebaseDb: vi.fn(() => ({})) }));
@@ -25,7 +25,9 @@ import {
   getDocs,
   deleteDoc,
   doc,
+  query,
   setDoc,
+  where,
   writeBatch,
 } from "firebase/firestore";
 import { createListWithItems, deleteList } from "./lists.real";
@@ -103,7 +105,7 @@ describe("lists.real deleteList cascade", () => {
   it("deletes every item's notes, then every item, then the list doc last", async () => {
     seedItemsWithNotes("list-1", { "item-a": 1, "item-b": 2 });
 
-    await deleteList("list-1");
+    await deleteList("list-1", "owner-uid");
 
     const allDeletedPaths = batchCommits.flat();
     const noteDeletes = allDeletedPaths.filter((p) => p.includes("/notes/"));
@@ -122,7 +124,7 @@ describe("lists.real deleteList cascade", () => {
   it("chunks note deletes across multiple batches to stay under the 500-op limit", async () => {
     seedItemsWithNotes("list-2", { "item-a": 300, "item-b": 300 });
 
-    await deleteList("list-2");
+    await deleteList("list-2", "owner-uid");
 
     const noteCommits = batchCommits.filter((paths) =>
       paths.every((p) => p.includes("/notes/")),
@@ -135,7 +137,7 @@ describe("lists.real deleteList cascade", () => {
   it("deletes the list doc even when it has no items", async () => {
     seedItemsWithNotes("list-3", {});
 
-    await deleteList("list-3");
+    await deleteList("list-3", "owner-uid");
 
     expect(batchCommits).toHaveLength(0);
     expect(deleteDoc).toHaveBeenCalledWith({
@@ -151,7 +153,7 @@ describe("lists.real deleteList cascade", () => {
       "list-X_b@x.com",
     ]);
 
-    await deleteList("list-X");
+    await deleteList("list-X", "owner-uid");
 
     const allDeletedPaths = batchCommits.flat();
     expect(allDeletedPaths).toContain("listInvites/list-X_a@x.com");
@@ -160,6 +162,19 @@ describe("lists.real deleteList cascade", () => {
       type: "deleteDoc",
       path: "lists/list-X",
     });
+  });
+
+  it("scopes the listInvites cascade query by fromUid so the read rule permits it", async () => {
+    seedItemsWithNotes("list-Y", { "item-a": 0 }, ["list-Y_a@x.com"]);
+
+    await deleteList("list-Y", "owner-uid");
+
+    expect(query).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "listInvites" }),
+      { __type: "where", field: "listId", op: "==", value: "list-Y" },
+      { __type: "where", field: "fromUid", op: "==", value: "owner-uid" },
+    );
+    expect(where).toHaveBeenCalledWith("fromUid", "==", "owner-uid");
   });
 });
 

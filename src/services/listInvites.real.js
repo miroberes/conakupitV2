@@ -2,6 +2,7 @@ import {
   arrayUnion,
   collection,
   doc,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -30,8 +31,31 @@ export async function createListInvite(
   fromNickname,
   toEmailKey,
 ) {
+  const db = getFirebaseDb();
   const id = inviteId(listId, toEmailKey);
-  await setDoc(doc(getFirebaseDb(), "listInvites", id), {
+  const ref = doc(db, "listInvites", id);
+
+  // The id is deterministic, so a declined/accepted invite from an earlier
+  // round still occupies this path. setDoc over it is an update, which the
+  // rules only allow the addressee to perform — the owner would get
+  // permission-denied and could never re-invite. Clear the stale doc first
+  // (the owner has delete rights on their own invite); a still-pending invite
+  // needs no action. A plain get on a maybe-absent doc is itself denied by the
+  // read rule, so look via the owner-scoped query the rules do permit.
+  const prior = await getDocs(
+    query(
+      collection(db, "listInvites"),
+      where("listId", "==", listId),
+      where("fromUid", "==", fromUid),
+    ),
+  );
+  const stale = prior.docs.find((d) => d.data().toEmailKey === toEmailKey);
+  if (stale) {
+    if (stale.data().status === "pending") return id;
+    await deleteDoc(ref);
+  }
+
+  await setDoc(ref, {
     listId,
     listName,
     fromUid,

@@ -498,7 +498,7 @@ describe("ListsContext deleteList", () => {
 
     await userEvent.click(screen.getByText("delete"));
 
-    expect(deleteList).toHaveBeenCalledWith("list-1");
+    expect(deleteList).toHaveBeenCalledWith("list-1", "test-uid");
     expect(screen.getByTestId("error")).toHaveTextContent("");
   });
 });
