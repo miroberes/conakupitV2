@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
@@ -14,6 +15,8 @@ import { hasSlugCollision, slugify } from "../utils/slug";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import Spinner from "../components/ui/Spinner";
+import IconButton from "../components/ui/IconButton";
+import { BackIcon } from "../components/ui/icons";
 import { toMillis } from "../utils/hasUnreadNotes";
 
 const Page = styled.div`
@@ -23,6 +26,16 @@ const Page = styled.div`
   display: flex;
   flex-direction: column;
   gap: ${(props) => props.theme.space.xl};
+`;
+
+// Mirrors the header row on an open list (ListDetailsPage) so the
+// back-to-lists control looks and sits the same on both pages.
+const HeaderRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 12px;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
 `;
 
 const Card = styled.section`
@@ -303,6 +316,8 @@ function BackupCard({ t }) {
 
 function ProfilePage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
   const {
     user,
     profile,
@@ -337,145 +352,166 @@ function ProfilePage() {
     loadDeletionManifest();
   };
 
+  // Return to wherever the user came from. `location.key === "default"`
+  // means this is the first history entry (profile opened directly, e.g.
+  // a bookmark or refresh), so there is nothing to go back to - fall
+  // back to the all-lists view rather than leaving the app.
+  const handleBack = () => {
+    if (location.key === "default") {
+      navigate("/list-editor");
+    } else {
+      navigate(-1);
+    }
+  };
+
   return (
-    <Page>
-      <Card>
-        <CardTitle>{t("profile.accountInfo")}</CardTitle>
-        <p>{t("profile.email", { email: user.email })}</p>
-        <LogoutButtonWrap>
-          <Button visible btnType="ghost" clicked={logout}>
-            {t("profile.logout")}
-          </Button>
-        </LogoutButtonWrap>
-      </Card>
+    <>
+      <HeaderRow>
+        <IconButton
+          icon={BackIcon}
+          altName={t("list.backToAll")}
+          clicked={handleBack}
+        />
+      </HeaderRow>
+      <Page>
+        <Card>
+          <CardTitle>{t("profile.accountInfo")}</CardTitle>
+          <p>{t("profile.email", { email: user.email })}</p>
+          <LogoutButtonWrap>
+            <Button visible btnType="ghost" clicked={logout}>
+              {t("profile.logout")}
+            </Button>
+          </LogoutButtonWrap>
+        </Card>
 
-      <NicknameCard profile={profile} t={t} />
+        <NicknameCard profile={profile} t={t} />
 
-      <BackupCard t={t} />
+        <BackupCard t={t} />
 
-      <DangerCard>
-        <CardTitle>{t("profile.dangerZone")}</CardTitle>
+        <DangerCard>
+          <CardTitle>{t("profile.dangerZone")}</CardTitle>
 
-        {deleteAccountError && <ErrorText>{deleteAccountError}</ErrorText>}
+          {deleteAccountError && <ErrorText>{deleteAccountError}</ErrorText>}
 
-        {allDataDeleted ? (
-          <>
-            <p>{t("profile.dataAlreadyDeletedTitle")}</p>
-            <p>
-              {t("profile.dataAlreadyDeletedBody", {
-                date: profile.dataDeletedAt
-                  ? new Date(toMillis(profile.dataDeletedAt)).toLocaleString()
-                  : "",
-              })}
-            </p>
-            <Input
-              type="password"
-              placeholder={t("profile.passwordConfirmLabel")}
-              value={password}
-              inputChanged={(e) => setPassword(e.target.value)}
-            />
-            <ButtonRow>
-              <Button
-                visible
-                btnType="warning"
-                disabled={deletingAccount || password.length === 0}
-                clicked={() => deleteAccount(password)}
-              >
-                {t("profile.finishDeleteAccount")}
-              </Button>
-            </ButtonRow>
-          </>
-        ) : requestedAt ? (
-          <>
-            <p>{t("profile.deleteAccountInProgress")}</p>
-            <DeletionPreview
-              manifest={deletionManifest}
-              loading={loadingDeletionManifest}
-              t={t}
-            />
-            <Input
-              type="password"
-              placeholder={t("profile.passwordConfirmLabel")}
-              value={password}
-              inputChanged={(e) => setPassword(e.target.value)}
-            />
-            <ButtonRow>
-              <Button
-                visible
-                btnType="ghost"
-                disabled={deletingAccount}
-                clicked={cancelDeletion}
-              >
-                {t("profile.cancelDeletion")}
-              </Button>
-              <Button
-                visible
-                btnType="warning"
-                disabled={deletingAccount || password.length === 0}
-                clicked={() => deleteAccount(password)}
-              >
-                {t(
-                  deleteAccountError
-                    ? "profile.retryDeletion"
-                    : "profile.resumeDeletion",
-                )}
-              </Button>
-            </ButtonRow>
-          </>
-        ) : !confirmOpen ? (
-          <>
-            <Input
-              type="password"
-              placeholder={t("profile.passwordConfirmLabel")}
-              value={password}
-              inputChanged={(e) => setPassword(e.target.value)}
-            />
-            <ButtonRow>
-              <Button
-                visible
-                btnType="warning"
-                disabled={password.length === 0}
-                clicked={openConfirm}
-              >
-                {t("profile.deleteAccountButton")}
-              </Button>
-            </ButtonRow>
-          </>
-        ) : (
-          <>
-            <p>{t("profile.deleteAccountIntro")}</p>
-            <DeletionPreview
-              manifest={deletionManifest}
-              loading={loadingDeletionManifest}
-              t={t}
-            />
-            <Input
-              type="password"
-              placeholder={t("profile.passwordConfirmLabel")}
-              value={password}
-              inputChanged={(e) => setPassword(e.target.value)}
-            />
-            <ButtonRow>
-              <Button
-                visible
-                btnType="ghost"
-                clicked={() => setConfirmOpen(false)}
-              >
-                {t("profile.deleteAccountCancel")}
-              </Button>
-              <Button
-                visible
-                btnType="warning"
-                disabled={deletingAccount || password.length === 0}
-                clicked={() => deleteAccount(password)}
-              >
-                {t("profile.deleteAccountConfirm")}
-              </Button>
-            </ButtonRow>
-          </>
-        )}
-      </DangerCard>
-    </Page>
+          {allDataDeleted ? (
+            <>
+              <p>{t("profile.dataAlreadyDeletedTitle")}</p>
+              <p>
+                {t("profile.dataAlreadyDeletedBody", {
+                  date: profile.dataDeletedAt
+                    ? new Date(toMillis(profile.dataDeletedAt)).toLocaleString()
+                    : "",
+                })}
+              </p>
+              <Input
+                type="password"
+                placeholder={t("profile.passwordConfirmLabel")}
+                value={password}
+                inputChanged={(e) => setPassword(e.target.value)}
+              />
+              <ButtonRow>
+                <Button
+                  visible
+                  btnType="warning"
+                  disabled={deletingAccount || password.length === 0}
+                  clicked={() => deleteAccount(password)}
+                >
+                  {t("profile.finishDeleteAccount")}
+                </Button>
+              </ButtonRow>
+            </>
+          ) : requestedAt ? (
+            <>
+              <p>{t("profile.deleteAccountInProgress")}</p>
+              <DeletionPreview
+                manifest={deletionManifest}
+                loading={loadingDeletionManifest}
+                t={t}
+              />
+              <Input
+                type="password"
+                placeholder={t("profile.passwordConfirmLabel")}
+                value={password}
+                inputChanged={(e) => setPassword(e.target.value)}
+              />
+              <ButtonRow>
+                <Button
+                  visible
+                  btnType="ghost"
+                  disabled={deletingAccount}
+                  clicked={cancelDeletion}
+                >
+                  {t("profile.cancelDeletion")}
+                </Button>
+                <Button
+                  visible
+                  btnType="warning"
+                  disabled={deletingAccount || password.length === 0}
+                  clicked={() => deleteAccount(password)}
+                >
+                  {t(
+                    deleteAccountError
+                      ? "profile.retryDeletion"
+                      : "profile.resumeDeletion",
+                  )}
+                </Button>
+              </ButtonRow>
+            </>
+          ) : !confirmOpen ? (
+            <>
+              <Input
+                type="password"
+                placeholder={t("profile.passwordConfirmLabel")}
+                value={password}
+                inputChanged={(e) => setPassword(e.target.value)}
+              />
+              <ButtonRow>
+                <Button
+                  visible
+                  btnType="warning"
+                  disabled={password.length === 0}
+                  clicked={openConfirm}
+                >
+                  {t("profile.deleteAccountButton")}
+                </Button>
+              </ButtonRow>
+            </>
+          ) : (
+            <>
+              <p>{t("profile.deleteAccountIntro")}</p>
+              <DeletionPreview
+                manifest={deletionManifest}
+                loading={loadingDeletionManifest}
+                t={t}
+              />
+              <Input
+                type="password"
+                placeholder={t("profile.passwordConfirmLabel")}
+                value={password}
+                inputChanged={(e) => setPassword(e.target.value)}
+              />
+              <ButtonRow>
+                <Button
+                  visible
+                  btnType="ghost"
+                  clicked={() => setConfirmOpen(false)}
+                >
+                  {t("profile.deleteAccountCancel")}
+                </Button>
+                <Button
+                  visible
+                  btnType="warning"
+                  disabled={deletingAccount || password.length === 0}
+                  clicked={() => deleteAccount(password)}
+                >
+                  {t("profile.deleteAccountConfirm")}
+                </Button>
+              </ButtonRow>
+            </>
+          )}
+        </DangerCard>
+      </Page>
+    </>
   );
 }
 

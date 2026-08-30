@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import "../i18n";
 import { useAuth } from "../contexts/AuthContext";
 import { useCatalog } from "../contexts/CatalogContext";
@@ -13,6 +13,16 @@ import ProfilePage from "./ProfilePage";
 vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
 vi.mock("../contexts/ListsContext", () => ({ useLists: vi.fn() }));
 vi.mock("../contexts/CatalogContext", () => ({ useCatalog: vi.fn() }));
+vi.mock("react-router-dom", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, useNavigate: vi.fn() };
+});
+
+let mockNavigate;
+beforeEach(() => {
+  mockNavigate = vi.fn();
+  useNavigate.mockReturnValue(mockNavigate);
+});
 
 const baseAuth = {
   user: { uid: "u1", email: "bob@example.com" },
@@ -48,12 +58,13 @@ function renderPage(
   overrides = {},
   listsOverrides = {},
   catalogOverrides = {},
+  routerProps = {},
 ) {
   useAuth.mockReturnValue({ ...baseAuth, ...overrides });
   useLists.mockReturnValue({ ...baseLists, ...listsOverrides });
   useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
   return render(
-    <MemoryRouter>
+    <MemoryRouter {...routerProps}>
       <ThemeProvider theme={theme}>
         <ProfilePage />
       </ThemeProvider>
@@ -228,6 +239,35 @@ describe("ProfilePage", () => {
   it("shows the deleteAccountError when present", () => {
     renderPage({ deleteAccountError: "niečo zlyhalo" });
     expect(screen.getByText("niečo zlyhalo")).toBeInTheDocument();
+  });
+});
+
+describe("ProfilePage back-to-lists button", () => {
+  const backLabel = "Späť na všetky zoznamy";
+
+  it("renders a back button labelled like the open-list back control", () => {
+    renderPage();
+    expect(screen.getByRole("button", { name: backLabel })).toBeInTheDocument();
+  });
+
+  it("returns to the previous page when profile was opened from another in-app page", async () => {
+    renderPage(
+      {},
+      {},
+      {},
+      {
+        initialEntries: ["/list-editor", "/profile"],
+        initialIndex: 1,
+      },
+    );
+    await userEvent.click(screen.getByRole("button", { name: backLabel }));
+    expect(mockNavigate).toHaveBeenCalledWith(-1);
+  });
+
+  it("falls back to the all-lists view when profile was opened directly (no in-app history)", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: backLabel }));
+    expect(mockNavigate).toHaveBeenCalledWith("/list-editor");
   });
 });
 
