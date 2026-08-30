@@ -7,7 +7,6 @@ import {
   deleteField,
   doc,
   getDocs,
-  limit,
   onSnapshot,
   orderBy,
   query,
@@ -93,7 +92,7 @@ async function deleteRefsInChunks(db, refs) {
   }
 }
 
-export async function deleteList(listId) {
+export async function deleteList(listId, ownerUid) {
   const db = getFirebaseDb();
   const itemsSnap = await getDocs(collection(db, "lists", listId, "items"));
 
@@ -116,6 +115,23 @@ export async function deleteList(listId) {
 
   await deleteRefsInChunks(db, noteRefs);
   await deleteRefsInChunks(db, itemRefs);
+
+  // Must filter by fromUid too: the listInvites read rule only permits the
+  // sender (or the addressee) to see a doc, so a where("listId") query alone is
+  // rejected outright by Firestore. Every invite for this list has
+  // fromUid == the list owner (enforced on create), and only the owner reaches
+  // deleteList, so scoping to ownerUid returns the full set.
+  const invitesSnap = await getDocs(
+    query(
+      collection(db, "listInvites"),
+      where("listId", "==", listId),
+      where("fromUid", "==", ownerUid),
+    ),
+  );
+  const inviteRefs = [];
+  invitesSnap.forEach((inviteDoc) => inviteRefs.push(inviteDoc.ref));
+  await deleteRefsInChunks(db, inviteRefs);
+
   await deleteDoc(doc(db, "lists", listId));
 }
 
@@ -217,25 +233,6 @@ export async function deleteItem(listId, itemId) {
   notesSnap.forEach((noteDoc) => batch.delete(noteDoc.ref));
   batch.delete(doc(db, "lists", listId, "items", itemId));
   await batch.commit();
-}
-
-export async function findUserByEmail(email) {
-  const usersQuery = query(
-    collection(getFirebaseDb(), "users"),
-    where("email", "==", email),
-    limit(1),
-  );
-  const snapshot = await getDocs(usersQuery);
-  if (snapshot.empty) return null;
-  const userDoc = snapshot.docs[0];
-  return { uid: userDoc.id, email: userDoc.data().email };
-}
-
-export async function shareList(listId, inviteeUid) {
-  await updateDoc(doc(getFirebaseDb(), "lists", listId), {
-    [`sharedWith.${inviteeUid}`]: true,
-    members: arrayUnion(inviteeUid),
-  });
 }
 
 export async function removeShare(listId, uid) {

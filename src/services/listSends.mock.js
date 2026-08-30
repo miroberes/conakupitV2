@@ -1,17 +1,23 @@
 import * as store from "./mockStore";
 
-export function subscribeToIncomingListSends(uid, onNext) {
-  return store.subscribeToIncomingListSends(uid, onNext);
+export function subscribeToIncomingListSends(emailKey, onNext) {
+  return store.subscribeToIncomingListSends(emailKey, onNext);
 }
 
 export async function createListSend(
   fromUid,
   fromNickname,
-  toUid,
+  toEmailKey,
   listName,
   items,
 ) {
-  return store.createListSend(fromUid, fromNickname, toUid, listName, items);
+  return store.createListSend(
+    fromUid,
+    fromNickname,
+    toEmailKey,
+    listName,
+    items,
+  );
 }
 
 export async function declineListSend(sendId) {

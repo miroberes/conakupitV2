@@ -411,6 +411,29 @@ describe("mockStore lists and items", () => {
     expect(notesAfterDelete).toEqual({});
   });
 
+  it("deletes a list's pending invites when the list is deleted", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    store.createList(alice.uid, "Zoznam s pozvankou");
+    const listId = Object.keys(aliceLists).find(
+      (id) => aliceLists[id].listName === "Zoznam s pozvankou",
+    );
+
+    store.createListInvite(listId, "Nákup", alice.uid, "owner", "x@y.com");
+
+    let incoming;
+    store.subscribeToIncomingListInvites("x@y.com", (data) => {
+      incoming = data;
+    });
+    expect(incoming).toHaveLength(1);
+
+    store.deleteList(listId);
+    expect(incoming).toEqual([]);
+  });
+
   it("shares a list with another user and can remove that share", () => {
     const alice = store.findUserByEmail("alice@example.com");
     const bob = store.findUserByEmail("bob@example.com");
@@ -1068,18 +1091,17 @@ describe("mockStore nicknames", () => {
 describe("mockStore list sends", () => {
   it("only surfaces a pending send to its intended recipient", () => {
     const alice = store.findUserByEmail("alice@example.com");
-    const bob = store.findUserByEmail("bob@example.com");
 
     let bobSends;
     let aliceSends;
-    store.subscribeToIncomingListSends(bob.uid, (data) => {
+    store.subscribeToIncomingListSends("bob@example.com", (data) => {
       bobSends = data;
     });
-    store.subscribeToIncomingListSends(alice.uid, (data) => {
+    store.subscribeToIncomingListSends("alice@example.com", (data) => {
       aliceSends = data;
     });
 
-    store.createListSend(alice.uid, "alice", bob.uid, "Chalupa", [
+    store.createListSend(alice.uid, "alice", "bob@example.com", "Chalupa", [
       { text: "Stan", categoryName: null },
     ]);
 
@@ -1087,7 +1109,7 @@ describe("mockStore list sends", () => {
     expect(bobSends[0]).toMatchObject({
       fromUid: alice.uid,
       fromNickname: "alice",
-      toUid: bob.uid,
+      toEmailKey: "bob@example.com",
       listName: "Chalupa",
       status: "pending",
     });
@@ -1190,6 +1212,132 @@ describe("mockStore list sends", () => {
     });
     const [item] = Object.values(newListItems);
     expect(item.categoryId).toBeUndefined();
+  });
+});
+
+describe("mockStore listInvites", () => {
+  function seedOwnedList(name, slug) {
+    const alice = store.findUserByEmail("alice@example.com");
+    let aliceLists;
+    store.subscribeToLists(alice.uid, (data) => {
+      aliceLists = data;
+    });
+    store.createList(alice.uid, name, slug);
+    const listId = Object.keys(aliceLists).find(
+      (id) => aliceLists[id].listName === name,
+    );
+    return { alice, listId, getLists: () => aliceLists };
+  }
+
+  it("surfaces a pending invite to the addressed email, then acceptListInvite self-joins the list and clears it", () => {
+    const { alice, listId, getLists } = seedOwnedList(
+      "Zoznam na pozvanie",
+      "zoznam-na-pozvanie",
+    );
+
+    const id = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    expect(id).toBe(`${listId}_bob@example.com`);
+
+    let incoming;
+    store.subscribeToIncomingListInvites("bob@example.com", (data) => {
+      incoming = data;
+    });
+    expect(incoming).toHaveLength(1);
+    expect(incoming[0]).toMatchObject({
+      id,
+      listId,
+      status: "pending",
+      toEmailKey: "bob@example.com",
+    });
+
+    store.acceptListInvite(id, listId, "bob-uid");
+
+    expect(getLists()[listId].members).toContain("bob-uid");
+    expect(getLists()[listId].sharedWith["bob-uid"]).toBe(true);
+    expect(incoming).toEqual([]);
+  });
+
+  it("declineListInvite removes the invite from the incoming subscription", () => {
+    const { alice, listId } = seedOwnedList("Zoznam odmietnutie", "zoznam-od");
+
+    let incoming;
+    store.subscribeToIncomingListInvites("bob@example.com", (data) => {
+      incoming = data;
+    });
+    const id = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    expect(incoming).toHaveLength(1);
+
+    store.declineListInvite(id);
+    expect(incoming).toEqual([]);
+  });
+
+  it("re-inviting after a decline replaces the declined invite with a fresh pending one", () => {
+    const { alice, listId } = seedOwnedList("Zoznam re-invite", "zoznam-ri");
+
+    let incoming;
+    store.subscribeToIncomingListInvites("bob@example.com", (data) => {
+      incoming = data;
+    });
+
+    const id = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    store.declineListInvite(id);
+    expect(incoming).toEqual([]);
+
+    const reId = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    expect(reId).toBe(id);
+    expect(incoming).toHaveLength(1);
+    expect(incoming[0]).toMatchObject({ id, status: "pending" });
+  });
+
+  it("re-inviting while an invite is still pending keeps a single pending invite", () => {
+    const { alice, listId } = seedOwnedList("Zoznam pending-noop", "zoznam-pn");
+
+    const id = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    const again = store.createListInvite(
+      listId,
+      "Nákup",
+      alice.uid,
+      "owner",
+      "bob@example.com",
+    );
+    expect(again).toBe(id);
+
+    let incoming;
+    store.subscribeToIncomingListInvites("bob@example.com", (data) => {
+      incoming = data;
+    });
+    expect(incoming).toHaveLength(1);
+    expect(incoming[0]).toMatchObject({ id, status: "pending" });
   });
 });
 

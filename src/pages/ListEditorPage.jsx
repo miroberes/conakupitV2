@@ -8,7 +8,9 @@ import { useCatalog } from "../contexts/CatalogContext";
 import ListOfLists from "../components/lists/ListOfLists";
 import ListModal from "../components/modals/ListModal";
 import IncomingListSends from "../components/lists/IncomingListSends";
+import IncomingListInvites from "../components/lists/IncomingListInvites";
 import { isNameTooShort } from "../utils/listValidation";
+import { toUserMessage } from "../utils/errorMessage";
 import { hasSlugCollision, slugify } from "../utils/slug";
 
 const ErrorText = styled.p`
@@ -48,6 +50,9 @@ function ListEditorPage() {
     incomingListSends,
     acceptListSend,
     declineListSend,
+    incomingListInvites,
+    acceptListInvite,
+    declineListInvite,
   } = useLists();
   const {
     resolveOwnCategoryId,
@@ -61,6 +66,7 @@ function ListEditorPage() {
   const [isListModalVisible, setIsListModalVisible] = useState(false);
   const [localError, setLocalError] = useState(null);
   const [respondingSendId, setRespondingSendId] = useState(null);
+  const [respondingInviteId, setRespondingInviteId] = useState(null);
 
   if (!user) {
     return (
@@ -128,7 +134,7 @@ function ListEditorPage() {
     try {
       await declineListSend(sendId);
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     } finally {
       setRespondingSendId(null);
     }
@@ -180,9 +186,35 @@ function ListEditorPage() {
 
       await acceptListSend(send.id, resolvedItems, send.listName, slug);
     } catch (err) {
-      setLocalError(err.message);
+      setLocalError(toUserMessage(err, t));
     } finally {
       setRespondingSendId(null);
+    }
+  };
+
+  const acceptInviteHandler = async (invite) => {
+    setRespondingInviteId(invite.id);
+    setLocalError(null);
+    clearListsError();
+    try {
+      await acceptListInvite(invite);
+    } catch (err) {
+      setLocalError(toUserMessage(err, t));
+    } finally {
+      setRespondingInviteId(null);
+    }
+  };
+
+  const declineInviteHandler = async (inviteId) => {
+    setRespondingInviteId(inviteId);
+    setLocalError(null);
+    clearListsError();
+    try {
+      await declineListInvite(inviteId);
+    } catch (err) {
+      setLocalError(toUserMessage(err, t));
+    } finally {
+      setRespondingInviteId(null);
     }
   };
 
@@ -202,6 +234,13 @@ function ListEditorPage() {
         listModalInputChangeHandler={(e) => setNewListName(e.target.value)}
         listNameModalInputValue={newListName}
         onListSubmit={listCreateSubmitHandler}
+      />
+
+      <IncomingListInvites
+        invites={incomingListInvites}
+        respondingId={respondingInviteId}
+        onAccept={acceptInviteHandler}
+        onDecline={declineInviteHandler}
       />
 
       <IncomingListSends

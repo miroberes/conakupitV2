@@ -16,13 +16,11 @@ import {
   deleteItem as serviceDeleteItem,
   deleteList as serviceDeleteList,
   deleteNote as serviceDeleteNote,
-  findUserByEmail,
   markItemDone as serviceMarkItemDone,
   markItemUndone as serviceMarkItemUndone,
   markNotesUnread as serviceMarkNotesUnread,
   markNotesViewed as serviceMarkNotesViewed,
   removeShare as serviceRemoveShare,
-  shareList as serviceShareList,
   subscribeToItems,
   subscribeToLists,
   subscribeToNotes,
@@ -35,7 +33,14 @@ import {
   declineListSend as serviceDeclineListSend,
   subscribeToIncomingListSends,
 } from "../services/listSends";
+import {
+  acceptListInvite as serviceAcceptListInvite,
+  createListInvite,
+  declineListInvite as serviceDeclineListInvite,
+  subscribeToIncomingListInvites,
+} from "../services/listInvites";
 import computeUnreadNoteItems from "../utils/computeUnreadNoteItems";
+import { normalizeEmailKey } from "../utils/email";
 import { slugify } from "../utils/slug";
 import { useAuth } from "./AuthContext";
 
@@ -53,6 +58,7 @@ export function ListsProvider({ children }) {
   const [loadingItems, setLoadingItems] = useState(false);
   const [listsError, setListsError] = useState(null);
   const [incomingListSends, setIncomingListSends] = useState([]);
+  const [incomingListInvites, setIncomingListInvites] = useState([]);
 
   const itemsUnsubRef = useRef(null);
   const [otherListsItems, setOtherListsItems] = useState({});
@@ -90,7 +96,7 @@ export function ListsProvider({ children }) {
   }, [user]);
 
   useEffect(() => {
-    if (!user) {
+    if (!user?.email) {
       // Mirrors the existing `lists` subscription effect above: resetting
       // to empty on logout is synchronous by design, and this pattern is
       // already tolerated elsewhere in this file.
@@ -99,8 +105,22 @@ export function ListsProvider({ children }) {
       return undefined;
     }
     const unsubscribe = subscribeToIncomingListSends(
-      user.uid,
+      normalizeEmailKey(user.email),
       setIncomingListSends,
+      (err) => setListsError(err.message),
+    );
+    return () => unsubscribe();
+  }, [user]);
+
+  useEffect(() => {
+    if (!user?.email) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIncomingListInvites([]);
+      return undefined;
+    }
+    const unsubscribe = subscribeToIncomingListInvites(
+      normalizeEmailKey(user.email),
+      setIncomingListInvites,
       (err) => setListsError(err.message),
     );
     return () => unsubscribe();
@@ -234,7 +254,7 @@ export function ListsProvider({ children }) {
   };
 
   const deleteList = async (listId) => {
-    await serviceDeleteList(listId);
+    await serviceDeleteList(listId, user?.uid);
 
     if (currentListId === listId) {
       setCurrentListId(null);
@@ -371,16 +391,20 @@ export function ListsProvider({ children }) {
   };
 
   const shareList = async (listId, email) => {
-    const invitee = await findUserByEmail(email);
-    if (!invitee) {
-      setListsError(t("share.userNotFound"));
-      return;
+    if (!user) return;
+    if (!profile?.nickname) throw new Error(t("share.profileNotReady"));
+    const toEmailKey = normalizeEmailKey(email);
+    if (toEmailKey === normalizeEmailKey(user.email)) {
+      throw new Error(t("share.cannotShareWithSelf"));
     }
-    if (invitee.uid === user.uid) {
-      setListsError(t("share.cannotShareWithSelf"));
-      return;
-    }
-    await serviceShareList(listId, invitee.uid);
+    const listName = lists?.[listId]?.listName ?? currentListName ?? "";
+    await createListInvite(
+      listId,
+      listName,
+      user.uid,
+      profile.nickname,
+      toEmailKey,
+    );
   };
 
   const removeShare = async (listId, uid) => {
@@ -388,23 +412,34 @@ export function ListsProvider({ children }) {
   };
 
   const sendList = async (listName, items, email) => {
-    if (!user || !profile?.nickname) return;
-    const invitee = await findUserByEmail(email);
-    if (!invitee) {
-      setListsError(t("share.userNotFound"));
-      return;
-    }
-    if (invitee.uid === user.uid) {
-      setListsError(t("share.cannotShareWithSelf"));
-      return;
+    if (!user) return;
+    if (!profile?.nickname) throw new Error(t("share.profileNotReady"));
+    const toEmailKey = normalizeEmailKey(email);
+    if (toEmailKey === normalizeEmailKey(user.email)) {
+      throw new Error(t("share.cannotShareWithSelf"));
     }
     await serviceCreateListSend(
       user.uid,
       profile.nickname,
-      invitee.uid,
+      toEmailKey,
       listName,
       items,
     );
+  };
+
+  const acceptListInvite = async (invite) => {
+    if (!user) return;
+    const alreadyMember = Boolean(lists?.[invite.listId]);
+    await serviceAcceptListInvite(
+      invite.id,
+      invite.listId,
+      user.uid,
+      alreadyMember,
+    );
+  };
+
+  const declineListInvite = async (inviteId) => {
+    await serviceDeclineListInvite(inviteId);
   };
 
   const declineListSend = async (sendId) => {
@@ -474,7 +509,10 @@ export function ListsProvider({ children }) {
     shareList,
     removeShare,
     incomingListSends,
+    incomingListInvites,
     sendList,
+    acceptListInvite,
+    declineListInvite,
     declineListSend,
     acceptListSend,
     restoreList,

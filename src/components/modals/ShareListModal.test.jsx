@@ -62,6 +62,9 @@ describe("ShareListModal invite submission", () => {
       "  bob@example.com  ",
     );
     await userEvent.click(screen.getByText("Pozvať"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Poslať pozvánku" }),
+    );
 
     expect(onShare).toHaveBeenCalledWith("list-1", "bob@example.com");
     expect(screen.getByPlaceholderText("e-mailová adresa")).toHaveValue("");
@@ -78,10 +81,49 @@ describe("ShareListModal invite submission", () => {
       "ghost@example.com",
     );
     await userEvent.click(screen.getByText("Pozvať"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Poslať pozvánku" }),
+    );
 
     expect(
       await screen.findByText("Používateľ neexistuje"),
     ).toBeInTheDocument();
+  });
+
+  it("shows an echo confirm before sharing, then calls onShare on confirm", async () => {
+    const { onShare } = renderModal();
+
+    await userEvent.type(
+      screen.getByPlaceholderText("e-mailová adresa"),
+      "bob@example.com",
+    );
+    await userEvent.click(screen.getByText("Pozvať"));
+
+    expect(
+      screen.getByText("Poslať pozvánku na bob@example.com?"),
+    ).toBeInTheDocument();
+    expect(onShare).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Poslať pozvánku" }),
+    );
+
+    expect(onShare).toHaveBeenCalledWith("list-1", "bob@example.com");
+  });
+
+  it("Back returns from the confirm to the input keeping the typed email", async () => {
+    renderModal();
+
+    await userEvent.type(
+      screen.getByPlaceholderText("e-mailová adresa"),
+      "bob@example.com",
+    );
+    await userEvent.click(screen.getByText("Pozvať"));
+    await userEvent.click(screen.getByRole("button", { name: "Späť" }));
+
+    expect(screen.getByPlaceholderText("e-mailová adresa")).toHaveValue(
+      "bob@example.com",
+    );
   });
 });
 

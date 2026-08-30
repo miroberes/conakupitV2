@@ -317,6 +317,7 @@ describe("ListDetailsPage valid list", () => {
       "bob@example.com",
     );
     await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
+    await userEvent.click(screen.getByRole("button", { name: "Odoslať" }));
 
     expect(sendList).toHaveBeenCalledWith(
       "Nákup",
@@ -353,6 +354,7 @@ describe("ListDetailsPage valid list", () => {
       "ghost@example.com",
     );
     await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
+    await userEvent.click(screen.getByRole("button", { name: "Odoslať" }));
 
     expect(
       await screen.findByText("Používateľ neexistuje"),
@@ -387,6 +389,9 @@ describe("ListDetailsPage valid list", () => {
       "ghost@example.com",
     );
     await userEvent.click(screen.getByText("Pozvať"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Poslať pozvánku" }),
+    );
 
     expect(
       await screen.findByText("Používateľ neexistuje"),

@@ -5,12 +5,17 @@ import {
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
 import {
+  collection,
   doc,
   getDoc,
+  getDocs,
+  query,
   setDoc,
   updateDoc,
   deleteField,
+  deleteDoc,
   serverTimestamp,
+  where,
 } from "firebase/firestore";
 import { beforeAll, afterAll, beforeEach, describe, it } from "vitest";
 
@@ -174,12 +179,14 @@ describe("listSends/{sendId} rules", () => {
   const SEND_ID = "send-1";
   const FROM = "sender-uid";
   const TO = "recipient-uid";
+  const FROM_EMAIL = "from@example.com";
+  const TO_EMAIL = "recipient@example.com";
 
   function basePendingSend(overrides = {}) {
     return {
       fromUid: FROM,
       fromNickname: "alice",
-      toUid: TO,
+      toEmailKey: TO_EMAIL,
       listName: "Nákup",
       items: [{ text: "Mlieko", categoryName: null }],
       status: "pending",
@@ -190,24 +197,24 @@ describe("listSends/{sendId} rules", () => {
   }
 
   it("allows the sender to create a pending send to someone else", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
     await assertSucceeds(
       setDoc(doc(senderDb, "listSends", SEND_ID), basePendingSend()),
     );
   });
 
   it("blocks creating a send addressed to yourself", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
     await assertFails(
       setDoc(
         doc(senderDb, "listSends", SEND_ID),
-        basePendingSend({ toUid: FROM }),
+        basePendingSend({ toEmailKey: FROM_EMAIL }),
       ),
     );
   });
 
   it("blocks creating a send that impersonates a different sender", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
     await assertFails(
       setDoc(
         doc(senderDb, "listSends", SEND_ID),
@@ -217,7 +224,7 @@ describe("listSends/{sendId} rules", () => {
   });
 
   it("blocks creating a send that isn't pending", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM).firestore();
+    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
     await assertFails(
       setDoc(
         doc(senderDb, "listSends", SEND_ID),
@@ -234,7 +241,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("lets the recipient accept it", async () => {
-      const recipientDb = testEnv.authenticatedContext(TO).firestore();
+      const recipientDb = testEnv.authenticatedContext(TO, { email: TO_EMAIL }).firestore();
       await assertSucceeds(
         updateDoc(doc(recipientDb, "listSends", SEND_ID), {
           status: "accepted",
@@ -244,7 +251,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("lets the recipient decline it", async () => {
-      const recipientDb = testEnv.authenticatedContext(TO).firestore();
+      const recipientDb = testEnv.authenticatedContext(TO, { email: TO_EMAIL }).firestore();
       await assertSucceeds(
         updateDoc(doc(recipientDb, "listSends", SEND_ID), {
           status: "declined",
@@ -254,7 +261,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks the sender from responding to their own send", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         updateDoc(doc(senderDb, "listSends", SEND_ID), {
           status: "accepted",
@@ -269,7 +276,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks the recipient from altering the item snapshot when responding", async () => {
-      const recipientDb = testEnv.authenticatedContext(TO).firestore();
+      const recipientDb = testEnv.authenticatedContext(TO, { email: TO_EMAIL }).firestore();
       await assertFails(
         updateDoc(doc(recipientDb, "listSends", SEND_ID), {
           status: "accepted",
@@ -282,7 +289,7 @@ describe("listSends/{sendId} rules", () => {
 
   describe("shape validation on create", () => {
     it("blocks a send with listName as a non-string", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -292,7 +299,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with listName as a number", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -302,7 +309,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with fromNickname as a non-string", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -312,7 +319,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with items not a list", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -322,7 +329,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with more than 500 items", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       const tooManyItems = Array(501).fill({ text: "item" });
       await assertFails(
         setDoc(
@@ -333,7 +340,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with respondedAt not null on create", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -343,7 +350,7 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("allows a valid send with exactly 500 items", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM).firestore();
+      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
       const exactItems = Array(500).fill({ text: "item" });
       await assertSucceeds(
         setDoc(
@@ -352,5 +359,456 @@ describe("listSends/{sendId} rules", () => {
         ),
       );
     });
+  });
+
+  it("rejects create when toEmailKey equals the caller's own token email", async () => {
+    const db = testEnv
+      .authenticatedContext(FROM, { email: "from@example.com" })
+      .firestore();
+    await assertFails(
+      setDoc(doc(db, "listSends", "send-self"), {
+        fromUid: FROM,
+        fromNickname: "from",
+        toEmailKey: "from@example.com",
+        listName: "Nákup",
+        items: [],
+        status: "pending",
+        createdAt: serverTimestamp(),
+        respondedAt: null,
+      }),
+    );
+  });
+});
+
+describe("users/{uid} read rules — enumeration lockdown", () => {
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "users", "u-alice"), {
+        email: "alice@example.com",
+        nickname: "alice",
+      });
+    });
+  });
+
+  it("allows an authenticated get by exact uid", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertSucceeds(getDoc(doc(db, "users", "u-alice")));
+  });
+
+  it("denies a collection query (list) by any authenticated user", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertFails(
+      getDocs(query(collection(db, "users"), where("email", "==", "alice@example.com"))),
+    );
+  });
+
+  it("denies an unfiltered collection list", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertFails(getDocs(collection(db, "users")));
+  });
+});
+
+describe("nicknames/{key} — no enumeration", () => {
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "nicknames", "alice"), { uid: "u-alice" });
+    });
+  });
+
+  it("allows an authenticated get by exact key", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertSucceeds(getDoc(doc(db, "nicknames", "alice")));
+  });
+
+  it("denies an unfiltered collection list", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertFails(getDocs(collection(db, "nicknames")));
+  });
+
+  it("denies a filtered collection query", async () => {
+    const db = testEnv.authenticatedContext("someone").firestore();
+    await assertFails(
+      getDocs(query(collection(db, "nicknames"), where("uid", "==", "u-alice"))),
+    );
+  });
+});
+
+describe("listInvites/{inviteId} rules", () => {
+  const LIST_ID = "list-inv-1";
+  const OWNER_UID = "owner-inv";
+  const OWNER_EMAIL = "owner@example.com";
+  const INVITEE_EMAIL = "invitee@example.com";
+  const INVITE_ID = `${LIST_ID}_${INVITEE_EMAIL}`;
+
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "lists", LIST_ID), {
+        listName: "Nákup",
+        listSlug: "nakup",
+        ownerId: OWNER_UID,
+        members: [OWNER_UID],
+        sharedWith: {},
+        createdAt: serverTimestamp(),
+      });
+    });
+  });
+
+  const validInvite = () => ({
+    listId: LIST_ID,
+    listName: "Nákup",
+    fromUid: OWNER_UID,
+    fromNickname: "owner",
+    toEmailKey: INVITEE_EMAIL,
+    status: "pending",
+    createdAt: serverTimestamp(),
+    respondedAt: null,
+  });
+
+  it("lets the list owner create a well-formed invite", async () => {
+    const db = testEnv
+      .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+      .firestore();
+    await assertSucceeds(setDoc(doc(db, "listInvites", INVITE_ID), validInvite()));
+  });
+
+  it("rejects a non-owner creating an invite", async () => {
+    const db = testEnv
+      .authenticatedContext("stranger", { email: "s@example.com" })
+      .firestore();
+    await assertFails(
+      setDoc(doc(db, "listInvites", INVITE_ID), {
+        ...validInvite(),
+        fromUid: "stranger",
+      }),
+    );
+  });
+
+  it("rejects an invite whose id does not equal listId_toEmailKey", async () => {
+    const db = testEnv
+      .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+      .firestore();
+    await assertFails(
+      setDoc(doc(db, "listInvites", `${LIST_ID}_wrong@example.com`), validInvite()),
+    );
+  });
+
+  it("rejects a self-invite (toEmailKey == caller token email)", async () => {
+    const db = testEnv
+      .authenticatedContext(OWNER_UID, { email: INVITEE_EMAIL })
+      .firestore();
+    await assertFails(setDoc(doc(db, "listInvites", INVITE_ID), validInvite()));
+  });
+
+  it("rejects create with status != pending", async () => {
+    const db = testEnv
+      .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+      .firestore();
+    await assertFails(
+      setDoc(doc(db, "listInvites", INVITE_ID), {
+        ...validInvite(),
+        status: "accepted",
+      }),
+    );
+  });
+
+  describe("with a pending invite present", () => {
+    beforeEach(async () => {
+      await seed(async (db) => {
+        await setDoc(doc(db, "listInvites", INVITE_ID), {
+          ...validInvite(),
+          createdAt: serverTimestamp(),
+        });
+      });
+    });
+
+    it("lets the addressee read it by matching token email", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertSucceeds(getDoc(doc(db, "listInvites", INVITE_ID)));
+    });
+
+    it("lets the sender read it", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertSucceeds(getDoc(doc(db, "listInvites", INVITE_ID)));
+    });
+
+    it("denies read to an unrelated user", async () => {
+      const db = testEnv
+        .authenticatedContext("nobody", { email: "nobody@example.com" })
+        .firestore();
+      await assertFails(getDoc(doc(db, "listInvites", INVITE_ID)));
+    });
+
+    it("lets the addressee query pending invites for their own email", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertSucceeds(
+        getDocs(
+          query(
+            collection(db, "listInvites"),
+            where("toEmailKey", "==", INVITEE_EMAIL),
+            where("status", "==", "pending"),
+          ),
+        ),
+      );
+    });
+
+    it("denies a query for someone else's email", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertFails(
+        getDocs(
+          query(
+            collection(db, "listInvites"),
+            where("toEmailKey", "==", "someone.else@example.com"),
+          ),
+        ),
+      );
+    });
+
+    it("lets the owner query their list's invites scoped by fromUid (deleteList cascade)", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertSucceeds(
+        getDocs(
+          query(
+            collection(db, "listInvites"),
+            where("listId", "==", LIST_ID),
+            where("fromUid", "==", OWNER_UID),
+          ),
+        ),
+      );
+    });
+
+    it("denies an unscoped where(listId) query — the read rule needs fromUid/toEmailKey", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertFails(
+        getDocs(
+          query(collection(db, "listInvites"), where("listId", "==", LIST_ID)),
+        ),
+      );
+    });
+
+    it("lets the addressee accept (pending -> accepted, status+respondedAt only)", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertSucceeds(
+        updateDoc(doc(db, "listInvites", INVITE_ID), {
+          status: "accepted",
+          respondedAt: serverTimestamp(),
+        }),
+      );
+    });
+
+    it("rejects the addressee changing any other field", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertFails(
+        updateDoc(doc(db, "listInvites", INVITE_ID), {
+          status: "accepted",
+          fromUid: "invitee-uid",
+        }),
+      );
+    });
+
+    it("rejects a non-addressee updating status", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertFails(
+        updateDoc(doc(db, "listInvites", INVITE_ID), { status: "declined" }),
+      );
+    });
+
+    it("lets the sender delete their own invite (deleteList cascade)", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertSucceeds(deleteDoc(doc(db, "listInvites", INVITE_ID)));
+    });
+
+    it("denies the addressee deleting the invite", async () => {
+      const db = testEnv
+        .authenticatedContext("invitee-uid", { email: INVITEE_EMAIL })
+        .firestore();
+      await assertFails(deleteDoc(doc(db, "listInvites", INVITE_ID)));
+    });
+  });
+
+  describe("re-inviting after a decline", () => {
+    beforeEach(async () => {
+      await seed(async (db) => {
+        await setDoc(doc(db, "listInvites", INVITE_ID), {
+          ...validInvite(),
+          status: "declined",
+          respondedAt: serverTimestamp(),
+        });
+      });
+    });
+
+    it("rejects the owner overwriting the declined doc via setDoc (routes through update)", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertFails(
+        setDoc(doc(db, "listInvites", INVITE_ID), validInvite()),
+      );
+    });
+
+    it("lets the owner find the declined doc via the fromUid-scoped query (no status filter)", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertSucceeds(
+        getDocs(
+          query(
+            collection(db, "listInvites"),
+            where("listId", "==", LIST_ID),
+            where("fromUid", "==", OWNER_UID),
+          ),
+        ),
+      );
+    });
+
+    it("lets the owner delete the declined doc then create a fresh pending one", async () => {
+      const db = testEnv
+        .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
+        .firestore();
+      await assertSucceeds(deleteDoc(doc(db, "listInvites", INVITE_ID)));
+      await assertSucceeds(
+        setDoc(doc(db, "listInvites", INVITE_ID), validInvite()),
+      );
+    });
+  });
+});
+
+describe("lists/{listId} update — self-join via invite", () => {
+  const LIST_ID = "list-join-1";
+  const OWNER_UID = "owner-join";
+  const JOINER_UID = "joiner-uid";
+  const JOINER_EMAIL = "joiner@example.com";
+  const INVITE_ID = `${LIST_ID}_${JOINER_EMAIL}`;
+
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "lists", LIST_ID), {
+        listName: "Nákup",
+        listSlug: "nakup",
+        ownerId: OWNER_UID,
+        members: [OWNER_UID],
+        sharedWith: {},
+        createdAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, "listInvites", INVITE_ID), {
+        listId: LIST_ID,
+        listName: "Nákup",
+        fromUid: OWNER_UID,
+        fromNickname: "owner",
+        toEmailKey: JOINER_EMAIL,
+        status: "pending",
+        createdAt: serverTimestamp(),
+        respondedAt: null,
+      });
+    });
+  });
+
+  const joinerDb = () =>
+    testEnv.authenticatedContext(JOINER_UID, { email: JOINER_EMAIL }).firestore();
+
+  it("lets the addressee add exactly themselves to members + sharedWith", async () => {
+    await assertSucceeds(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+
+  it("rejects the join when the invite is not pending", async () => {
+    await seed(async (db) => {
+      await updateDoc(doc(db, "listInvites", INVITE_ID), { status: "accepted" });
+    });
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+
+  it("rejects the join when there is no invite for that email", async () => {
+    const otherDb = testEnv
+      .authenticatedContext("no-invite-uid", { email: "noinvite@example.com" })
+      .firestore();
+    await assertFails(
+      updateDoc(doc(otherDb, "lists", LIST_ID), {
+        members: [OWNER_UID, "no-invite-uid"],
+        sharedWith: { "no-invite-uid": true },
+      }),
+    );
+  });
+
+  it("rejects adding another uid alongside self", async () => {
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID, "smuggled-uid"],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+
+  it("rejects touching another field during the join", async () => {
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+        listName: "Hijacked",
+      }),
+    );
+  });
+
+  it("rejects the join when the invite fromUid is not the list owner", async () => {
+    await seed(async (db) => {
+      await updateDoc(doc(db, "listInvites", INVITE_ID), { fromUid: "someone-else" });
+    });
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+
+  it("rejects a join whose members diff also removes an existing member", async () => {
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
+  });
+
+  it("rejects the self-join branch when the caller is already a member", async () => {
+    await seed(async (db) => {
+      await updateDoc(doc(db, "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+      });
+    });
+    await assertFails(
+      updateDoc(doc(joinerDb(), "lists", LIST_ID), {
+        members: [OWNER_UID, JOINER_UID],
+        sharedWith: { [JOINER_UID]: true },
+      }),
+    );
   });
 });

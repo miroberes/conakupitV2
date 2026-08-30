@@ -16,8 +16,8 @@ export async function updateList(listId, name, listSlug, notesEnabled) {
   store.updateListName(listId, name, listSlug, notesEnabled);
 }
 
-export async function deleteList(listId) {
-  store.deleteList(listId);
+export async function deleteList(listId, ownerUid) {
+  store.deleteList(listId, ownerUid);
 }
 
 export async function createItem(listId, text, createdBy, categoryId) {
@@ -50,14 +50,6 @@ export async function createNote(listId, itemId, noteText, uid, nickname) {
 
 export async function deleteNote(listId, itemId, noteId) {
   store.deleteNote(listId, itemId, noteId);
-}
-
-export async function findUserByEmail(email) {
-  return store.findUserByEmail(email);
-}
-
-export async function shareList(listId, inviteeUid) {
-  store.shareList(listId, inviteeUid);
 }
 
 export async function removeShare(listId, uid) {

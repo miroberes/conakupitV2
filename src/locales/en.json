@@ -7,9 +7,13 @@
   "languageSwitcher.slovak": "Slovenčina",
   "languageSwitcher.english": "English",
 
+  "common.back": "Back",
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.errorPrefix": "Error: {{message}}",
+  "common.genericError": "Something went wrong. Please try again.",
+  "common.permissionDenied": "You don't have permission to do that.",
+  "common.tryAgainSoon": "Please try again in a moment.",
   "common.emailPlaceholder": "email address",
 
   "errorBoundary.message": "Something went wrong.",
@@ -134,16 +138,25 @@
   "catalog.noSearchResults": "No items match your search",
 
   "share.invite": "Invite",
+  "share.confirmSharePrompt": "Send an invite to {{email}}?",
+  "share.confirmShareCta": "Send invite",
+  "share.confirmSendPrompt": "Send the list to {{email}}?",
+  "share.confirmSendCta": "Send",
   "share.sendInvite": "Send",
   "share.sharedWith": "Shared with:",
   "share.remove": "Remove",
-  "share.userNotFound": "No user found with this email address.",
   "share.cannotShareWithSelf": "You can't share a list with yourself.",
+  "share.profileNotReady": "Hold on a moment — your profile is still loading.",
 
   "listSends.pendingTitle": "Pending invites",
   "listSends.from": "from {{nickname}}",
   "listSends.accept": "Accept",
   "listSends.decline": "Decline",
+
+  "listInvites.pendingTitle": "List invitations",
+  "listInvites.from": "{{nickname}} invited you to the list {{listName}}",
+  "listInvites.accept": "Accept",
+  "listInvites.decline": "Decline",
 
   "notes.title": "Discussion: {{itemText}}",
   "notes.empty": "No notes yet",

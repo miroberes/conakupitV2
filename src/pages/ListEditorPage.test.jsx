@@ -28,6 +28,9 @@ const baseLists = {
   incomingListSends: [],
   acceptListSend: vi.fn(),
   declineListSend: vi.fn(),
+  incomingListInvites: [],
+  acceptListInvite: vi.fn(),
+  declineListInvite: vi.fn(),
 };
 
 const baseCatalog = {
@@ -504,5 +507,38 @@ describe("ListEditorPage incoming list sends", () => {
     await userEvent.click(screen.getByRole("button", { name: "Prijať" }));
 
     expect(clearCatalogError).toHaveBeenCalled();
+  });
+});
+
+describe("ListEditorPage incoming collaborate invites", () => {
+  it("renders a pending collaborate invite and accepts it with the invite object", async () => {
+    const acceptListInvite = vi.fn().mockResolvedValue();
+    const invite = {
+      id: "l1_alice@example.com",
+      listId: "l1",
+      listName: "Nákup",
+      fromNickname: "bob",
+      toEmailKey: "alice@example.com",
+      status: "pending",
+    };
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue({
+      ...baseLists,
+      incomingListInvites: [invite],
+      acceptListInvite,
+    });
+    useNavigate.mockReturnValue(vi.fn());
+
+    renderPage();
+
+    expect(
+      screen.getByText("bob ťa pozýva do zoznamu Nákup"),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Prijať" }));
+
+    expect(acceptListInvite).toHaveBeenCalledWith(invite);
   });
 });

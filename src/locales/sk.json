@@ -7,9 +7,13 @@
   "languageSwitcher.slovak": "Slovenčina",
   "languageSwitcher.english": "English",
 
+  "common.back": "Späť",
   "common.cancel": "Zrušiť",
   "common.close": "Zatvoriť",
   "common.errorPrefix": "Chyba: {{message}}",
+  "common.genericError": "Niečo sa nepodarilo. Skús to znova.",
+  "common.permissionDenied": "Na túto akciu nemáš oprávnenie.",
+  "common.tryAgainSoon": "Skús to o chvíľu znova.",
   "common.emailPlaceholder": "e-mailová adresa",
 
   "errorBoundary.message": "Niečo sa pokazilo.",
@@ -134,16 +138,25 @@
   "catalog.noSearchResults": "Žiadne položky nezodpovedajú hľadaniu",
 
   "share.invite": "Pozvať",
+  "share.confirmSharePrompt": "Poslať pozvánku na {{email}}?",
+  "share.confirmShareCta": "Poslať pozvánku",
+  "share.confirmSendPrompt": "Poslať zoznam na {{email}}?",
+  "share.confirmSendCta": "Odoslať",
   "share.sendInvite": "Poslať",
   "share.sharedWith": "Zdieľané s:",
   "share.remove": "Odobrať",
-  "share.userNotFound": "Používateľ s týmto e-mailom neexistuje.",
   "share.cannotShareWithSelf": "Zoznam nemôžete zdieľať sami so sebou.",
+  "share.profileNotReady": "Počkaj chvíľu, načítava sa tvoj profil.",
 
   "listSends.pendingTitle": "Čakajúce pozvánky",
   "listSends.from": "od {{nickname}}",
   "listSends.accept": "Prijať",
   "listSends.decline": "Odmietnuť",
+
+  "listInvites.pendingTitle": "Pozvánky do zoznamov",
+  "listInvites.from": "{{nickname}} ťa pozýva do zoznamu {{listName}}",
+  "listInvites.accept": "Prijať",
+  "listInvites.decline": "Odmietnuť",
 
   "notes.title": "Diskusia: {{itemText}}",
   "notes.empty": "Zatiaľ žiadne poznámky",

@@ -42,7 +42,7 @@ describe("SendListModal translated labels", () => {
 });
 
 describe("SendListModal submission", () => {
-  it("calls onSend with the trimmed email and shows a success confirmation", async () => {
+  it("echoes the address for confirmation, then sends on confirm", async () => {
     const { onSend } = renderModal();
 
     await userEvent.type(
@@ -50,6 +50,13 @@ describe("SendListModal submission", () => {
       "  bob@example.com  ",
     );
     await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
+
+    expect(
+      screen.getByText("Poslať zoznam na bob@example.com?"),
+    ).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Odoslať" }));
 
     expect(onSend).toHaveBeenCalledWith("bob@example.com");
     expect(await screen.findByText("Zoznam bol odoslaný")).toBeInTheDocument();
@@ -66,6 +73,7 @@ describe("SendListModal submission", () => {
       "bob@example.com",
     );
     await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
+    await userEvent.click(screen.getByRole("button", { name: "Odoslať" }));
     await screen.findByText("Zoznam bol odoslaný");
 
     expect(onClose).not.toHaveBeenCalled();
@@ -77,7 +85,7 @@ describe("SendListModal submission", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("shows an error message and keeps the email when onSend rejects", async () => {
+  it("shows an error message on the confirm view when onSend rejects", async () => {
     const onSend = vi.fn().mockRejectedValue(new Error("Niečo zlyhalo"));
     renderModal({ onSend });
 
@@ -86,11 +94,30 @@ describe("SendListModal submission", () => {
       "bob@example.com",
     );
     await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
+    await userEvent.click(screen.getByRole("button", { name: "Odoslať" }));
 
     expect(await screen.findByText("Niečo zlyhalo")).toBeInTheDocument();
+    expect(
+      screen.getByText("Poslať zoznam na bob@example.com?"),
+    ).toBeInTheDocument();
+  });
+
+  it("clears the email field and error when Back is clicked", async () => {
+    renderModal();
+
+    await userEvent.type(
+      screen.getByPlaceholderText("e-mailová adresa"),
+      "bob@example.com",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Poslať" }));
+    await userEvent.click(screen.getByRole("button", { name: "Späť" }));
+
     expect(screen.getByPlaceholderText("e-mailová adresa")).toHaveValue(
       "bob@example.com",
     );
+    expect(
+      screen.queryByText("Poslať zoznam na bob@example.com?"),
+    ).not.toBeInTheDocument();
   });
 });
 
