@@ -471,10 +471,15 @@ describe("ProfilePage backup & restore card", () => {
 
     expect(resolveOwnCategoryId).toHaveBeenCalledTimes(1);
     expect(resolveOwnCategoryId).toHaveBeenCalledWith("Mliečne");
-    expect(restoreList).toHaveBeenCalledWith("Nákup", "nakup-2", [
-      { text: "Mlieko", categoryId: "cat-mliecne", done: true },
-      { text: "Maslo", categoryId: "cat-mliecne", done: false },
-    ]);
+    expect(restoreList).toHaveBeenCalledWith(
+      "Nákup",
+      "nakup-2",
+      [
+        { text: "Mlieko", categoryId: "cat-mliecne", done: true },
+        { text: "Maslo", categoryId: "cat-mliecne", done: false },
+      ],
+      undefined,
+    );
   });
 
   it("resets the file input after a successful restore, so the same file can be re-selected", async () => {
@@ -552,8 +557,20 @@ describe("ProfilePage backup & restore card", () => {
     await screen.findByText(/Obnovené —/);
 
     expect(restoreList).toHaveBeenCalledTimes(2);
-    expect(restoreList).toHaveBeenNthCalledWith(1, "Nákup", "nakup", []);
-    expect(restoreList).toHaveBeenNthCalledWith(2, "Nákup", "nakup-2", []);
+    expect(restoreList).toHaveBeenNthCalledWith(
+      1,
+      "Nákup",
+      "nakup",
+      [],
+      undefined,
+    );
+    expect(restoreList).toHaveBeenNthCalledWith(
+      2,
+      "Nákup",
+      "nakup-2",
+      [],
+      undefined,
+    );
   });
 
   it("counts categories resolved from item categoryName not present in payload.categories (e.g. a system category)", async () => {

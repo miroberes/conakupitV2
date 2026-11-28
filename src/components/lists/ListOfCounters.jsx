@@ -1,0 +1,243 @@
+import { useState } from "react";
+import styled from "styled-components";
+import { useTranslation } from "react-i18next";
+import Button from "../ui/Button";
+import Input from "../ui/Input";
+import IconButton from "../ui/IconButton";
+import Spinner from "../ui/Spinner";
+import DeleteModal from "../modals/DeleteModal";
+import { DeleteIcon } from "../ui/icons";
+
+const StyledListOfCounters = styled.div`
+  background: ${(props) => props.theme.colors.surfaceSunken};
+  text-align: left;
+`;
+
+const AddForm = styled.form`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
+`;
+
+const InputWrapper = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+const EmptyMessage = styled.div`
+  padding: 16px 12px;
+  color: ${(props) => props.theme.colors.textMuted};
+  font-size: 0.9rem;
+`;
+
+const CounterRow = styled.div`
+  padding: 10px 12px;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
+`;
+
+const NameLine = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+`;
+
+const CounterName = styled.span`
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: ${(props) => props.theme.colors.text};
+`;
+
+const ControlsLine = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+`;
+
+const StepButton = styled.button`
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.md};
+  background: ${(props) =>
+    props.$primary ? props.theme.colors.ink : props.theme.colors.surface};
+  color: ${(props) =>
+    props.$primary ? props.theme.colors.surface : props.theme.colors.text};
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: ${(props) =>
+      props.$primary
+        ? props.theme.colors.inkHover
+        : props.theme.colors.surfaceSunken};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${(props) => props.theme.colors.ink};
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    color: ${(props) => props.theme.colors.textMuted};
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+`;
+
+const Count = styled.span`
+  min-width: 56px;
+  text-align: center;
+  font-family: ${(props) => props.theme.font.display};
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: ${(props) => props.theme.colors.text};
+`;
+
+const ResetButton = styled.button`
+  margin-left: auto;
+  padding: 8px 10px;
+  border: none;
+  border-radius: ${(props) => props.theme.radius.sm};
+  background: transparent;
+  color: ${(props) => props.theme.colors.textMuted};
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: ${(props) => props.theme.colors.surface};
+    color: ${(props) => props.theme.colors.text};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${(props) => props.theme.colors.ink};
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+`;
+
+function ListOfCounters({
+  items,
+  loading = false,
+  onAdd,
+  onIncrement,
+  onDecrement,
+  onReset,
+  onDelete,
+}) {
+  const { t } = useTranslation();
+  const [text, setText] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
+
+  const entries = items ? Object.entries(items) : [];
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const added = await onAdd(text);
+    if (added) setText("");
+  };
+
+  const confirmDelete = async () => {
+    const id = deletingId;
+    setDeletingId(null);
+    await onDelete(id);
+  };
+
+  const getRows = () => {
+    if (loading) return <Spinner />;
+    if (entries.length === 0) {
+      return <EmptyMessage>{t("counter.empty")}</EmptyMessage>;
+    }
+    return entries.map(([id, item]) => {
+      const name = item.listItemText;
+      const count = item.count ?? 0;
+      return (
+        <CounterRow key={id}>
+          <NameLine>
+            <CounterName>{name}</CounterName>
+            <IconButton
+              icon={DeleteIcon}
+              altName={t("counter.delete", { name })}
+              clicked={() => setDeletingId(id)}
+            />
+          </NameLine>
+          <ControlsLine>
+            <StepButton
+              type="button"
+              aria-label={t("counter.decrement", { name })}
+              disabled={count <= 0}
+              onClick={() => onDecrement(id)}
+            >
+              −
+            </StepButton>
+            <Count
+              role="status"
+              aria-label={t("counter.countLabel", { name, count })}
+            >
+              {count}
+            </Count>
+            <StepButton
+              type="button"
+              $primary
+              aria-label={t("counter.increment", { name })}
+              onClick={() => onIncrement(id)}
+            >
+              +
+            </StepButton>
+            <ResetButton
+              type="button"
+              aria-label={t("counter.resetLabel", { name })}
+              disabled={count === 0}
+              onClick={() => onReset(id)}
+            >
+              {t("counter.reset")}
+            </ResetButton>
+          </ControlsLine>
+        </CounterRow>
+      );
+    });
+  };
+
+  return (
+    <StyledListOfCounters>
+      <DeleteModal
+        visible={deletingId !== null}
+        confirm={confirmDelete}
+        cancel={() => setDeletingId(null)}
+        listItemDeleting={deletingId !== null ? items?.[deletingId] : undefined}
+      />
+      <AddForm onSubmit={handleSubmit}>
+        <InputWrapper>
+          <Input
+            placeholder={t("counter.addPlaceholder")}
+            value={text}
+            inputChanged={(e) => setText(e.target.value)}
+          />
+        </InputWrapper>
+        <Button visible type="submit">
+          {t("counter.add")}
+        </Button>
+      </AddForm>
+      {getRows()}
+    </StyledListOfCounters>
+  );
+}
+
+export default ListOfCounters;

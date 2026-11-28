@@ -56,6 +56,7 @@ Two React Contexts carry all state — no Redux:
 ```
 lists/{listId}
   listName: string
+  listType?: "counter"           ← absent = regular shopping list (all lists created before counter lists existed). "counter" = personal dose tracker (e.g. supplements): items carry a `count` instead of a done state. Fixed at creation; see src/utils/listType.js
   ownerId: string (uid)
   members: string[]      ← uid array; used in security rules for array-contains queries
   sharedWith: { [uid]: true }   ← uid → true marker; membership only, no denormalized data — owner/member display names are resolved live via users/{uid}.nickname
@@ -64,6 +65,7 @@ lists/{listId}
 lists/{listId}/items/{itemId}
   listItemText: string
   listItemDone: boolean
+  count?: number                 ← counter lists only; starts at 0, changed via atomic increment(±1) or reset to 0. Never negative (the UI disables − and Reset at 0). No rules change was needed: only the owner/creator can write it, which is why counter lists hide Share/Send
   createdAt: Timestamp
   createdBy: string (uid)        ← who added the item; only they or the list owner may edit/delete it
   doneBy: { uid, nickname, at }[]   ← appended each time the item is marked done (field renamed from `email`; entries written before nickname adoption keep the old `email` field forever, rendered via a fallback)
@@ -97,6 +99,8 @@ listInvites/{inviteId}         ← inviteId = "{listId}_{toEmailKey}"; a pending
 Security rules: any `members` uid can read and toggle-done items; only the `ownerId` or the item's `createdBy` uid may edit or delete an item; only the `ownerId` can modify `sharedWith`/`members` or delete the list. Notes follow the same member/owner/author split: any member can read and create a note (as its own author), and either the note's author or the list owner may delete it; notes are immutable (no update rule) and are removed atomically alongside their item on item deletion. `nicknames/{key}` docs may only be created by the uid they name and deleted by that same uid; `users/{uid}.nickname` is guarded by a type/length check (2–20 chars) on create and update. `users/{uid}` is readable only by exact-id `get` (no client collection queries) — sharing resolves recipients via `listInvites`/`listSends` keyed by `request.auth.token.email`, never by querying `users` (the former `findUserByEmail` query was removed). Besides the `ownerId`, an invite addressee may add ONLY their own uid to a list's `members`/`sharedWith`, via the `isSelfJoinViaInvite()` branch of the `lists` update rule.
 
 ### UI structure
+
+Counter lists (`listType: "counter"`) render `ListOfCounters` instead of `ListOfItems` on `ListDetailsPage`, with their own handlers (`createCounterItem`, `adjustItemCount`, `resetItemCount` in `ListsContext`) and none of the catalog/category/notes/share/send machinery. Account backup/restore carries `listType` and per-item `count` (optional fields, so older backup files still restore).
 
 `ListEditorPage` is the main page and owns all UI-only state (modal visibility, editing state, form values). It delegates all data ops to `ListsContext`. The list-of-lists and list-of-items render inline — items expand below their parent list row, not on a separate page.
 

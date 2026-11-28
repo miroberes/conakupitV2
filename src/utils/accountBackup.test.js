@@ -126,3 +126,33 @@ describe("parseBackupFile", () => {
     expect(() => parseBackupFile(raw)).toThrow(InvalidBackupFileError);
   });
 });
+
+describe("buildBackupPayload counter lists", () => {
+  const ownerId = "u1";
+  const lists = {
+    a: { listName: "Nákup", ownerId, listType: undefined },
+    b: { listName: "Vitamíny", ownerId, listType: "counter" },
+  };
+  const items = {
+    a: { i1: { listItemText: "Mlieko", listItemDone: true } },
+    b: {
+      i2: { listItemText: "Vitamín D", listItemDone: false, count: 7 },
+      i3: { listItemText: "Horčík", listItemDone: false },
+    },
+  };
+
+  it("exports listType and per-item counts for counter lists only", () => {
+    const payload = buildBackupPayload({
+      lists,
+      items,
+      categories: [],
+      ownerId,
+    });
+    const [shopping, counter] = payload.lists;
+
+    expect(shopping).not.toHaveProperty("listType");
+    expect(shopping.items[0]).not.toHaveProperty("count");
+    expect(counter.listType).toBe("counter");
+    expect(counter.items.map((i) => i.count)).toEqual([7, 0]);
+  });
+});

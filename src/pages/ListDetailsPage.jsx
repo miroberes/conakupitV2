@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useCatalog } from "../contexts/CatalogContext";
 import { useUserNicknames } from "../hooks/useUserNicknames";
 import ListOfItems from "../components/lists/ListOfItems";
+import ListOfCounters from "../components/lists/ListOfCounters";
 import ListEditorForm from "../components/ListEditorForm/ListEditorForm";
 import Modal from "../components/ui/Modal";
 import ListModal from "../components/modals/ListModal";
@@ -40,6 +41,7 @@ import {
   splitBatchLines,
 } from "../utils/listValidation";
 import { hasSlugCollision, slugify } from "../utils/slug";
+import { isCounterList } from "../utils/listType";
 import { toUserMessage } from "../utils/errorMessage";
 
 const BATCH_ERROR_KEYS = {
@@ -119,6 +121,9 @@ function ListDetailsPage() {
     updateList,
     deleteList,
     createItem,
+    createCounterItem,
+    adjustItemCount,
+    resetItemCount,
     updateItem,
     deleteItem,
     copyItemToList,
@@ -292,6 +297,35 @@ function ListDetailsPage() {
   }
 
   const isCurrentListOwner = list.ownerId === user.uid;
+  const isCounter = isCounterList(list);
+
+  // ---- Counter-list handlers ----
+  // Counter lists (dose tracking) skip the catalog/category/notes machinery
+  // entirely, so they have their own small set of handlers.
+
+  const runCounterAction = async (action) => {
+    setLocalError(null);
+    clearListsError();
+    try {
+      await action();
+      return true;
+    } catch (err) {
+      setLocalError(toUserMessage(err, t));
+      return false;
+    }
+  };
+
+  const counterAddHandler = async (text) => {
+    if (isNameTooShort(text)) {
+      setLocalError(t("item.textTooShort"));
+      return false;
+    }
+    if (isDuplicateListItem(items, text)) {
+      setLocalError(t("item.duplicate"));
+      return false;
+    }
+    return runCounterAction(() => createCounterItem(text.trim()));
+  };
 
   // ---- Item handlers ----
 
@@ -853,11 +887,13 @@ function ListDetailsPage() {
             )}
           </ListNameHeading>
         )}
-        <IconButton
-          icon={SearchIcon}
-          altName={t("list.search")}
-          clicked={toggleListSearch}
-        />
+        {!isCounter && (
+          <IconButton
+            icon={SearchIcon}
+            altName={t("list.search")}
+            clicked={toggleListSearch}
+          />
+        )}
         {!isSearchingList && isCurrentListOwner && (
           <IconButton
             icon={EditIcon}
@@ -865,14 +901,14 @@ function ListDetailsPage() {
             clicked={listUpdateClickHandler}
           />
         )}
-        {!isSearchingList && isCurrentListOwner && (
+        {!isSearchingList && isCurrentListOwner && !isCounter && (
           <IconButton
             icon={ShareIcon}
             altName={t("list.share")}
             clicked={() => setIsSharing(true)}
           />
         )}
-        {!isSearchingList && isCurrentListOwner && (
+        {!isSearchingList && isCurrentListOwner && !isCounter && (
           <IconButton
             icon={SendIcon}
             altName={t("list.send")}
@@ -918,6 +954,7 @@ function ListDetailsPage() {
         onListSubmit={listUpdateSubmitHandler}
         notesEnabled={newListNotesEnabled}
         onNotesEnabledChange={setNewListNotesEnabled}
+        showNotesOption={!isCounter}
         isSubmitDisabled={
           newListName.trim() === list.listName &&
           newListNotesEnabled === (list.notesEnabled !== false)
@@ -1100,50 +1137,62 @@ function ListDetailsPage() {
         </Modal>
       )}
 
-      <ListOfItems
-        currentListName={list.listName}
-        searchQuery={listSearchQuery}
-        listItems={items}
-        categories={categories}
-        currentUserId={user.uid}
-        isListOwner={isCurrentListOwner}
-        isSharedList={list.members.length > 1}
-        listNotesEnabled={list.notesEnabled}
-        loadingListItems={loadingItems}
-        clicked={listItemClickHandler}
-        markdone={listItemMarkDoneClickHandler}
-        onDelete={listItemDeleteClickHandler}
-        isDeleteModalVisible={!!deletingItemId}
-        listItemDeletingKey={deletingItemId}
-        confirmDelete={listItemDeleteConfirmedHandler}
-        cancelDelete={listItemDeleteCanceledHandler}
-        onCreateButtonClick={() => {
-          setIsCreatingListItem(true);
-          setDeletingItemId(null);
-          setLocalError(null);
-          setPresetCategory(null);
-        }}
-        isCreateListItemButtonHidden={
-          isCreatingListItem || isUpdating || !!deletingItemId
-        }
-        isListModalVisible={isListModalVisible}
-        onOpenCatalogPicker={handleOpenCatalogPicker}
-        onAddItemToCategory={handleAddItemToCategoryClick}
-        onOpenNotes={openNotes}
-        onClearDone={clearDoneClickHandler}
-        isClearDoneModalVisible={!!clearingDoneIds}
-        clearDoneCount={clearingDoneIds?.length}
-        clearDoneUncataloguedNames={
-          clearingDoneIds
-            ? clearingDoneIds
-                .map((id) => items[id])
-                .filter((item) => item && !isCataloguedInCategory(item))
-                .map((item) => item.listItemText)
-            : []
-        }
-        confirmClearDone={confirmClearDoneHandler}
-        cancelClearDone={cancelClearDoneHandler}
-      />
+      {isCounter ? (
+        <ListOfCounters
+          items={itemsListId === list.id ? items : null}
+          loading={loadingItems}
+          onAdd={counterAddHandler}
+          onIncrement={(id) => runCounterAction(() => adjustItemCount(id, 1))}
+          onDecrement={(id) => runCounterAction(() => adjustItemCount(id, -1))}
+          onReset={(id) => runCounterAction(() => resetItemCount(id))}
+          onDelete={(id) => runCounterAction(() => deleteItem(id))}
+        />
+      ) : (
+        <ListOfItems
+          currentListName={list.listName}
+          searchQuery={listSearchQuery}
+          listItems={items}
+          categories={categories}
+          currentUserId={user.uid}
+          isListOwner={isCurrentListOwner}
+          isSharedList={list.members.length > 1}
+          listNotesEnabled={list.notesEnabled}
+          loadingListItems={loadingItems}
+          clicked={listItemClickHandler}
+          markdone={listItemMarkDoneClickHandler}
+          onDelete={listItemDeleteClickHandler}
+          isDeleteModalVisible={!!deletingItemId}
+          listItemDeletingKey={deletingItemId}
+          confirmDelete={listItemDeleteConfirmedHandler}
+          cancelDelete={listItemDeleteCanceledHandler}
+          onCreateButtonClick={() => {
+            setIsCreatingListItem(true);
+            setDeletingItemId(null);
+            setLocalError(null);
+            setPresetCategory(null);
+          }}
+          isCreateListItemButtonHidden={
+            isCreatingListItem || isUpdating || !!deletingItemId
+          }
+          isListModalVisible={isListModalVisible}
+          onOpenCatalogPicker={handleOpenCatalogPicker}
+          onAddItemToCategory={handleAddItemToCategoryClick}
+          onOpenNotes={openNotes}
+          onClearDone={clearDoneClickHandler}
+          isClearDoneModalVisible={!!clearingDoneIds}
+          clearDoneCount={clearingDoneIds?.length}
+          clearDoneUncataloguedNames={
+            clearingDoneIds
+              ? clearingDoneIds
+                  .map((id) => items[id])
+                  .filter((item) => item && !isCataloguedInCategory(item))
+                  .map((item) => item.listItemText)
+              : []
+          }
+          confirmClearDone={confirmClearDoneHandler}
+          cancelClearDone={cancelClearDoneHandler}
+        />
+      )}
 
       {isSharing && (
         <ShareListModal

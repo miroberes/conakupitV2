@@ -7,6 +7,7 @@ import {
   deleteField,
   doc,
   getDocs,
+  increment,
   onSnapshot,
   orderBy,
   query,
@@ -17,6 +18,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { getFirebaseDb } from "../firebase";
+import { LIST_TYPE_COUNTER } from "../utils/listType";
 
 export function subscribeToLists(uid, onNext, onError) {
   const db = getFirebaseDb();
@@ -58,16 +60,19 @@ export function subscribeToItems(listId, onNext, onError) {
   );
 }
 
-export async function createList(uid, name, listSlug) {
+export async function createList(uid, name, listSlug, listType) {
   const db = getFirebaseDb();
-  await addDoc(collection(db, "lists"), {
+  const fields = {
     listName: name,
     listSlug,
     ownerId: uid,
     members: [uid],
     sharedWith: {},
     createdAt: serverTimestamp(),
-  });
+  };
+  // Only counter lists carry the field; its absence means "shopping list".
+  if (listType === LIST_TYPE_COUNTER) fields.listType = LIST_TYPE_COUNTER;
+  await addDoc(collection(db, "lists"), fields);
 }
 
 export async function updateList(listId, name, listSlug, notesEnabled) {
@@ -144,6 +149,24 @@ export async function createItem(listId, text, createdBy, categoryId) {
   };
   if (categoryId) fields.categoryId = categoryId;
   await addDoc(collection(getFirebaseDb(), "lists", listId, "items"), fields);
+}
+
+export async function createCounterItem(listId, text, createdBy) {
+  await addDoc(collection(getFirebaseDb(), "lists", listId, "items"), {
+    listItemText: text,
+    listItemDone: false,
+    createdAt: serverTimestamp(),
+    createdBy,
+    count: 0,
+  });
+}
+
+// Atomic server-side increment, so taps from two devices (or an offline queue
+// replaying) add up instead of overwriting each other.
+export async function adjustItemCount(listId, itemId, delta) {
+  await updateDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId), {
+    count: increment(delta),
+  });
 }
 
 export async function updateItem(listId, itemId, fields) {
@@ -242,7 +265,13 @@ export async function removeShare(listId, uid) {
   });
 }
 
-export async function createListWithItems(uid, listName, listSlug, items) {
+export async function createListWithItems(
+  uid,
+  listName,
+  listSlug,
+  items,
+  listType,
+) {
   const db = getFirebaseDb();
   const listRef = doc(collection(db, "lists"));
   // Two-phase, not a single batch across the list doc and its items: the
@@ -252,17 +281,20 @@ export async function createListWithItems(uid, listName, listSlug, items) {
   // listSends.real.js's acceptListSend. Creating the list first (its own
   // create rule needs no get() at all) guarantees it's visible before the
   // items batch runs.
-  await setDoc(listRef, {
+  const isCounter = listType === LIST_TYPE_COUNTER;
+  const listFields = {
     listName,
     listSlug,
     ownerId: uid,
     members: [uid],
     sharedWith: {},
     createdAt: serverTimestamp(),
-  });
+  };
+  if (isCounter) listFields.listType = LIST_TYPE_COUNTER;
+  await setDoc(listRef, listFields);
 
   const batch = writeBatch(db);
-  items.forEach(({ text, categoryId, done }) => {
+  items.forEach(({ text, categoryId, done, count }) => {
     const itemRef = doc(collection(db, "lists", listRef.id, "items"));
     const fields = {
       listItemText: text,
@@ -271,6 +303,7 @@ export async function createListWithItems(uid, listName, listSlug, items) {
       createdBy: uid,
     };
     if (categoryId) fields.categoryId = categoryId;
+    if (isCounter) fields.count = count ?? 0;
     batch.set(itemRef, fields);
   });
   await batch.commit();

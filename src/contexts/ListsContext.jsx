@@ -9,6 +9,8 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  adjustItemCount as serviceAdjustItemCount,
+  createCounterItem as serviceCreateCounterItem,
   createItem as serviceCreateItem,
   createList as serviceCreateList,
   createListWithItems as serviceCreateListWithItems,
@@ -232,9 +234,9 @@ export function ListsProvider({ children }) {
     setListsError(null);
   }, []);
 
-  const createList = async (name, listSlug) => {
+  const createList = async (name, listSlug, listType) => {
     if (!user) return;
-    await serviceCreateList(user.uid, name, listSlug);
+    await serviceCreateList(user.uid, name, listSlug, listType);
   };
 
   const updateList = async (listId, name, listSlug, notesEnabled) => {
@@ -270,6 +272,19 @@ export function ListsProvider({ children }) {
 
   const updateItem = async (itemId, fields) => {
     await serviceUpdateItem(currentListId, itemId, fields);
+  };
+
+  const createCounterItem = async (text) => {
+    if (!currentListId || !user) return;
+    await serviceCreateCounterItem(currentListId, text, user.uid);
+  };
+
+  const adjustItemCount = async (itemId, delta) => {
+    await serviceAdjustItemCount(currentListId, itemId, delta);
+  };
+
+  const resetItemCount = async (itemId) => {
+    await serviceUpdateItem(currentListId, itemId, { count: 0 });
   };
 
   const setItemNotesEnabled = async (itemId, enabled) => {
@@ -457,9 +472,15 @@ export function ListsProvider({ children }) {
     );
   };
 
-  const restoreList = async (listName, listSlug, items) => {
+  const restoreList = async (listName, listSlug, items, listType) => {
     if (!user) return;
-    await serviceCreateListWithItems(user.uid, listName, listSlug, items);
+    await serviceCreateListWithItems(
+      user.uid,
+      listName,
+      listSlug,
+      items,
+      listType,
+    );
   };
 
   const clearListsError = () => setListsError(null);
@@ -499,6 +520,9 @@ export function ListsProvider({ children }) {
     findListBySlug,
     deleteList,
     createItem,
+    createCounterItem,
+    adjustItemCount,
+    resetItemCount,
     updateItem,
     setItemNotesEnabled,
     deleteItem,

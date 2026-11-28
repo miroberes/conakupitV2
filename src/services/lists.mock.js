@@ -8,8 +8,8 @@ export function subscribeToItems(listId, onNext) {
   return store.subscribeToItems(listId, onNext);
 }
 
-export async function createList(uid, name, listSlug) {
-  store.createList(uid, name, listSlug);
+export async function createList(uid, name, listSlug, listType) {
+  store.createList(uid, name, listSlug, listType);
 }
 
 export async function updateList(listId, name, listSlug, notesEnabled) {
@@ -22,6 +22,14 @@ export async function deleteList(listId, ownerUid) {
 
 export async function createItem(listId, text, createdBy, categoryId) {
   store.createItem(listId, text, createdBy, categoryId);
+}
+
+export async function createCounterItem(listId, text, createdBy) {
+  store.createCounterItem(listId, text, createdBy);
+}
+
+export async function adjustItemCount(listId, itemId, delta) {
+  store.adjustItemCount(listId, itemId, delta);
 }
 
 export async function updateItem(listId, itemId, fields) {
@@ -64,6 +72,12 @@ export async function markNotesUnread(listId, itemId, uid) {
   store.markNotesUnread(listId, itemId, uid);
 }
 
-export async function createListWithItems(uid, listName, listSlug, items) {
-  return store.createListWithItems(uid, listName, listSlug, items);
+export async function createListWithItems(
+  uid,
+  listName,
+  listSlug,
+  items,
+  listType,
+) {
+  return store.createListWithItems(uid, listName, listSlug, items, listType);
 }

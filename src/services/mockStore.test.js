@@ -1387,3 +1387,106 @@ describe("createListWithItems", () => {
     expect(values[1].categoryId).toBeUndefined();
   });
 });
+
+describe("mockStore counter lists", () => {
+  function createCounterListFor(user, name = "Vitamíny") {
+    let lists;
+    store.subscribeToLists(user.uid, (data) => {
+      lists = data;
+    });
+    store.createList(user.uid, name, "vitaminy", "counter");
+    const [listId] = Object.entries(lists).find(([, l]) => l.listName === name);
+    return { listId, getList: () => lists[listId] };
+  }
+
+  function watchItems(listId) {
+    const ref = { current: {} };
+    store.subscribeToItems(listId, (data) => {
+      ref.current = data;
+    });
+    return ref;
+  }
+
+  it("stores listType only for counter lists", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const { getList } = createCounterListFor(alice);
+    expect(getList().listType).toBe("counter");
+
+    let lists;
+    store.subscribeToLists(alice.uid, (data) => {
+      lists = data;
+    });
+    store.createList(alice.uid, "Obyčajný", "obycajny");
+    const shopping = Object.values(lists).find(
+      (l) => l.listName === "Obyčajný",
+    );
+    expect(shopping).not.toHaveProperty("listType");
+  });
+
+  it("createCounterItem adds an item starting at count 0", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const { listId } = createCounterListFor(alice);
+    const items = watchItems(listId);
+
+    store.createCounterItem(listId, "Vitamín D", alice.uid);
+
+    expect(Object.values(items.current)).toEqual([
+      expect.objectContaining({
+        listItemText: "Vitamín D",
+        listItemDone: false,
+        createdBy: alice.uid,
+        count: 0,
+      }),
+    ]);
+  });
+
+  it("adjustItemCount applies a relative delta and notifies subscribers", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const { listId } = createCounterListFor(alice);
+    const items = watchItems(listId);
+    store.createCounterItem(listId, "Vitamín D", alice.uid);
+    const [itemId] = Object.keys(items.current);
+
+    store.adjustItemCount(listId, itemId, 1);
+    store.adjustItemCount(listId, itemId, 1);
+    store.adjustItemCount(listId, itemId, -1);
+
+    expect(items.current[itemId].count).toBe(1);
+  });
+
+  it("updateItem can reset a count to 0", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const { listId } = createCounterListFor(alice);
+    const items = watchItems(listId);
+    store.createCounterItem(listId, "Vitamín D", alice.uid);
+    const [itemId] = Object.keys(items.current);
+    store.adjustItemCount(listId, itemId, 5);
+
+    store.updateItem(listId, itemId, { count: 0 });
+
+    expect(items.current[itemId].count).toBe(0);
+  });
+
+  it("createListWithItems restores a counter list's type and counts, defaulting missing counts to 0", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    let lists;
+    store.subscribeToLists(alice.uid, (data) => {
+      lists = data;
+    });
+
+    const listId = store.createListWithItems(
+      alice.uid,
+      "Obnovené vitamíny",
+      "obnovene-vitaminy",
+      [
+        { text: "Vitamín D", done: false, count: 12 },
+        { text: "Horčík", done: false },
+      ],
+      "counter",
+    );
+
+    expect(lists[listId].listType).toBe("counter");
+    const items = watchItems(listId);
+    expect(Object.values(items.current).map((i) => i.count)).toEqual([12, 0]);
+  });
+});

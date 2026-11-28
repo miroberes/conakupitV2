@@ -168,3 +168,75 @@ describe("ListModal notes-enabled checkbox", () => {
     expect(onNotesEnabledChange).toHaveBeenCalledWith(false);
   });
 });
+
+describe("ListModal list type", () => {
+  const base = {
+    isListModalVisible: true,
+    listModalInputChangeHandler: () => {},
+    listNameModalInputValue: "",
+    onListSubmit: () => {},
+    onListModalCancel: () => {},
+  };
+
+  it("offers shopping and counter types when creating, with shopping selected by default", () => {
+    renderModal({
+      ...base,
+      listModalAction: "createList",
+      onListTypeChange: () => {},
+    });
+
+    expect(screen.getByLabelText("Nákupný zoznam")).toBeChecked();
+    expect(
+      screen.getByLabelText("Počítadlo dávok (napr. doplnky stravy)"),
+    ).not.toBeChecked();
+  });
+
+  it("reports the chosen type", async () => {
+    const onListTypeChange = vi.fn();
+    renderModal({ ...base, listModalAction: "createList", onListTypeChange });
+
+    await userEvent.click(
+      screen.getByLabelText("Počítadlo dávok (napr. doplnky stravy)"),
+    );
+
+    expect(onListTypeChange).toHaveBeenCalledWith("counter");
+  });
+
+  it("reflects a controlled counter selection", () => {
+    renderModal({
+      ...base,
+      listModalAction: "createList",
+      listType: "counter",
+      onListTypeChange: () => {},
+    });
+
+    expect(
+      screen.getByLabelText("Počítadlo dávok (napr. doplnky stravy)"),
+    ).toBeChecked();
+    expect(screen.getByLabelText("Nákupný zoznam")).not.toBeChecked();
+  });
+
+  it("does not show the type chooser when renaming, since a list's type is fixed at creation", () => {
+    renderModal({
+      ...base,
+      listModalAction: "updateList",
+      onListTypeChange: () => {},
+    });
+
+    expect(screen.queryByLabelText("Nákupný zoznam")).not.toBeInTheDocument();
+  });
+
+  it("hides the notes option when showNotesOption is false (counter lists have no notes)", () => {
+    renderModal({
+      ...base,
+      listModalAction: "updateList",
+      notesEnabled: true,
+      onNotesEnabledChange: () => {},
+      showNotesOption: false,
+    });
+
+    expect(
+      screen.queryByText("Povoliť poznámky k položkám"),
+    ).not.toBeInTheDocument();
+  });
+});

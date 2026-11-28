@@ -223,7 +223,42 @@ describe("ListEditorPage list creation", () => {
       screen.getByRole("button", { name: "Pridať zoznam" }),
     );
 
-    expect(createList).toHaveBeenCalledWith("Chalupa", "chalupa");
+    expect(createList).toHaveBeenCalledWith("Chalupa", "chalupa", "shopping");
+  });
+
+  it("creates a counter list when the counter type is chosen", async () => {
+    const createList = vi.fn();
+    setup({ createList });
+    renderPage();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vytvoriť nový zoznam" }),
+    );
+    await userEvent.type(screen.getByRole("textbox"), "Vitamíny");
+    await userEvent.click(
+      screen.getByLabelText("Počítadlo dávok (napr. doplnky stravy)"),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pridať zoznam" }),
+    );
+
+    expect(createList).toHaveBeenCalledWith("Vitamíny", "vitaminy", "counter");
+  });
+
+  it("resets the type to shopping when the create modal is reopened", async () => {
+    setup({ createList: vi.fn() });
+    renderPage();
+    const openButton = () =>
+      screen.getByRole("button", { name: "Vytvoriť nový zoznam" });
+
+    await userEvent.click(openButton());
+    await userEvent.click(
+      screen.getByLabelText("Počítadlo dávok (napr. doplnky stravy)"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Zrušiť" }));
+    await userEvent.click(openButton());
+
+    expect(screen.getByLabelText("Nákupný zoznam")).toBeChecked();
   });
 
   it("clears a stale catalog error when opening the create-list modal", async () => {

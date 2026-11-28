@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 import Checkbox from "../ui/Checkbox";
+import { LIST_TYPE_COUNTER, LIST_TYPE_SHOPPING } from "../../utils/listType";
 
 const StyledListModal = styled.div`
   color: ${(props) => props.theme.colors.text};
@@ -37,6 +38,31 @@ const CheckboxRow = styled.div`
   color: ${(props) => props.theme.colors.text};
 `;
 
+const TypeFieldset = styled.fieldset`
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+`;
+
+const TypeLegend = styled.legend`
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+  color: ${(props) => props.theme.colors.textMuted};
+`;
+
+const TypeOption = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: ${(props) => props.theme.colors.text};
+  cursor: pointer;
+`;
+
 function ListModal({
   isListModalVisible,
   listModalInputChangeHandler,
@@ -46,6 +72,9 @@ function ListModal({
   listModalAction,
   notesEnabled,
   onNotesEnabledChange,
+  listType = LIST_TYPE_SHOPPING,
+  onListTypeChange,
+  showNotesOption = true,
   isSubmitDisabled = false,
 }) {
   const { t } = useTranslation();
@@ -68,7 +97,32 @@ function ListModal({
         inputChanged={listModalInputChangeHandler}
         value={listNameModalInputValue}
       />
-      {listModalAction === "updateList" && (
+      {listModalAction === "createList" && onListTypeChange && (
+        <TypeFieldset>
+          <TypeLegend>{t("listModal.typeLabel")}</TypeLegend>
+          <TypeOption>
+            <input
+              type="radio"
+              name="listType"
+              value={LIST_TYPE_SHOPPING}
+              checked={listType !== LIST_TYPE_COUNTER}
+              onChange={() => onListTypeChange(LIST_TYPE_SHOPPING)}
+            />
+            {t("listModal.typeShopping")}
+          </TypeOption>
+          <TypeOption>
+            <input
+              type="radio"
+              name="listType"
+              value={LIST_TYPE_COUNTER}
+              checked={listType === LIST_TYPE_COUNTER}
+              onChange={() => onListTypeChange(LIST_TYPE_COUNTER)}
+            />
+            {t("listModal.typeCounter")}
+          </TypeOption>
+        </TypeFieldset>
+      )}
+      {listModalAction === "updateList" && showNotesOption && (
         <CheckboxRow>
           <Checkbox
             checked={notesEnabled !== false}
