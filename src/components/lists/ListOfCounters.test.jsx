@@ -137,6 +137,47 @@ describe("ListOfCounters", () => {
     expect(screen.queryByText("Potvrdiť zmazanie")).not.toBeInTheDocument();
   });
 
+  it("lists supplements alphabetically regardless of insertion order, with numbers sorted numerically", () => {
+    renderCounters({
+      items: {
+        a: { listItemText: "Zinok", count: 0 },
+        b: { listItemText: "B12", count: 0 },
+        c: { listItemText: "Horčík", count: 0 },
+        d: { listItemText: "B2", count: 0 },
+      },
+    });
+
+    const names = screen
+      .getAllByRole("status")
+      .map((el) => el.getAttribute("aria-label").split(":")[0]);
+    expect(names).toEqual(["B2", "B12", "Horčík", "Zinok"]);
+  });
+
+  it("sorts Slovak diacritics as separate letters after their base letter", () => {
+    renderCounters({
+      items: {
+        a: { listItemText: "Dub", count: 0 },
+        b: { listItemText: "Čaj", count: 0 },
+        c: { listItemText: "Cukor", count: 0 },
+      },
+    });
+
+    const names = screen
+      .getAllByRole("status")
+      .map((el) => el.getAttribute("aria-label").split(":")[0]);
+    expect(names).toEqual(["Cukor", "Čaj", "Dub"]);
+  });
+
+  it("does not mutate the items object it was given", () => {
+    const given = {
+      a: { listItemText: "Zinok", count: 0 },
+      b: { listItemText: "Horčík", count: 0 },
+    };
+    renderCounters({ items: given });
+
+    expect(Object.keys(given)).toEqual(["a", "b"]);
+  });
+
   it("shows the empty message for an empty or not-yet-loaded list", () => {
     renderCounters({ items: {} });
     expect(

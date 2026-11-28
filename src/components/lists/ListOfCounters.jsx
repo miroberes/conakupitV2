@@ -146,7 +146,17 @@ function ListOfCounters({
   const [text, setText] = useState("");
   const [deletingId, setDeletingId] = useState(null);
 
-  const entries = items ? Object.entries(items) : [];
+  // Alphabetical by name, using the same Slovak-aware comparison as
+  // ListOfLists: diacritics sort as Slovak readers expect and numbers sort
+  // numerically ("B2" before "B12"). Display order only; nothing is stored.
+  const entries = items
+    ? Object.entries(items).sort(([, a], [, b]) =>
+        a.listItemText.localeCompare(b.listItemText, "sk", {
+          numeric: true,
+          sensitivity: "accent",
+        }),
+      )
+    : [];
 
   const handleSubmit = async (event) => {
     event.preventDefault();
