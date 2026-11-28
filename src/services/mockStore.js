@@ -608,6 +608,15 @@ export function adjustItemCount(listId, itemId, delta) {
   getItemsTopic(listId).publish();
 }
 
+export function resetItemCounts(listId, itemIds) {
+  ensureStore();
+  const items = itemsByListId.get(listId);
+  itemIds.forEach((itemId) => {
+    items.set(itemId, { ...items.get(itemId), count: 0 });
+  });
+  getItemsTopic(listId).publish();
+}
+
 export function updateItem(listId, itemId, fields) {
   ensureStore();
   const items = itemsByListId.get(listId);

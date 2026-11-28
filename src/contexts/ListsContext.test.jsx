@@ -17,6 +17,7 @@ import {
   markItemUndone,
   markNotesUnread,
   markNotesViewed,
+  resetItemCounts,
   subscribeToItems,
   subscribeToLists,
   subscribeToNotes,
@@ -49,6 +50,7 @@ vi.mock("../services/lists", () => ({
   createItem: vi.fn(),
   createCounterItem: vi.fn(),
   adjustItemCount: vi.fn(),
+  resetItemCounts: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
   markItemDone: vi.fn(),
@@ -388,6 +390,7 @@ function CounterProbe() {
     createCounterItem: contextCreateCounterItem,
     adjustItemCount: contextAdjustItemCount,
     resetItemCount: contextResetItemCount,
+    resetAllItemCounts: contextResetAllItemCounts,
   } = useLists();
   return (
     <div>
@@ -414,6 +417,15 @@ function CounterProbe() {
       </button>
       <button type="button" onClick={() => contextResetItemCount("item-1")}>
         reset count
+      </button>
+      <button
+        type="button"
+        onClick={() => contextResetAllItemCounts(["item-1", "item-2"])}
+      >
+        reset all counts
+      </button>
+      <button type="button" onClick={() => contextResetAllItemCounts([])}>
+        reset all counts (none)
       </button>
     </div>
   );
@@ -1503,6 +1515,7 @@ describe("ListsContext counter lists", () => {
   beforeEach(() => {
     createCounterItem.mockReset();
     adjustItemCount.mockReset();
+    resetItemCounts.mockReset();
   });
 
   it("createList forwards the list type to the service", async () => {
@@ -1546,5 +1559,24 @@ describe("ListsContext counter lists", () => {
     await userEvent.click(screen.getByText("reset count"));
 
     expect(updateItem).toHaveBeenCalledWith("list-1", "item-1", { count: 0 });
+  });
+
+  it("resetAllItemCounts passes the selected list and the given item ids to the service", async () => {
+    await renderCounterContext();
+
+    await userEvent.click(screen.getByText("reset all counts"));
+
+    expect(resetItemCounts).toHaveBeenCalledWith("list-1", [
+      "item-1",
+      "item-2",
+    ]);
+  });
+
+  it("resetAllItemCounts does nothing when there is nothing to reset", async () => {
+    await renderCounterContext();
+
+    await userEvent.click(screen.getByText("reset all counts (none)"));
+
+    expect(resetItemCounts).not.toHaveBeenCalled();
   });
 });

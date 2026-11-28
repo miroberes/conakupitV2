@@ -13,6 +13,7 @@ export const {
   createItem,
   createCounterItem,
   adjustItemCount,
+  resetItemCounts,
   updateItem,
   deleteItem,
   markItemDone,

@@ -41,6 +41,7 @@ import {
   createList,
   createListWithItems,
   deleteList,
+  resetItemCounts,
 } from "./lists.real";
 
 function snapshot(docs) {
@@ -335,5 +336,49 @@ describe("lists.real counter lists", () => {
 
     expect(setDoc.mock.calls[0][1]).not.toHaveProperty("listType");
     expect(batchSets[0]).not.toHaveProperty("count");
+  });
+});
+
+describe("lists.real resetItemCounts", () => {
+  let batches;
+
+  beforeEach(() => {
+    batches = [];
+    writeBatch.mockReset();
+    writeBatch.mockImplementation(() => {
+      const batch = {
+        updates: [],
+        update: (ref, fields) => batch.updates.push({ path: ref.path, fields }),
+        commit: vi.fn().mockResolvedValue(undefined),
+      };
+      batches.push(batch);
+      return batch;
+    });
+  });
+
+  it("sets count to 0 on exactly the given items in a single batch", async () => {
+    await resetItemCounts("list-1", ["a", "b"]);
+
+    expect(batches).toHaveLength(1);
+    expect(batches[0].updates).toEqual([
+      { path: "lists/list-1/items/a", fields: { count: 0 } },
+      { path: "lists/list-1/items/b", fields: { count: 0 } },
+    ]);
+    expect(batches[0].commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("chunks across batches to stay under the 500-write limit", async () => {
+    const ids = Array.from({ length: 1001 }, (_, i) => `item-${i}`);
+
+    await resetItemCounts("list-1", ids);
+
+    expect(batches.map((b) => b.updates.length)).toEqual([500, 500, 1]);
+    batches.forEach((b) => expect(b.commit).toHaveBeenCalledTimes(1));
+  });
+
+  it("writes nothing when given no items", async () => {
+    await resetItemCounts("list-1", []);
+
+    expect(batches).toHaveLength(0);
   });
 });

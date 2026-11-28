@@ -18,6 +18,7 @@ function renderCounters(props = {}) {
     onDecrement: vi.fn(),
     onReset: vi.fn(),
     onDelete: vi.fn(),
+    onResetAll: vi.fn(),
   };
   render(
     <ThemeProvider theme={theme}>
@@ -137,10 +138,117 @@ describe("ListOfCounters", () => {
     expect(screen.queryByText("Potvrdiť zmazanie")).not.toBeInTheDocument();
   });
 
+  it("lists supplements alphabetically regardless of insertion order, with numbers sorted numerically", () => {
+    renderCounters({
+      items: {
+        a: { listItemText: "Zinok", count: 0 },
+        b: { listItemText: "B12", count: 0 },
+        c: { listItemText: "Horčík", count: 0 },
+        d: { listItemText: "B2", count: 0 },
+      },
+    });
+
+    const names = screen
+      .getAllByRole("status")
+      .map((el) => el.getAttribute("aria-label").split(":")[0]);
+    expect(names).toEqual(["B2", "B12", "Horčík", "Zinok"]);
+  });
+
+  it("sorts Slovak diacritics as separate letters after their base letter", () => {
+    renderCounters({
+      items: {
+        a: { listItemText: "Dub", count: 0 },
+        b: { listItemText: "Čaj", count: 0 },
+        c: { listItemText: "Cukor", count: 0 },
+      },
+    });
+
+    const names = screen
+      .getAllByRole("status")
+      .map((el) => el.getAttribute("aria-label").split(":")[0]);
+    expect(names).toEqual(["Cukor", "Čaj", "Dub"]);
+  });
+
+  it("does not mutate the items object it was given", () => {
+    const given = {
+      a: { listItemText: "Zinok", count: 0 },
+      b: { listItemText: "Horčík", count: 0 },
+    };
+    renderCounters({ items: given });
+
+    expect(Object.keys(given)).toEqual(["a", "b"]);
+  });
+
   it("shows the empty message for an empty or not-yet-loaded list", () => {
     renderCounters({ items: {} });
     expect(
       screen.getByText("Zatiaľ žiadne doplnky. Pridajte prvý vyššie."),
     ).toBeInTheDocument();
+  });
+
+  describe("reset all", () => {
+    const resetAllButton = () =>
+      screen.getByRole("button", { name: "Vynulovať všetko" });
+
+    it("is enabled when at least one counter has a count", () => {
+      renderCounters();
+
+      expect(resetAllButton()).toBeEnabled();
+    });
+
+    it("is disabled when every count is already 0", () => {
+      renderCounters({
+        items: {
+          a: { listItemText: "Vitamín D", count: 0 },
+          b: { listItemText: "Horčík" },
+        },
+      });
+
+      expect(resetAllButton()).toBeDisabled();
+    });
+
+    it("is not shown for an empty list", () => {
+      renderCounters({ items: {} });
+
+      expect(
+        screen.queryByRole("button", { name: "Vynulovať všetko" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("asks for confirmation first and does not reset until confirmed", async () => {
+      const { onResetAll } = renderCounters();
+
+      await userEvent.click(resetAllButton());
+
+      expect(screen.getByText("Vynulovať všetky počty?")).toBeInTheDocument();
+      expect(onResetAll).not.toHaveBeenCalled();
+    });
+
+    it("resets only the counters that hold a count once confirmed", async () => {
+      const { onResetAll } = renderCounters();
+
+      await userEvent.click(resetAllButton());
+      await userEvent.click(
+        screen.getByRole("button", { name: "Áno, vynulovať" }),
+      );
+
+      expect(onResetAll).toHaveBeenCalledTimes(1);
+      expect(onResetAll).toHaveBeenCalledWith(["a"]);
+      expect(
+        screen.queryByText("Vynulovať všetky počty?"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does nothing when the confirmation is cancelled", async () => {
+      const { onResetAll } = renderCounters();
+
+      await userEvent.click(resetAllButton());
+      await userEvent.click(screen.getByRole("button", { name: "Zrušiť" }));
+
+      expect(onResetAll).not.toHaveBeenCalled();
+      expect(
+        screen.queryByText("Vynulovať všetky počty?"),
+      ).not.toBeInTheDocument();
+    });
   });
 });

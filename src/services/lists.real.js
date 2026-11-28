@@ -20,6 +20,8 @@ import {
 import { getFirebaseDb } from "../firebase";
 import { LIST_TYPE_COUNTER } from "../utils/listType";
 
+const FIRESTORE_BATCH_LIMIT = 500;
+
 export function subscribeToLists(uid, onNext, onError) {
   const db = getFirebaseDb();
   const listsQuery = query(
@@ -84,8 +86,6 @@ export async function updateList(listId, name, listSlug, notesEnabled) {
   }
   await updateDoc(doc(getFirebaseDb(), "lists", listId), fields);
 }
-
-const FIRESTORE_BATCH_LIMIT = 500;
 
 async function deleteRefsInChunks(db, refs) {
   for (let i = 0; i < refs.length; i += FIRESTORE_BATCH_LIMIT) {
@@ -167,6 +167,20 @@ export async function adjustItemCount(listId, itemId, delta) {
   await updateDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId), {
     count: increment(delta),
   });
+}
+
+// Sets count back to 0 on every given item. Batched (and chunked under the
+// 500-write limit) so a general reset is a handful of round trips rather than
+// one write per supplement.
+export async function resetItemCounts(listId, itemIds) {
+  const db = getFirebaseDb();
+  for (let i = 0; i < itemIds.length; i += FIRESTORE_BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    itemIds.slice(i, i + FIRESTORE_BATCH_LIMIT).forEach((itemId) => {
+      batch.update(doc(db, "lists", listId, "items", itemId), { count: 0 });
+    });
+    await batch.commit();
+  }
 }
 
 export async function updateItem(listId, itemId, fields) {
