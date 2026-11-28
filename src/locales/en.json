@@ -103,6 +103,10 @@
   "counter.delete": "delete {{name}}",
   "counter.countLabel": "{{name}}: {{count}}",
   "counter.empty": "No supplements yet. Add the first one above.",
+  "counter.resetAll": "Reset all",
+  "resetAllModal.title": "Reset all counts?",
+  "resetAllModal.body": "Every count in this list will be set back to 0. This can't be undone.",
+  "resetAllModal.confirm": "Yes, reset",
 
   "deleteModal.title": "Confirm deletion",
   "deleteModal.confirm": "Are you sure you want to delete <1>{{name}}</1>?",

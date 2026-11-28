@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   adjustItemCount as serviceAdjustItemCount,
+  resetItemCounts as serviceResetItemCounts,
   createCounterItem as serviceCreateCounterItem,
   createItem as serviceCreateItem,
   createList as serviceCreateList,
@@ -287,6 +288,11 @@ export function ListsProvider({ children }) {
     await serviceUpdateItem(currentListId, itemId, { count: 0 });
   };
 
+  const resetAllItemCounts = async (itemIds) => {
+    if (!currentListId || itemIds.length === 0) return;
+    await serviceResetItemCounts(currentListId, itemIds);
+  };
+
   const setItemNotesEnabled = async (itemId, enabled) => {
     await serviceUpdateItem(currentListId, itemId, { notesEnabled: enabled });
   };
@@ -523,6 +529,7 @@ export function ListsProvider({ children }) {
     createCounterItem,
     adjustItemCount,
     resetItemCount,
+    resetAllItemCounts,
     updateItem,
     setItemNotesEnabled,
     deleteItem,

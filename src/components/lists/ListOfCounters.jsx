@@ -6,6 +6,7 @@ import Input from "../ui/Input";
 import IconButton from "../ui/IconButton";
 import Spinner from "../ui/Spinner";
 import DeleteModal from "../modals/DeleteModal";
+import ResetAllCountersModal from "../modals/ResetAllCountersModal";
 import { DeleteIcon } from "../ui/icons";
 
 const StyledListOfCounters = styled.div`
@@ -24,6 +25,13 @@ const AddForm = styled.form`
 const InputWrapper = styled.div`
   flex: 1;
   min-width: 0;
+`;
+
+const ToolbarRow = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 12px;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
 `;
 
 const EmptyMessage = styled.div`
@@ -141,10 +149,12 @@ function ListOfCounters({
   onDecrement,
   onReset,
   onDelete,
+  onResetAll,
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
   const [deletingId, setDeletingId] = useState(null);
+  const [isConfirmingResetAll, setIsConfirmingResetAll] = useState(false);
 
   // Alphabetical by name, using the same Slovak-aware comparison as
   // ListOfLists: diacritics sort as Slovak readers expect and numbers sort
@@ -157,6 +167,19 @@ function ListOfCounters({
         }),
       )
     : [];
+
+  // Only counters that actually hold a count need writing; the button is
+  // disabled when there are none, so a general reset is never a no-op write.
+  const nonZeroIds = entries
+    .filter(([, item]) => (item.count ?? 0) > 0)
+    .map(([id]) => id);
+
+  const confirmResetAll = async () => {
+    // Ids are read at confirm time, not when the modal opened, so counts that
+    // changed in between (e.g. from another device) are still reset.
+    setIsConfirmingResetAll(false);
+    await onResetAll(nonZeroIds);
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -233,6 +256,11 @@ function ListOfCounters({
         cancel={() => setDeletingId(null)}
         listItemDeleting={deletingId !== null ? items?.[deletingId] : undefined}
       />
+      <ResetAllCountersModal
+        visible={isConfirmingResetAll}
+        confirm={confirmResetAll}
+        cancel={() => setIsConfirmingResetAll(false)}
+      />
       <AddForm onSubmit={handleSubmit}>
         <InputWrapper>
           <Input
@@ -245,6 +273,18 @@ function ListOfCounters({
           {t("counter.add")}
         </Button>
       </AddForm>
+      {!loading && entries.length > 0 && (
+        <ToolbarRow>
+          <Button
+            visible
+            btnType="ghost"
+            disabled={nonZeroIds.length === 0}
+            clicked={() => setIsConfirmingResetAll(true)}
+          >
+            {t("counter.resetAll")}
+          </Button>
+        </ToolbarRow>
+      )}
       {getRows()}
     </StyledListOfCounters>
   );

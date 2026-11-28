@@ -3247,6 +3247,7 @@ describe("ListDetailsPage counter list", () => {
       createCounterItem: vi.fn().mockResolvedValue(undefined),
       adjustItemCount: vi.fn().mockResolvedValue(undefined),
       resetItemCount: vi.fn().mockResolvedValue(undefined),
+      resetAllItemCounts: vi.fn().mockResolvedValue(undefined),
       deleteItem: vi.fn().mockResolvedValue(undefined),
       ...overrides,
     };
@@ -3312,6 +3313,20 @@ describe("ListDetailsPage counter list", () => {
     expect(ctx.adjustItemCount).toHaveBeenNthCalledWith(1, "i1", 1);
     expect(ctx.adjustItemCount).toHaveBeenNthCalledWith(2, "i1", -1);
     expect(ctx.resetItemCount).toHaveBeenCalledWith("i1");
+  });
+
+  it("resets every count in the list after confirmation", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Vynulovať všetko" }),
+    );
+    expect(ctx.resetAllItemCounts).not.toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Áno, vynulovať" }),
+    );
+
+    expect(ctx.resetAllItemCounts).toHaveBeenCalledWith(["i1"]);
   });
 
   it("adds a supplement with the trimmed name", async () => {

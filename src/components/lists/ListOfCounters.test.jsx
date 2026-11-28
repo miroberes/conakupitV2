@@ -18,6 +18,7 @@ function renderCounters(props = {}) {
     onDecrement: vi.fn(),
     onReset: vi.fn(),
     onDelete: vi.fn(),
+    onResetAll: vi.fn(),
   };
   render(
     <ThemeProvider theme={theme}>
@@ -183,5 +184,71 @@ describe("ListOfCounters", () => {
     expect(
       screen.getByText("Zatiaľ žiadne doplnky. Pridajte prvý vyššie."),
     ).toBeInTheDocument();
+  });
+
+  describe("reset all", () => {
+    const resetAllButton = () =>
+      screen.getByRole("button", { name: "Vynulovať všetko" });
+
+    it("is enabled when at least one counter has a count", () => {
+      renderCounters();
+
+      expect(resetAllButton()).toBeEnabled();
+    });
+
+    it("is disabled when every count is already 0", () => {
+      renderCounters({
+        items: {
+          a: { listItemText: "Vitamín D", count: 0 },
+          b: { listItemText: "Horčík" },
+        },
+      });
+
+      expect(resetAllButton()).toBeDisabled();
+    });
+
+    it("is not shown for an empty list", () => {
+      renderCounters({ items: {} });
+
+      expect(
+        screen.queryByRole("button", { name: "Vynulovať všetko" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("asks for confirmation first and does not reset until confirmed", async () => {
+      const { onResetAll } = renderCounters();
+
+      await userEvent.click(resetAllButton());
+
+      expect(screen.getByText("Vynulovať všetky počty?")).toBeInTheDocument();
+      expect(onResetAll).not.toHaveBeenCalled();
+    });
+
+    it("resets only the counters that hold a count once confirmed", async () => {
+      const { onResetAll } = renderCounters();
+
+      await userEvent.click(resetAllButton());
+      await userEvent.click(
+        screen.getByRole("button", { name: "Áno, vynulovať" }),
+      );
+
+      expect(onResetAll).toHaveBeenCalledTimes(1);
+      expect(onResetAll).toHaveBeenCalledWith(["a"]);
+      expect(
+        screen.queryByText("Vynulovať všetky počty?"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does nothing when the confirmation is cancelled", async () => {
+      const { onResetAll } = renderCounters();
+
+      await userEvent.click(resetAllButton());
+      await userEvent.click(screen.getByRole("button", { name: "Zrušiť" }));
+
+      expect(onResetAll).not.toHaveBeenCalled();
+      expect(
+        screen.queryByText("Vynulovať všetky počty?"),
+      ).not.toBeInTheDocument();
+    });
   });
 });

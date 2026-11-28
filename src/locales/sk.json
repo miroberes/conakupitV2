@@ -103,6 +103,10 @@
   "counter.delete": "zmazať: {{name}}",
   "counter.countLabel": "{{name}}: {{count}}",
   "counter.empty": "Zatiaľ žiadne doplnky. Pridajte prvý vyššie.",
+  "counter.resetAll": "Vynulovať všetko",
+  "resetAllModal.title": "Vynulovať všetky počty?",
+  "resetAllModal.body": "Všetky počty v tomto zozname sa nastavia späť na 0. Túto akciu nie je možné vrátiť.",
+  "resetAllModal.confirm": "Áno, vynulovať",
 
   "deleteModal.title": "Potvrdiť zmazanie",
   "deleteModal.confirm": "Naozaj chcete zmazať <1>{{name}}</1>?",

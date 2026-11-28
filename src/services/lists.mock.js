@@ -32,6 +32,10 @@ export async function adjustItemCount(listId, itemId, delta) {
   store.adjustItemCount(listId, itemId, delta);
 }
 
+export async function resetItemCounts(listId, itemIds) {
+  store.resetItemCounts(listId, itemIds);
+}
+
 export async function updateItem(listId, itemId, fields) {
   store.updateItem(listId, itemId, fields);
 }

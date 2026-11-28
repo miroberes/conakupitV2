@@ -1467,6 +1467,25 @@ describe("mockStore counter lists", () => {
     expect(items.current[itemId].count).toBe(0);
   });
 
+  it("resetItemCounts zeroes only the given items and leaves the others alone", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const { listId } = createCounterListFor(alice);
+    const items = watchItems(listId);
+    ["Vitamín D", "Horčík", "Zinok"].forEach((name) =>
+      store.createCounterItem(listId, name, alice.uid),
+    );
+    const [a, b, c] = Object.keys(items.current);
+    store.adjustItemCount(listId, a, 4);
+    store.adjustItemCount(listId, b, 2);
+    store.adjustItemCount(listId, c, 9);
+
+    store.resetItemCounts(listId, [a, b]);
+
+    expect(items.current[a].count).toBe(0);
+    expect(items.current[b].count).toBe(0);
+    expect(items.current[c].count).toBe(9);
+  });
+
   it("createListWithItems restores a counter list's type and counts, defaulting missing counts to 0", () => {
     const alice = store.findUserByEmail("alice@example.com");
     let lists;
