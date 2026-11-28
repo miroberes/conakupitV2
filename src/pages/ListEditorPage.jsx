@@ -12,6 +12,7 @@ import IncomingListInvites from "../components/lists/IncomingListInvites";
 import { isNameTooShort } from "../utils/listValidation";
 import { toUserMessage } from "../utils/errorMessage";
 import { hasSlugCollision, slugify } from "../utils/slug";
+import { LIST_TYPE_SHOPPING } from "../utils/listType";
 
 const ErrorText = styled.p`
   font-size: 0.85rem;
@@ -63,6 +64,7 @@ function ListEditorPage() {
   } = useCatalog();
 
   const [newListName, setNewListName] = useState("");
+  const [newListType, setNewListType] = useState(LIST_TYPE_SHOPPING);
   const [isListModalVisible, setIsListModalVisible] = useState(false);
   const [localError, setLocalError] = useState(null);
   const [respondingSendId, setRespondingSendId] = useState(null);
@@ -88,6 +90,7 @@ function ListEditorPage() {
 
   const listCreateClickHandler = () => {
     setNewListName("");
+    setNewListType(LIST_TYPE_SHOPPING);
     setLocalError(null);
     clearListsError();
     clearCatalogError();
@@ -112,14 +115,16 @@ function ListEditorPage() {
       setLocalError(t("list.slugDuplicate"));
       return;
     }
-    await createList(newListName, slug);
+    await createList(newListName, slug, newListType);
     setNewListName("");
+    setNewListType(LIST_TYPE_SHOPPING);
     setIsListModalVisible(false);
     setLocalError(null);
   };
 
   const listModalCancelHandler = () => {
     setNewListName("");
+    setNewListType(LIST_TYPE_SHOPPING);
     setIsListModalVisible(false);
     setLocalError(null);
     clearListsError();
@@ -233,6 +238,8 @@ function ListEditorPage() {
         onListModalCancel={listModalCancelHandler}
         listModalInputChangeHandler={(e) => setNewListName(e.target.value)}
         listNameModalInputValue={newListName}
+        listType={newListType}
+        onListTypeChange={setNewListType}
         onListSubmit={listCreateSubmitHandler}
       />
 

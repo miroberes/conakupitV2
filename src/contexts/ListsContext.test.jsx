@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import "../i18n";
 import {
+  adjustItemCount,
+  createCounterItem,
   createItem,
   createList,
   createListWithItems,
@@ -45,6 +47,8 @@ vi.mock("../services/lists", () => ({
   updateList: vi.fn(),
   deleteList: vi.fn(),
   createItem: vi.fn(),
+  createCounterItem: vi.fn(),
+  adjustItemCount: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
   markItemDone: vi.fn(),
@@ -373,6 +377,43 @@ function CreateItemProbe() {
       </button>
       <button type="button" onClick={() => contextCreateItem("Maslo", "cat-1")}>
         create item with category
+      </button>
+    </div>
+  );
+}
+
+function CounterProbe() {
+  const {
+    createList: contextCreateList,
+    createCounterItem: contextCreateCounterItem,
+    adjustItemCount: contextAdjustItemCount,
+    resetItemCount: contextResetItemCount,
+  } = useLists();
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => contextCreateList("Vitamíny", "vitaminy", "counter")}
+      >
+        create counter list
+      </button>
+      <button
+        type="button"
+        onClick={() => contextCreateCounterItem("Vitamín D")}
+      >
+        create counter item
+      </button>
+      <button type="button" onClick={() => contextAdjustItemCount("item-1", 1)}>
+        increment
+      </button>
+      <button
+        type="button"
+        onClick={() => contextAdjustItemCount("item-1", -1)}
+      >
+        decrement
+      </button>
+      <button type="button" onClick={() => contextResetItemCount("item-1")}>
+        reset count
       </button>
     </div>
   );
@@ -782,6 +823,7 @@ describe("ListsContext restoreList", () => {
       "Nákup",
       "nakup-2",
       items,
+      undefined,
     );
   });
 });
@@ -801,6 +843,7 @@ describe("ListsContext createList", () => {
       "test-uid",
       "Nový zoznam",
       "novy-zoznam",
+      undefined,
     );
   });
 });
@@ -1442,5 +1485,66 @@ describe("ListsContext copyItemToList / moveItemToList", () => {
     await userEvent.click(screen.getByText("copy to list"));
 
     expect(createItem).not.toHaveBeenCalled();
+  });
+});
+
+describe("ListsContext counter lists", () => {
+  async function renderCounterContext() {
+    render(
+      <ListsProvider>
+        <CanDeleteListProbe listId="list-1" listName="Vitamíny" />
+        <CounterProbe />
+      </ListsProvider>,
+    );
+    emitLists({ "list-1": { listName: "Vitamíny", listType: "counter" } });
+    await userEvent.click(screen.getByText("select"));
+  }
+
+  beforeEach(() => {
+    createCounterItem.mockReset();
+    adjustItemCount.mockReset();
+  });
+
+  it("createList forwards the list type to the service", async () => {
+    await renderCounterContext();
+
+    await userEvent.click(screen.getByText("create counter list"));
+
+    expect(createList).toHaveBeenCalledWith(
+      "test-uid",
+      "Vitamíny",
+      "vitaminy",
+      "counter",
+    );
+  });
+
+  it("createCounterItem targets the selected list as the current user", async () => {
+    await renderCounterContext();
+
+    await userEvent.click(screen.getByText("create counter item"));
+
+    expect(createCounterItem).toHaveBeenCalledWith(
+      "list-1",
+      "Vitamín D",
+      "test-uid",
+    );
+  });
+
+  it("adjustItemCount passes the relative delta for the selected list", async () => {
+    await renderCounterContext();
+
+    await userEvent.click(screen.getByText("increment"));
+    await userEvent.click(screen.getByText("decrement"));
+
+    expect(adjustItemCount).toHaveBeenNthCalledWith(1, "list-1", "item-1", 1);
+    expect(adjustItemCount).toHaveBeenNthCalledWith(2, "list-1", "item-1", -1);
+  });
+
+  it("resetItemCount sets the count back to 0 via updateItem", async () => {
+    await renderCounterContext();
+
+    await userEvent.click(screen.getByText("reset count"));
+
+    expect(updateItem).toHaveBeenCalledWith("list-1", "item-1", { count: 0 });
   });
 });

@@ -11,9 +11,12 @@ vi.mock("firebase/firestore", () => ({
       : `auto/auto-${Math.random()}`;
     return { __type: "doc", path, id: path.split("/").pop() };
   }),
+  addDoc: vi.fn(),
   getDocs: vi.fn(),
   deleteDoc: vi.fn(),
+  increment: vi.fn((n) => ({ __type: "increment", n })),
   setDoc: vi.fn(),
+  updateDoc: vi.fn(),
   writeBatch: vi.fn(),
   serverTimestamp: vi.fn(() => "SERVER_TIMESTAMP"),
   query: vi.fn((ref, ...clauses) => ({ ...ref, __clauses: clauses })),
@@ -22,15 +25,23 @@ vi.mock("firebase/firestore", () => ({
 vi.mock("../firebase", () => ({ getFirebaseDb: vi.fn(() => ({})) }));
 
 import {
+  addDoc,
   getDocs,
   deleteDoc,
   doc,
   query,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
 } from "firebase/firestore";
-import { createListWithItems, deleteList } from "./lists.real";
+import {
+  adjustItemCount,
+  createCounterItem,
+  createList,
+  createListWithItems,
+  deleteList,
+} from "./lists.real";
 
 function snapshot(docs) {
   return { forEach: (cb) => docs.forEach(cb) };
@@ -228,5 +239,101 @@ describe("lists.real createListWithItems", () => {
       createdBy: "uid-1",
     });
     expect(batchSets[1].fields.categoryId).toBeUndefined();
+  });
+});
+
+describe("lists.real counter lists", () => {
+  beforeEach(() => {
+    addDoc.mockReset();
+    addDoc.mockResolvedValue(undefined);
+    updateDoc.mockReset();
+    updateDoc.mockResolvedValue(undefined);
+  });
+
+  it("createList writes listType only for counter lists, so shopping lists keep the legacy shape", async () => {
+    await createList("uid-1", "Vitamíny", "vitaminy", "counter");
+    await createList("uid-1", "Nákup", "nakup", "shopping");
+    await createList("uid-1", "Chalupa", "chalupa");
+
+    expect(addDoc.mock.calls[0][1]).toMatchObject({
+      listName: "Vitamíny",
+      listType: "counter",
+    });
+    expect(addDoc.mock.calls[1][1]).not.toHaveProperty("listType");
+    expect(addDoc.mock.calls[2][1]).not.toHaveProperty("listType");
+  });
+
+  it("createCounterItem creates an item that starts at count 0 and is never marked done", async () => {
+    await createCounterItem("list-1", "Vitamín D", "uid-1");
+
+    expect(addDoc).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "lists/list-1/items" }),
+      expect.objectContaining({
+        listItemText: "Vitamín D",
+        listItemDone: false,
+        createdBy: "uid-1",
+        count: 0,
+      }),
+    );
+  });
+
+  it("adjustItemCount uses an atomic increment rather than writing an absolute value", async () => {
+    await adjustItemCount("list-1", "item-1", 1);
+    await adjustItemCount("list-1", "item-1", -1);
+
+    expect(updateDoc).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ path: "lists/list-1/items/item-1" }),
+      { count: { __type: "increment", n: 1 } },
+    );
+    expect(updateDoc).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ path: "lists/list-1/items/item-1" }),
+      { count: { __type: "increment", n: -1 } },
+    );
+  });
+
+  it("createListWithItems restores a counter list's type and per-item counts, defaulting missing counts to 0", async () => {
+    const batchSets = [];
+    setDoc.mockReset();
+    setDoc.mockResolvedValue(undefined);
+    writeBatch.mockReset();
+    writeBatch.mockImplementation(() => ({
+      set: (ref, fields) => batchSets.push(fields),
+      commit: vi.fn().mockResolvedValue(undefined),
+    }));
+
+    await createListWithItems(
+      "uid-1",
+      "Vitamíny",
+      "vitaminy",
+      [
+        { text: "Vitamín D", done: false, count: 12 },
+        { text: "Horčík", done: false },
+      ],
+      "counter",
+    );
+
+    expect(setDoc.mock.calls[0][1]).toMatchObject({ listType: "counter" });
+    expect(batchSets[0].count).toBe(12);
+    expect(batchSets[1].count).toBe(0);
+  });
+
+  it("createListWithItems leaves shopping lists without listType or count", async () => {
+    const batchSets = [];
+    setDoc.mockReset();
+    setDoc.mockResolvedValue(undefined);
+    writeBatch.mockReset();
+    writeBatch.mockImplementation(() => ({
+      set: (ref, fields) => batchSets.push(fields),
+      commit: vi.fn().mockResolvedValue(undefined),
+    }));
+
+    await createListWithItems("uid-1", "Nákup", "nakup", [
+      { text: "Mlieko", done: false, count: 5 },
+    ]);
+
+    expect(setDoc.mock.calls[0][1]).not.toHaveProperty("listType");
+    expect(batchSets[0]).not.toHaveProperty("count");
   });
 });

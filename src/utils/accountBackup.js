@@ -1,3 +1,5 @@
+import { isCounterList, LIST_TYPE_COUNTER } from "./listType";
+
 export class InvalidBackupFileError extends Error {
   constructor(code) {
     super(`Invalid backup file: ${code}`);
@@ -19,14 +21,20 @@ export function buildBackupPayload({ lists, items, categories, ownerId }) {
     .filter(([, list]) => list.ownerId === ownerId)
     .map(([listId, list]) => {
       const listItems = Object.values((items || {})[listId] || {});
+      const isCounter = isCounterList(list);
       return {
         listName: list.listName,
+        // Counter fields are only written for counter lists, so backups of
+        // shopping-only accounts stay byte-identical to the original format
+        // and old backup files (which lack them) keep restoring unchanged.
+        ...(isCounter && { listType: LIST_TYPE_COUNTER }),
         items: listItems.map((item) => ({
           text: item.listItemText,
           categoryName: item.categoryId
             ? (categoryNameById.get(item.categoryId) ?? null)
             : null,
           done: !!item.listItemDone,
+          ...(isCounter && { count: item.count ?? 0 }),
         })),
       };
     });

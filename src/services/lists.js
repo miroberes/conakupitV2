@@ -11,6 +11,8 @@ export const {
   updateList,
   deleteList,
   createItem,
+  createCounterItem,
+  adjustItemCount,
   updateItem,
   deleteItem,
   markItemDone,

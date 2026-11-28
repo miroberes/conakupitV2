@@ -1,4 +1,5 @@
 import { normalizeNicknameKey } from "../utils/nickname";
+import { LIST_TYPE_COUNTER } from "../utils/listType";
 
 let usersById;
 let credentialsByEmail;
@@ -482,17 +483,19 @@ export function subscribeToLists(uid, onNext) {
   });
 }
 
-export function createList(uid, name, listSlug) {
+export function createList(uid, name, listSlug, listType) {
   ensureStore();
   const id = nextId();
-  listsById.set(id, {
+  const fields = {
     listName: name,
     listSlug,
     ownerId: uid,
     members: [uid],
     sharedWith: {},
     createdAt: nextCreatedAt(),
-  });
+  };
+  if (listType === LIST_TYPE_COUNTER) fields.listType = LIST_TYPE_COUNTER;
+  listsById.set(id, fields);
   itemsByListId.set(id, new Map());
   listsTopic.publish();
 }
@@ -582,6 +585,26 @@ export function createItem(listId, text, createdBy, categoryId) {
   };
   if (categoryId) fields.categoryId = categoryId;
   itemsByListId.get(listId).set(nextId(), fields);
+  getItemsTopic(listId).publish();
+}
+
+export function createCounterItem(listId, text, createdBy) {
+  ensureStore();
+  itemsByListId.get(listId).set(nextId(), {
+    listItemText: text,
+    listItemDone: false,
+    createdAt: nextCreatedAt(),
+    createdBy,
+    count: 0,
+  });
+  getItemsTopic(listId).publish();
+}
+
+export function adjustItemCount(listId, itemId, delta) {
+  ensureStore();
+  const items = itemsByListId.get(listId);
+  const item = items.get(itemId);
+  items.set(itemId, { ...item, count: (item.count ?? 0) + delta });
   getItemsTopic(listId).publish();
 }
 
@@ -1045,20 +1068,23 @@ export function declineListInvite(id) {
   listInvitesTopic.publish();
 }
 
-export function createListWithItems(uid, listName, listSlug, items) {
+export function createListWithItems(uid, listName, listSlug, items, listType) {
   ensureStore();
   const listId = nextId();
-  listsById.set(listId, {
+  const isCounter = listType === LIST_TYPE_COUNTER;
+  const listFields = {
     listName,
     listSlug,
     ownerId: uid,
     members: [uid],
     sharedWith: {},
     createdAt: nextCreatedAt(),
-  });
+  };
+  if (isCounter) listFields.listType = LIST_TYPE_COUNTER;
+  listsById.set(listId, listFields);
 
   const storedItems = new Map();
-  items.forEach(({ text, categoryId, done }) => {
+  items.forEach(({ text, categoryId, done, count }) => {
     const fields = {
       listItemText: text,
       listItemDone: done,
@@ -1066,6 +1092,7 @@ export function createListWithItems(uid, listName, listSlug, items) {
       createdBy: uid,
     };
     if (categoryId) fields.categoryId = categoryId;
+    if (isCounter) fields.count = count ?? 0;
     storedItems.set(nextId(), fields);
   });
   itemsByListId.set(listId, storedItems);

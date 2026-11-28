@@ -242,12 +242,13 @@ function BackupCard({ t }) {
       for (let i = 0; i < payload.lists.length; i += 1) {
         const list = payload.lists[i];
         const resolvedItems = list.items.map(
-          ({ text, categoryName, done }) => ({
+          ({ text, categoryName, done, count }) => ({
             text,
             categoryId: categoryName
               ? resolvedCategoryIds.get(categoryName)
               : null,
             done,
+            count,
           }),
         );
 
@@ -260,7 +261,7 @@ function BackupCard({ t }) {
         }
         usedSlugs.add(slug);
 
-        await restoreList(list.listName, slug, resolvedItems);
+        await restoreList(list.listName, slug, resolvedItems, list.listType);
         itemCount += resolvedItems.length;
       }
 

@@ -6,6 +6,7 @@ import Spinner from "../ui/Spinner";
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
 import { AddIcon, ChevronIcon } from "../ui/icons";
+import { isCounterList } from "../../utils/listType";
 
 const SectionLabel = styled.div`
   display: flex;
@@ -134,6 +135,9 @@ function ListOfLists({
                   {listData.listName}
                   {!isOwner && ownerNickname && (
                     <OwnerTag>({ownerNickname})</OwnerTag>
+                  )}
+                  {isCounterList(listData) && (
+                    <OwnerTag>({t("list.typeCounterTag")})</OwnerTag>
                   )}
                 </ListName>
                 {unreadListIds.has(listId) && (

@@ -3218,3 +3218,179 @@ describe("ListDetailsPage non-owner item edit lock (issue #233)", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("ListDetailsPage counter list", () => {
+  const COUNTER_LIST = {
+    listName: "Vitamíny",
+    ownerId: "user-1",
+    listSlug: "vitaminy",
+    members: ["user-1"],
+    listType: "counter",
+  };
+  const ITEMS = {
+    i1: {
+      listItemText: "Vitamín D",
+      listItemDone: false,
+      count: 2,
+      createdBy: "user-1",
+    },
+  };
+
+  function setupCounter(overrides = {}) {
+    const lists = { "list-1": COUNTER_LIST };
+    const ctx = {
+      ...baseLists,
+      lists,
+      findListBySlug: findListBySlugFor(lists),
+      items: ITEMS,
+      itemsListId: "list-1",
+      createCounterItem: vi.fn().mockResolvedValue(undefined),
+      adjustItemCount: vi.fn().mockResolvedValue(undefined),
+      resetItemCount: vi.fn().mockResolvedValue(undefined),
+      deleteItem: vi.fn().mockResolvedValue(undefined),
+      ...overrides,
+    };
+    useAuth.mockReturnValue({
+      user: { uid: "user-1", email: "alice@example.com" },
+    });
+    useLists.mockReturnValue(ctx);
+    useCatalog.mockReturnValue(baseCatalog);
+    useNavigate.mockReturnValue(vi.fn());
+    renderAt("/list-editor/user-1/vitaminy");
+    return ctx;
+  }
+
+  it("renders the counter UI instead of the shopping-list UI", () => {
+    setupCounter();
+
+    expect(screen.getByText("Vitamín D")).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Vitamín D: 2" }),
+    ).toHaveTextContent("2");
+    expect(screen.getByPlaceholderText("Pridať doplnok…")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Pridať novú položku do zoznamu"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: "mark list item as done" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides share, send and search (counters are personal), but keeps rename and delete", () => {
+    setupCounter();
+
+    expect(
+      screen.queryByRole("button", { name: "Zdieľať zoznam" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Poslať zoznam" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Hľadať v zozname" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Upraviť názov zoznamu" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Zmazať zoznam" }),
+    ).toBeInTheDocument();
+  });
+
+  it("increments, decrements and resets via the context", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "pridať jednu dávku: Vitamín D" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "odobrať jednu dávku: Vitamín D" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "vynulovať počet: Vitamín D" }),
+    );
+
+    expect(ctx.adjustItemCount).toHaveBeenNthCalledWith(1, "i1", 1);
+    expect(ctx.adjustItemCount).toHaveBeenNthCalledWith(2, "i1", -1);
+    expect(ctx.resetItemCount).toHaveBeenCalledWith("i1");
+  });
+
+  it("adds a supplement with the trimmed name", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Pridať doplnok…"),
+      "  Zinok  {Enter}",
+    );
+
+    expect(ctx.createCounterItem).toHaveBeenCalledWith("Zinok");
+  });
+
+  it("rejects a too-short name without calling the context", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Pridať doplnok…"),
+      "ab{Enter}",
+    );
+
+    expect(
+      screen.getByText("Chyba: Položka zoznamu musí mať aspoň 3 znaky"),
+    ).toBeInTheDocument();
+    expect(ctx.createCounterItem).not.toHaveBeenCalled();
+  });
+
+  it("rejects a duplicate name (case-insensitive) without calling the context", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Pridať doplnok…"),
+      "vitamín d{Enter}",
+    );
+
+    expect(
+      screen.getByText("Chyba: Táto položka sa už v zozname nachádza"),
+    ).toBeInTheDocument();
+    expect(ctx.createCounterItem).not.toHaveBeenCalled();
+  });
+
+  it("deletes a supplement after confirmation", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "zmazať: Vitamín D" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Zmazať" }));
+
+    expect(ctx.deleteItem).toHaveBeenCalledWith("i1");
+  });
+
+  it("shows a friendly error when a count update is rejected by the server", async () => {
+    setupCounter({
+      adjustItemCount: vi.fn().mockRejectedValue(
+        Object.assign(new Error("raw"), {
+          code: "permission-denied",
+        }),
+      ),
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "pridať jednu dávku: Vitamín D" }),
+    );
+
+    expect(screen.getByText(/^Chyba:/)).toBeInTheDocument();
+    expect(screen.queryByText(/raw/)).not.toBeInTheDocument();
+  });
+
+  it("does not offer the notes toggle when renaming a counter list", async () => {
+    setupCounter();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Upraviť názov zoznamu" }),
+    );
+
+    expect(screen.getByDisplayValue("Vitamíny")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Povoliť poznámky k položkám"),
+    ).not.toBeInTheDocument();
+  });
+});

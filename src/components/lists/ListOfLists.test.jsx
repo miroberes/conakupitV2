@@ -175,3 +175,20 @@ describe("ListOfLists unread notification dot", () => {
     expect(screen.queryByTestId("unread-dot")).not.toBeInTheDocument();
   });
 });
+
+describe("ListOfLists counter lists", () => {
+  it("tags counter lists so they can be told apart from shopping lists", () => {
+    renderLists({
+      a: {
+        listName: "Vitamíny",
+        ownerId: CURRENT_USER.uid,
+        listType: "counter",
+      },
+      b: { listName: "Nákup", ownerId: CURRENT_USER.uid },
+    });
+
+    expect(screen.getAllByText("(počítadlo)")).toHaveLength(1);
+    expect(screen.getByText("Vitamíny").textContent).toContain("(počítadlo)");
+    expect(screen.getByText("Nákup").textContent).not.toContain("(počítadlo)");
+  });
+});
