@@ -1423,7 +1423,18 @@ describe("mockStore counter lists", () => {
     expect(shopping).not.toHaveProperty("listType");
   });
 
-  it("createCounterItem adds an item starting at count 0", () => {
+  const DAY1 = "2026-11-28";
+  const DAY2 = "2026-11-29";
+
+  function counterItem(user) {
+    const { listId } = createCounterListFor(user);
+    const items = watchItems(listId);
+    store.createCounterItem(listId, "Vitamín D", user.uid);
+    const [itemId] = Object.keys(items.current);
+    return { listId, itemId, items };
+  }
+
+  it("createCounterItem adds an item with an empty dose history", () => {
     const alice = store.findUserByEmail("alice@example.com");
     const { listId } = createCounterListFor(alice);
     const items = watchItems(listId);
@@ -1435,39 +1446,44 @@ describe("mockStore counter lists", () => {
         listItemText: "Vitamín D",
         listItemDone: false,
         createdBy: alice.uid,
-        count: 0,
+        history: {},
       }),
     ]);
   });
 
-  it("adjustItemCount applies a relative delta and notifies subscribers", () => {
+  it("adjustItemCount applies a relative delta to the given day and notifies subscribers", () => {
     const alice = store.findUserByEmail("alice@example.com");
-    const { listId } = createCounterListFor(alice);
-    const items = watchItems(listId);
-    store.createCounterItem(listId, "Vitamín D", alice.uid);
-    const [itemId] = Object.keys(items.current);
+    const { listId, itemId, items } = counterItem(alice);
 
-    store.adjustItemCount(listId, itemId, 1);
-    store.adjustItemCount(listId, itemId, 1);
-    store.adjustItemCount(listId, itemId, -1);
+    store.adjustItemCount(listId, itemId, DAY2, 1);
+    store.adjustItemCount(listId, itemId, DAY2, 1);
+    store.adjustItemCount(listId, itemId, DAY2, -1);
 
-    expect(items.current[itemId].count).toBe(1);
+    expect(items.current[itemId].history).toEqual({ [DAY2]: 1 });
   });
 
-  it("updateItem can reset a count to 0", () => {
+  it("each day is independent: a new day starts at 0 and earlier days are preserved", () => {
     const alice = store.findUserByEmail("alice@example.com");
-    const { listId } = createCounterListFor(alice);
-    const items = watchItems(listId);
-    store.createCounterItem(listId, "Vitamín D", alice.uid);
-    const [itemId] = Object.keys(items.current);
-    store.adjustItemCount(listId, itemId, 5);
+    const { listId, itemId, items } = counterItem(alice);
 
-    store.updateItem(listId, itemId, { count: 0 });
+    store.adjustItemCount(listId, itemId, DAY1, 3);
+    store.adjustItemCount(listId, itemId, DAY2, 1);
 
-    expect(items.current[itemId].count).toBe(0);
+    expect(items.current[itemId].history).toEqual({ [DAY1]: 3, [DAY2]: 1 });
   });
 
-  it("resetItemCounts zeroes only the given items and leaves the others alone", () => {
+  it("setItemDayCount overwrites only the given day", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const { listId, itemId, items } = counterItem(alice);
+    store.adjustItemCount(listId, itemId, DAY1, 3);
+    store.adjustItemCount(listId, itemId, DAY2, 5);
+
+    store.setItemDayCount(listId, itemId, DAY2, 0);
+
+    expect(items.current[itemId].history).toEqual({ [DAY1]: 3, [DAY2]: 0 });
+  });
+
+  it("resetItemCounts zeroes only the given items on only the given day", () => {
     const alice = store.findUserByEmail("alice@example.com");
     const { listId } = createCounterListFor(alice);
     const items = watchItems(listId);
@@ -1475,18 +1491,19 @@ describe("mockStore counter lists", () => {
       store.createCounterItem(listId, name, alice.uid),
     );
     const [a, b, c] = Object.keys(items.current);
-    store.adjustItemCount(listId, a, 4);
-    store.adjustItemCount(listId, b, 2);
-    store.adjustItemCount(listId, c, 9);
+    store.adjustItemCount(listId, a, DAY2, 4);
+    store.adjustItemCount(listId, a, DAY1, 7);
+    store.adjustItemCount(listId, b, DAY2, 2);
+    store.adjustItemCount(listId, c, DAY2, 9);
 
-    store.resetItemCounts(listId, [a, b]);
+    store.resetItemCounts(listId, [a, b], DAY2);
 
-    expect(items.current[a].count).toBe(0);
-    expect(items.current[b].count).toBe(0);
-    expect(items.current[c].count).toBe(9);
+    expect(items.current[a].history).toEqual({ [DAY1]: 7, [DAY2]: 0 });
+    expect(items.current[b].history).toEqual({ [DAY2]: 0 });
+    expect(items.current[c].history).toEqual({ [DAY2]: 9 });
   });
 
-  it("createListWithItems restores a counter list's type and counts, defaulting missing counts to 0", () => {
+  it("createListWithItems restores a counter list's type and dose history, defaulting to an empty history", () => {
     const alice = store.findUserByEmail("alice@example.com");
     let lists;
     store.subscribeToLists(alice.uid, (data) => {
@@ -1498,7 +1515,7 @@ describe("mockStore counter lists", () => {
       "Obnovené vitamíny",
       "obnovene-vitaminy",
       [
-        { text: "Vitamín D", done: false, count: 12 },
+        { text: "Vitamín D", done: false, history: { [DAY1]: 2, [DAY2]: 1 } },
         { text: "Horčík", done: false },
       ],
       "counter",
@@ -1506,6 +1523,9 @@ describe("mockStore counter lists", () => {
 
     expect(lists[listId].listType).toBe("counter");
     const items = watchItems(listId);
-    expect(Object.values(items.current).map((i) => i.count)).toEqual([12, 0]);
+    expect(Object.values(items.current).map((i) => i.history)).toEqual([
+      { [DAY1]: 2, [DAY2]: 1 },
+      {},
+    ]);
   });
 });

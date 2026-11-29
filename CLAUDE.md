@@ -65,7 +65,7 @@ lists/{listId}
 lists/{listId}/items/{itemId}
   listItemText: string
   listItemDone: boolean
-  count?: number                 ← counter lists only; starts at 0, changed via atomic increment(±1) or reset to 0. Never negative (the UI disables − and Reset at 0). No rules change was needed: only the owner/creator can write it, which is why counter lists hide Share/Send
+  history?: { "YYYY-MM-DD": number }  ← counter lists only: doses taken per LOCAL calendar day. Today's count is today's entry, so a new day starts at 0 with no rollover job and past days are never touched by today's taps. +/- are an atomic increment() on that one field (history.<date>, via FieldPath so the dashes are not syntax); reset writes 0 to that one day. Never negative (the UI disables - and Reset at 0). Deleting an item deletes its history. No rules change needed: only the owner/creator can write it, which is why counter lists hide Share/Send. The pre-history running `count` field is ignored (older backups carry it over as today's count on restore)
   createdAt: Timestamp
   createdBy: string (uid)        ← who added the item; only they or the list owner may edit/delete it
   doneBy: { uid, nickname, at }[]   ← appended each time the item is marked done (field renamed from `email`; entries written before nickname adoption keep the old `email` field forever, rendered via a fallback)
@@ -100,7 +100,9 @@ Security rules: any `members` uid can read and toggle-done items; only the `owne
 
 ### UI structure
 
-Counter lists (`listType: "counter"`) render `ListOfCounters` instead of `ListOfItems` on `ListDetailsPage`, with their own handlers (`createCounterItem`, `adjustItemCount`, `resetItemCount`, `resetAllItemCounts` in `ListsContext`; the general reset is one chunked batch write behind a confirmation modal); a supplement's name can be edited via `RenameCounterModal` (plain `updateItem` on `listItemText`, the count is untouched) and none of the catalog/category/notes/share/send machinery. Account backup/restore carries `listType` and per-item `count` (optional fields, so older backup files still restore).
+The counter view has a day switcher (`useToday` keeps "today" fresh across midnight and on tab focus): today is the editable list, any past day is the same supplements read-only. Day keys come from `src/utils/dateKey.js` (local time, never UTC).
+
+Counter lists (`listType: "counter"`) render `ListOfCounters` instead of `ListOfItems` on `ListDetailsPage`, with their own handlers (`createCounterItem`, `adjustItemCount`, `resetItemCount`, `resetAllItemCounts` in `ListsContext`, all taking the day key they apply to; the general reset is one chunked batch write behind a confirmation modal); a supplement's name can be edited via `RenameCounterModal` (plain `updateItem` on `listItemText`, the history is untouched) and none of the catalog/category/notes/share/send machinery. Account backup/restore carries `listType` and each item's `history` (sanitized on restore, since backup files are untrusted) (optional fields, so older backup files still restore).
 
 `ListEditorPage` is the main page and owns all UI-only state (modal visibility, editing state, form values). It delegates all data ops to `ListsContext`. The list-of-lists and list-of-items render inline — items expand below their parent list row, not on a separate page.
 

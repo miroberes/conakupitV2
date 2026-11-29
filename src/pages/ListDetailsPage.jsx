@@ -1143,10 +1143,18 @@ function ListDetailsPage() {
           items={itemsListId === list.id ? items : null}
           loading={loadingItems}
           onAdd={counterAddHandler}
-          onIncrement={(id) => runCounterAction(() => adjustItemCount(id, 1))}
-          onDecrement={(id) => runCounterAction(() => adjustItemCount(id, -1))}
-          onReset={(id) => runCounterAction(() => resetItemCount(id))}
-          onResetAll={(ids) => runCounterAction(() => resetAllItemCounts(ids))}
+          onIncrement={(id, dateKey) =>
+            runCounterAction(() => adjustItemCount(id, dateKey, 1))
+          }
+          onDecrement={(id, dateKey) =>
+            runCounterAction(() => adjustItemCount(id, dateKey, -1))
+          }
+          onReset={(id, dateKey) =>
+            runCounterAction(() => resetItemCount(id, dateKey))
+          }
+          onResetAll={(ids, dateKey) =>
+            runCounterAction(() => resetAllItemCounts(ids, dateKey))
+          }
           onRename={(id, text) =>
             runCounterAction(() => updateItem(id, { listItemText: text }))
           }

@@ -5,6 +5,9 @@ import Button from "../ui/Button";
 import Input from "../ui/Input";
 import IconButton from "../ui/IconButton";
 import Spinner from "../ui/Spinner";
+import { useToday } from "../../hooks/useToday";
+import { getDayCount } from "../../utils/counterHistory";
+import { isDateKey, shiftDateKey } from "../../utils/dateKey";
 import DeleteModal from "../modals/DeleteModal";
 import RenameCounterModal from "../modals/RenameCounterModal";
 import ResetAllCountersModal from "../modals/ResetAllCountersModal";
@@ -13,6 +16,46 @@ import { DeleteIcon, EditIcon } from "../ui/icons";
 const StyledListOfCounters = styled.div`
   background: ${(props) => props.theme.colors.surfaceSunken};
   text-align: left;
+`;
+
+const DayNav = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
+`;
+
+const DateInput = styled.input`
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid ${(props) => props.theme.colors.border};
+  border-radius: ${(props) => props.theme.radius.md};
+  background: ${(props) => props.theme.colors.surface};
+  color: ${(props) => props.theme.colors.text};
+  font: inherit;
+  text-align: center;
+`;
+
+const ReadOnlyNote = styled.div`
+  padding: 8px 12px 0;
+  color: ${(props) => props.theme.colors.textMuted};
+  font-size: 0.8rem;
+`;
+
+const ReadOnlyCount = styled.span`
+  flex-shrink: 0;
+  min-width: 32px;
+  text-align: right;
+  font-family: ${(props) => props.theme.font.display};
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: ${(props) =>
+    props.$zero ? props.theme.colors.textMuted : props.theme.colors.text};
 `;
 
 const AddForm = styled.form`
@@ -160,6 +203,12 @@ function ListOfCounters({
   onRename,
 }) {
   const { t } = useTranslation();
+  const today = useToday();
+  // null means "follow today" (so the view rolls over at midnight by itself);
+  // a date key means the person navigated to a specific past day.
+  const [pickedDate, setPickedDate] = useState(null);
+  const viewDate = pickedDate ?? today;
+  const isToday = viewDate === today;
   const [text, setText] = useState("");
   const [deletingId, setDeletingId] = useState(null);
   const [isConfirmingResetAll, setIsConfirmingResetAll] = useState(false);
@@ -177,17 +226,21 @@ function ListOfCounters({
       )
     : [];
 
-  // Only counters that actually hold a count need writing; the button is
+  // Never past today: "YYYY-MM-DD" keys compare correctly as strings.
+  const goToDate = (dateKey) =>
+    setPickedDate(dateKey >= today ? null : dateKey);
+
+  // Only counters that actually hold a count today need writing; the button is
   // disabled when there are none, so a general reset is never a no-op write.
   const nonZeroIds = entries
-    .filter(([, item]) => (item.count ?? 0) > 0)
+    .filter(([, item]) => getDayCount(item, today) > 0)
     .map(([id]) => id);
 
   const confirmResetAll = async () => {
     // Ids are read at confirm time, not when the modal opened, so counts that
     // changed in between (e.g. from another device) are still reset.
     setIsConfirmingResetAll(false);
-    await onResetAll(nonZeroIds);
+    await onResetAll(nonZeroIds, today);
   };
 
   const confirmRename = async (newName) => {
@@ -217,7 +270,7 @@ function ListOfCounters({
     }
     return entries.map(([id, item]) => {
       const name = item.listItemText;
-      const count = item.count ?? 0;
+      const count = getDayCount(item, today);
       return (
         <CounterRow key={id}>
           <NameLine>
@@ -240,7 +293,7 @@ function ListOfCounters({
               type="button"
               aria-label={t("counter.decrement", { name })}
               disabled={count <= 0}
-              onClick={() => onDecrement(id)}
+              onClick={() => onDecrement(id, today)}
             >
               −
             </StepButton>
@@ -254,7 +307,7 @@ function ListOfCounters({
               type="button"
               $primary
               aria-label={t("counter.increment", { name })}
-              onClick={() => onIncrement(id)}
+              onClick={() => onIncrement(id, today)}
             >
               +
             </StepButton>
@@ -262,11 +315,33 @@ function ListOfCounters({
               type="button"
               aria-label={t("counter.resetLabel", { name })}
               disabled={count === 0}
-              onClick={() => onReset(id)}
+              onClick={() => onReset(id, today)}
             >
               {t("counter.reset")}
             </ResetButton>
           </ControlsLine>
+        </CounterRow>
+      );
+    });
+  };
+
+  // A past day: the same supplements with that day's doses, nothing editable.
+  const getReadOnlyRows = () => {
+    if (loading) return <Spinner />;
+    const hadDoses = entries.some(
+      ([, item]) => getDayCount(item, viewDate) > 0,
+    );
+    if (!hadDoses) {
+      return <EmptyMessage>{t("counter.noDosesThatDay")}</EmptyMessage>;
+    }
+    return entries.map(([id, item]) => {
+      const count = getDayCount(item, viewDate);
+      return (
+        <CounterRow key={id}>
+          <NameLine>
+            <CounterName>{item.listItemText}</CounterName>
+            <ReadOnlyCount $zero={count === 0}>{count}</ReadOnlyCount>
+          </NameLine>
         </CounterRow>
       );
     });
@@ -293,31 +368,71 @@ function ListOfCounters({
           cancel={() => setRenamingId(null)}
         />
       )}
-      <AddForm onSubmit={handleSubmit}>
-        <InputWrapper>
-          <Input
-            placeholder={t("counter.addPlaceholder")}
-            value={text}
-            inputChanged={(e) => setText(e.target.value)}
-          />
-        </InputWrapper>
-        <Button visible type="submit">
-          {t("counter.add")}
-        </Button>
-      </AddForm>
-      {!loading && entries.length > 0 && (
-        <ToolbarRow>
-          <Button
-            visible
-            btnType="ghost"
-            disabled={nonZeroIds.length === 0}
-            clicked={() => setIsConfirmingResetAll(true)}
-          >
-            {t("counter.resetAll")}
+      <DayNav>
+        <StepButton
+          type="button"
+          aria-label={t("counter.prevDay")}
+          onClick={() => goToDate(shiftDateKey(viewDate, -1))}
+        >
+          ‹
+        </StepButton>
+        <DateInput
+          type="date"
+          aria-label={t("counter.dateLabel")}
+          value={viewDate}
+          max={today}
+          onChange={(e) => {
+            if (isDateKey(e.target.value)) goToDate(e.target.value);
+          }}
+        />
+        <StepButton
+          type="button"
+          aria-label={t("counter.nextDay")}
+          disabled={isToday}
+          onClick={() => goToDate(shiftDateKey(viewDate, 1))}
+        >
+          ›
+        </StepButton>
+        {!isToday && (
+          <Button visible btnType="ghost" clicked={() => setPickedDate(null)}>
+            {t("counter.today")}
           </Button>
-        </ToolbarRow>
+        )}
+      </DayNav>
+      {!isToday ? (
+        <>
+          <ReadOnlyNote>{t("counter.readOnlyNote")}</ReadOnlyNote>
+          {getReadOnlyRows()}
+        </>
+      ) : (
+        <>
+          <AddForm onSubmit={handleSubmit}>
+            <InputWrapper>
+              <Input
+                placeholder={t("counter.addPlaceholder")}
+                value={text}
+                inputChanged={(e) => setText(e.target.value)}
+              />
+            </InputWrapper>
+            <Button visible type="submit">
+              {t("counter.add")}
+            </Button>
+          </AddForm>
+          {!loading && entries.length > 0 && (
+            <ToolbarRow>
+              <Button
+                visible
+                btnType="ghost"
+                disabled={nonZeroIds.length === 0}
+                clicked={() => setIsConfirmingResetAll(true)}
+              >
+                {t("counter.resetAll")}
+              </Button>
+            </ToolbarRow>
+          )}
+          {getRows()}
+        </>
       )}
-      {getRows()}
     </StyledListOfCounters>
   );
 }

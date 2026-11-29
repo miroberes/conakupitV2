@@ -8,7 +8,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../i18n";
 import { useAuth } from "../contexts/AuthContext";
 import { useLists } from "../contexts/ListsContext";
@@ -3227,14 +3227,26 @@ describe("ListDetailsPage counter list", () => {
     members: ["user-1"],
     listType: "counter",
   };
+  const TODAY = "2026-11-29";
+  const YESTERDAY = "2026-11-28";
   const ITEMS = {
     i1: {
       listItemText: "Vitamín D",
       listItemDone: false,
-      count: 2,
+      history: { [TODAY]: 2, [YESTERDAY]: 6 },
       createdBy: "user-1",
     },
   };
+
+  // Only Date is faked, so userEvent and routing keep working normally.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 29, 12, 0, 0));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   function setupCounter(overrides = {}) {
     const lists = { "list-1": COUNTER_LIST };
@@ -3311,9 +3323,10 @@ describe("ListDetailsPage counter list", () => {
       screen.getByRole("button", { name: "vynulovať počet: Vitamín D" }),
     );
 
-    expect(ctx.adjustItemCount).toHaveBeenNthCalledWith(1, "i1", 1);
-    expect(ctx.adjustItemCount).toHaveBeenNthCalledWith(2, "i1", -1);
-    expect(ctx.resetItemCount).toHaveBeenCalledWith("i1");
+    // every counter write is addressed to today's date
+    expect(ctx.adjustItemCount).toHaveBeenNthCalledWith(1, "i1", TODAY, 1);
+    expect(ctx.adjustItemCount).toHaveBeenNthCalledWith(2, "i1", TODAY, -1);
+    expect(ctx.resetItemCount).toHaveBeenCalledWith("i1", TODAY);
   });
 
   it("resets every count in the list after confirmation", async () => {
@@ -3327,7 +3340,7 @@ describe("ListDetailsPage counter list", () => {
       screen.getByRole("button", { name: "Áno, vynulovať" }),
     );
 
-    expect(ctx.resetAllItemCounts).toHaveBeenCalledWith(["i1"]);
+    expect(ctx.resetAllItemCounts).toHaveBeenCalledWith(["i1"], TODAY);
   });
 
   it("renames a supplement by updating only its text, leaving the count untouched", async () => {
@@ -3345,6 +3358,43 @@ describe("ListDetailsPage counter list", () => {
     expect(ctx.updateItem).toHaveBeenCalledWith("i1", {
       listItemText: "Vitamín D3",
     });
+  });
+
+  it("shows a past day's doses read-only, with no way to write to the context", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "predchádzajúci deň" }),
+    );
+
+    expect(screen.getByLabelText("Deň")).toHaveValue(YESTERDAY);
+    expect(screen.getByText("Vitamín D")).toBeInTheDocument();
+    expect(screen.getByText("6")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "pridať jednu dávku: Vitamín D" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("Pridať doplnok…"),
+    ).not.toBeInTheDocument();
+    expect(ctx.adjustItemCount).not.toHaveBeenCalled();
+    expect(ctx.resetAllItemCounts).not.toHaveBeenCalled();
+  });
+
+  it("tapping + after browsing back to today still writes to today, not the day you looked at", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "predchádzajúci deň" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "nasledujúci deň" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "pridať jednu dávku: Vitamín D" }),
+    );
+
+    expect(ctx.adjustItemCount).toHaveBeenCalledTimes(1);
+    expect(ctx.adjustItemCount).toHaveBeenCalledWith("i1", TODAY, 1);
   });
 
   it("adds a supplement with the trimmed name", async () => {

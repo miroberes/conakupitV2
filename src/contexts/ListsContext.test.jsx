@@ -18,6 +18,7 @@ import {
   markNotesUnread,
   markNotesViewed,
   resetItemCounts,
+  setItemDayCount,
   subscribeToItems,
   subscribeToLists,
   subscribeToNotes,
@@ -51,6 +52,7 @@ vi.mock("../services/lists", () => ({
   createCounterItem: vi.fn(),
   adjustItemCount: vi.fn(),
   resetItemCounts: vi.fn(),
+  setItemDayCount: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
   markItemDone: vi.fn(),
@@ -406,25 +408,36 @@ function CounterProbe() {
       >
         create counter item
       </button>
-      <button type="button" onClick={() => contextAdjustItemCount("item-1", 1)}>
+      <button
+        type="button"
+        onClick={() => contextAdjustItemCount("item-1", "2026-11-29", 1)}
+      >
         increment
       </button>
       <button
         type="button"
-        onClick={() => contextAdjustItemCount("item-1", -1)}
+        onClick={() => contextAdjustItemCount("item-1", "2026-11-29", -1)}
       >
         decrement
       </button>
-      <button type="button" onClick={() => contextResetItemCount("item-1")}>
+      <button
+        type="button"
+        onClick={() => contextResetItemCount("item-1", "2026-11-29")}
+      >
         reset count
       </button>
       <button
         type="button"
-        onClick={() => contextResetAllItemCounts(["item-1", "item-2"])}
+        onClick={() =>
+          contextResetAllItemCounts(["item-1", "item-2"], "2026-11-29")
+        }
       >
         reset all counts
       </button>
-      <button type="button" onClick={() => contextResetAllItemCounts([])}>
+      <button
+        type="button"
+        onClick={() => contextResetAllItemCounts([], "2026-11-29")}
+      >
         reset all counts (none)
       </button>
     </div>
@@ -1516,6 +1529,8 @@ describe("ListsContext counter lists", () => {
     createCounterItem.mockReset();
     adjustItemCount.mockReset();
     resetItemCounts.mockReset();
+    setItemDayCount.mockReset();
+    updateItem.mockReset();
   });
 
   it("createList forwards the list type to the service", async () => {
@@ -1543,33 +1558,52 @@ describe("ListsContext counter lists", () => {
     );
   });
 
-  it("adjustItemCount passes the relative delta for the selected list", async () => {
+  it("adjustItemCount passes the day and the relative delta for the selected list", async () => {
     await renderCounterContext();
 
     await userEvent.click(screen.getByText("increment"));
     await userEvent.click(screen.getByText("decrement"));
 
-    expect(adjustItemCount).toHaveBeenNthCalledWith(1, "list-1", "item-1", 1);
-    expect(adjustItemCount).toHaveBeenNthCalledWith(2, "list-1", "item-1", -1);
+    expect(adjustItemCount).toHaveBeenNthCalledWith(
+      1,
+      "list-1",
+      "item-1",
+      "2026-11-29",
+      1,
+    );
+    expect(adjustItemCount).toHaveBeenNthCalledWith(
+      2,
+      "list-1",
+      "item-1",
+      "2026-11-29",
+      -1,
+    );
   });
 
-  it("resetItemCount sets the count back to 0 via updateItem", async () => {
+  it("resetItemCount sets that day's count back to 0 (and writes nothing else)", async () => {
     await renderCounterContext();
 
     await userEvent.click(screen.getByText("reset count"));
 
-    expect(updateItem).toHaveBeenCalledWith("list-1", "item-1", { count: 0 });
+    expect(setItemDayCount).toHaveBeenCalledWith(
+      "list-1",
+      "item-1",
+      "2026-11-29",
+      0,
+    );
+    expect(updateItem).not.toHaveBeenCalled();
   });
 
-  it("resetAllItemCounts passes the selected list and the given item ids to the service", async () => {
+  it("resetAllItemCounts passes the selected list, the item ids and the day to the service", async () => {
     await renderCounterContext();
 
     await userEvent.click(screen.getByText("reset all counts"));
 
-    expect(resetItemCounts).toHaveBeenCalledWith("list-1", [
-      "item-1",
-      "item-2",
-    ]);
+    expect(resetItemCounts).toHaveBeenCalledWith(
+      "list-1",
+      ["item-1", "item-2"],
+      "2026-11-29",
+    );
   });
 
   it("resetAllItemCounts does nothing when there is nothing to reset", async () => {

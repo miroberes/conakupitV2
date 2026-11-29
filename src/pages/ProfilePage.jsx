@@ -12,6 +12,9 @@ import {
   parseBackupFile,
 } from "../utils/accountBackup";
 import { hasSlugCollision, slugify } from "../utils/slug";
+import { sanitizeHistory } from "../utils/counterHistory";
+import { toDateKey } from "../utils/dateKey";
+import { LIST_TYPE_COUNTER } from "../utils/listType";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import Spinner from "../components/ui/Spinner";
@@ -241,14 +244,22 @@ function BackupCard({ t }) {
       let itemCount = 0;
       for (let i = 0; i < payload.lists.length; i += 1) {
         const list = payload.lists[i];
+        const isCounter = list.listType === LIST_TYPE_COUNTER;
         const resolvedItems = list.items.map(
-          ({ text, categoryName, done, count }) => ({
+          ({ text, categoryName, done, history, count }) => ({
             text,
             categoryId: categoryName
               ? resolvedCategoryIds.get(categoryName)
               : null,
             done,
-            count,
+            // Backups are untrusted input: keep only well-formed entries, and
+            // carry a pre-history running `count` over as today's count.
+            ...(isCounter && {
+              history: sanitizeHistory(history, {
+                legacyCount: count,
+                today: toDateKey(),
+              }),
+            }),
           }),
         );
 

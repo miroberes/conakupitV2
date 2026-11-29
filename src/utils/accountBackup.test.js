@@ -136,12 +136,16 @@ describe("buildBackupPayload counter lists", () => {
   const items = {
     a: { i1: { listItemText: "Mlieko", listItemDone: true } },
     b: {
-      i2: { listItemText: "Vitamín D", listItemDone: false, count: 7 },
+      i2: {
+        listItemText: "Vitamín D",
+        listItemDone: false,
+        history: { "2026-11-28": 2, "2026-11-29": 7 },
+      },
       i3: { listItemText: "Horčík", listItemDone: false },
     },
   };
 
-  it("exports listType and per-item counts for counter lists only", () => {
+  it("exports listType and each item's dose history for counter lists only", () => {
     const payload = buildBackupPayload({
       lists,
       items,
@@ -151,8 +155,36 @@ describe("buildBackupPayload counter lists", () => {
     const [shopping, counter] = payload.lists;
 
     expect(shopping).not.toHaveProperty("listType");
-    expect(shopping.items[0]).not.toHaveProperty("count");
+    expect(shopping.items[0]).not.toHaveProperty("history");
     expect(counter.listType).toBe("counter");
-    expect(counter.items.map((i) => i.count)).toEqual([7, 0]);
+    expect(counter.items.map((i) => i.history)).toEqual([
+      { "2026-11-28": 2, "2026-11-29": 7 },
+      {},
+    ]);
+  });
+
+  it("drops malformed history entries instead of exporting them", () => {
+    const payload = buildBackupPayload({
+      lists: { b: lists.b },
+      items: {
+        b: {
+          i: {
+            listItemText: "Vitamín D",
+            history: {
+              "2026-11-29": 3,
+              "not-a-date": 4,
+              "2026-02-30": 1,
+              "2026-11-28": -2,
+              "2026-11-27": 1.5,
+              "2026-11-26": 0,
+            },
+          },
+        },
+      },
+      categories: [],
+      ownerId,
+    });
+
+    expect(payload.lists[0].items[0].history).toEqual({ "2026-11-29": 3 });
   });
 });

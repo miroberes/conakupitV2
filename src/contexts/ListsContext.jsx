@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import {
   adjustItemCount as serviceAdjustItemCount,
   resetItemCounts as serviceResetItemCounts,
+  setItemDayCount as serviceSetItemDayCount,
   createCounterItem as serviceCreateCounterItem,
   createItem as serviceCreateItem,
   createList as serviceCreateList,
@@ -280,17 +281,19 @@ export function ListsProvider({ children }) {
     await serviceCreateCounterItem(currentListId, text, user.uid);
   };
 
-  const adjustItemCount = async (itemId, delta) => {
-    await serviceAdjustItemCount(currentListId, itemId, delta);
+  // Counter doses are per day: every call names the day (a local "YYYY-MM-DD"
+  // key) it applies to, so the data layer never has to guess what "today" is.
+  const adjustItemCount = async (itemId, dateKey, delta) => {
+    await serviceAdjustItemCount(currentListId, itemId, dateKey, delta);
   };
 
-  const resetItemCount = async (itemId) => {
-    await serviceUpdateItem(currentListId, itemId, { count: 0 });
+  const resetItemCount = async (itemId, dateKey) => {
+    await serviceSetItemDayCount(currentListId, itemId, dateKey, 0);
   };
 
-  const resetAllItemCounts = async (itemIds) => {
+  const resetAllItemCounts = async (itemIds, dateKey) => {
     if (!currentListId || itemIds.length === 0) return;
-    await serviceResetItemCounts(currentListId, itemIds);
+    await serviceResetItemCounts(currentListId, itemIds, dateKey);
   };
 
   const setItemNotesEnabled = async (itemId, enabled) => {
