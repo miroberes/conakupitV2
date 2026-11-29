@@ -589,4 +589,82 @@ describe("ListOfCounters", () => {
       });
     });
   });
+
+  describe("rows with no doses", () => {
+    const TINT = theme.colors.clayTint;
+    const rowOf = (name) => screen.getByText(name).closest("[data-zero]");
+
+    const noop = {
+      onAdd: vi.fn(),
+      onIncrement: vi.fn(),
+      onDecrement: vi.fn(),
+      onReset: vi.fn(),
+      onDelete: vi.fn(),
+      onResetAll: vi.fn(),
+      onRename: vi.fn(),
+    };
+    const tree = (listItems) => (
+      <ThemeProvider theme={theme}>
+        <ListOfCounters items={listItems} {...noop} />
+      </ThemeProvider>
+    );
+
+    it("tints a supplement that is still at 0 today, and only that one", () => {
+      renderCounters();
+
+      // Horčík has no doses today; Vitamín D has 3
+      expect(rowOf("Horčík")).toHaveAttribute("data-zero", "true");
+      expect(rowOf("Horčík")).toHaveStyle({ backgroundColor: TINT });
+      expect(rowOf("Vitamín D")).toHaveAttribute("data-zero", "false");
+      expect(rowOf("Vitamín D")).not.toHaveStyle({ backgroundColor: TINT });
+    });
+
+    it("treats a brand-new supplement (no history yet) as still at 0", () => {
+      renderCounters({ items: { x: { listItemText: "Zinok" } } });
+
+      expect(rowOf("Zinok")).toHaveStyle({ backgroundColor: TINT });
+    });
+
+    it("drops the tint as soon as the first dose is counted, and brings it back when reset to 0", () => {
+      const { rerender } = render(
+        tree({ x: { listItemText: "Zinok", history: {} } }),
+      );
+      expect(rowOf("Zinok")).toHaveStyle({ backgroundColor: TINT });
+
+      rerender(tree({ x: { listItemText: "Zinok", history: { [TODAY]: 1 } } }));
+      expect(rowOf("Zinok")).toHaveAttribute("data-zero", "false");
+      expect(rowOf("Zinok")).not.toHaveStyle({ backgroundColor: TINT });
+
+      rerender(tree({ x: { listItemText: "Zinok", history: { [TODAY]: 0 } } }));
+      expect(rowOf("Zinok")).toHaveStyle({ backgroundColor: TINT });
+    });
+
+    it("is about today's count only: doses on other days do not clear it", () => {
+      renderCounters({
+        items: { x: { listItemText: "Zinok", history: { [YESTERDAY]: 9 } } },
+      });
+
+      expect(rowOf("Zinok")).toHaveStyle({ backgroundColor: TINT });
+    });
+
+    it("marks supplements that were not taken on a past day the same way", async () => {
+      renderCounters();
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "predchádzajúci deň" }),
+      );
+
+      // yesterday: Vitamín D 5, Horčík nothing
+      expect(rowOf("Horčík")).toHaveStyle({ backgroundColor: TINT });
+      expect(rowOf("Vitamín D")).not.toHaveStyle({ backgroundColor: TINT });
+    });
+
+    it("does not rely on color alone: the 0 is still shown as text", () => {
+      renderCounters();
+
+      expect(
+        screen.getByRole("status", { name: "Horčík: 0" }),
+      ).toHaveTextContent("0");
+    });
+  });
 });
