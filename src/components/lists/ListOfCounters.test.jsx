@@ -19,6 +19,7 @@ function renderCounters(props = {}) {
     onReset: vi.fn(),
     onDelete: vi.fn(),
     onResetAll: vi.fn(),
+    onRename: vi.fn().mockResolvedValue(undefined),
   };
   render(
     <ThemeProvider theme={theme}>
@@ -249,6 +250,114 @@ describe("ListOfCounters", () => {
       expect(
         screen.queryByText("Vynulovať všetky počty?"),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("rename", () => {
+    const openRename = (name = "Vitamín D") =>
+      userEvent.click(
+        screen.getByRole("button", { name: `premenovať: ${name}` }),
+      );
+    const nameInput = () => screen.getByPlaceholderText("Názov doplnku");
+    const save = () =>
+      userEvent.click(screen.getByRole("button", { name: "Uložiť" }));
+
+    it("opens a dialog pre-filled with the current name", async () => {
+      renderCounters();
+
+      await openRename();
+
+      expect(screen.getByText("Premenovať doplnok")).toBeInTheDocument();
+      expect(nameInput()).toHaveValue("Vitamín D");
+    });
+
+    it("renames to the trimmed new name and closes the dialog", async () => {
+      const { onRename } = renderCounters();
+
+      await openRename();
+      await userEvent.clear(nameInput());
+      await userEvent.type(nameInput(), "  Vitamín D3  ");
+      await save();
+
+      expect(onRename).toHaveBeenCalledWith("a", "Vitamín D3");
+      expect(screen.queryByText("Premenovať doplnok")).not.toBeInTheDocument();
+    });
+
+    it("does not write when the name is unchanged", async () => {
+      const { onRename } = renderCounters();
+
+      await openRename();
+      await save();
+
+      expect(onRename).not.toHaveBeenCalled();
+      expect(screen.queryByText("Premenovať doplnok")).not.toBeInTheDocument();
+    });
+
+    it("allows changing only the capitalisation (an item is not a duplicate of itself)", async () => {
+      const { onRename } = renderCounters();
+
+      await openRename();
+      await userEvent.clear(nameInput());
+      await userEvent.type(nameInput(), "vitamín d");
+      await save();
+
+      expect(onRename).toHaveBeenCalledWith("a", "vitamín d");
+    });
+
+    it("rejects a name that is too short and keeps the dialog open", async () => {
+      const { onRename } = renderCounters();
+
+      await openRename();
+      await userEvent.clear(nameInput());
+      await userEvent.type(nameInput(), "ab");
+      await save();
+
+      expect(
+        screen.getByText("Položka zoznamu musí mať aspoň 3 znaky"),
+      ).toBeInTheDocument();
+      expect(onRename).not.toHaveBeenCalled();
+      expect(screen.getByText("Premenovať doplnok")).toBeInTheDocument();
+    });
+
+    it("rejects a name already used by another supplement (case-insensitive)", async () => {
+      const { onRename } = renderCounters();
+
+      await openRename();
+      await userEvent.clear(nameInput());
+      await userEvent.type(nameInput(), "horčík");
+      await save();
+
+      expect(
+        screen.getByText("Táto položka sa už v zozname nachádza"),
+      ).toBeInTheDocument();
+      expect(onRename).not.toHaveBeenCalled();
+    });
+
+    it("clears the error as soon as the user edits the name again", async () => {
+      renderCounters();
+
+      await openRename();
+      await userEvent.clear(nameInput());
+      await userEvent.type(nameInput(), "ab");
+      await save();
+      await userEvent.type(nameInput(), "c");
+
+      expect(
+        screen.queryByText("Položka zoznamu musí mať aspoň 3 znaky"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does nothing when cancelled, and reopens pre-filled with the saved name, not the abandoned draft", async () => {
+      const { onRename } = renderCounters();
+
+      await openRename();
+      await userEvent.clear(nameInput());
+      await userEvent.type(nameInput(), "Abandoned");
+      await userEvent.click(screen.getByRole("button", { name: "Zrušiť" }));
+      expect(onRename).not.toHaveBeenCalled();
+
+      await openRename();
+      expect(nameInput()).toHaveValue("Vitamín D");
     });
   });
 });

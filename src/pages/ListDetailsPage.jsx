@@ -1147,6 +1147,9 @@ function ListDetailsPage() {
           onDecrement={(id) => runCounterAction(() => adjustItemCount(id, -1))}
           onReset={(id) => runCounterAction(() => resetItemCount(id))}
           onResetAll={(ids) => runCounterAction(() => resetAllItemCounts(ids))}
+          onRename={(id, text) =>
+            runCounterAction(() => updateItem(id, { listItemText: text }))
+          }
           onDelete={(id) => runCounterAction(() => deleteItem(id))}
         />
       ) : (

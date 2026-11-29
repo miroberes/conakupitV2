@@ -33,6 +33,26 @@ describe("isDuplicateListItem", () => {
   });
 });
 
+describe("isDuplicateListItem with excludeId", () => {
+  const items = {
+    a: { listItemText: "Mlieko" },
+    b: { listItemText: "Maslo" },
+  };
+
+  it("does not flag an item as a duplicate of itself", () => {
+    expect(isDuplicateListItem(items, "Mlieko", "a")).toBe(false);
+    expect(isDuplicateListItem(items, "MLIEKO", "a")).toBe(false);
+  });
+
+  it("still flags a clash with a different item", () => {
+    expect(isDuplicateListItem(items, "maslo", "a")).toBe(true);
+  });
+
+  it("behaves as before when no id is excluded", () => {
+    expect(isDuplicateListItem(items, "Mlieko")).toBe(true);
+  });
+});
+
 describe("isNameTooShort", () => {
   it("returns true for a 1-character string", () => {
     expect(isNameTooShort("a")).toBe(true);

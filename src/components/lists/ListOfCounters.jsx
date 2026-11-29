@@ -6,8 +6,9 @@ import Input from "../ui/Input";
 import IconButton from "../ui/IconButton";
 import Spinner from "../ui/Spinner";
 import DeleteModal from "../modals/DeleteModal";
+import RenameCounterModal from "../modals/RenameCounterModal";
 import ResetAllCountersModal from "../modals/ResetAllCountersModal";
-import { DeleteIcon } from "../ui/icons";
+import { DeleteIcon, EditIcon } from "../ui/icons";
 
 const StyledListOfCounters = styled.div`
   background: ${(props) => props.theme.colors.surfaceSunken};
@@ -59,6 +60,12 @@ const CounterName = styled.span`
   font-size: 0.95rem;
   font-weight: 500;
   color: ${(props) => props.theme.colors.text};
+`;
+
+const NameActions = styled.div`
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
 `;
 
 const ControlsLine = styled.div`
@@ -150,11 +157,13 @@ function ListOfCounters({
   onReset,
   onDelete,
   onResetAll,
+  onRename,
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
   const [deletingId, setDeletingId] = useState(null);
   const [isConfirmingResetAll, setIsConfirmingResetAll] = useState(false);
+  const [renamingId, setRenamingId] = useState(null);
 
   // Alphabetical by name, using the same Slovak-aware comparison as
   // ListOfLists: diacritics sort as Slovak readers expect and numbers sort
@@ -181,6 +190,14 @@ function ListOfCounters({
     await onResetAll(nonZeroIds);
   };
 
+  const confirmRename = async (newName) => {
+    const id = renamingId;
+    setRenamingId(null);
+    // Saving an unchanged name is a no-op, not a write.
+    if (newName === items[id].listItemText) return;
+    await onRename(id, newName);
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     const added = await onAdd(text);
@@ -205,11 +222,18 @@ function ListOfCounters({
         <CounterRow key={id}>
           <NameLine>
             <CounterName>{name}</CounterName>
-            <IconButton
-              icon={DeleteIcon}
-              altName={t("counter.delete", { name })}
-              clicked={() => setDeletingId(id)}
-            />
+            <NameActions>
+              <IconButton
+                icon={EditIcon}
+                altName={t("counter.edit", { name })}
+                clicked={() => setRenamingId(id)}
+              />
+              <IconButton
+                icon={DeleteIcon}
+                altName={t("counter.delete", { name })}
+                clicked={() => setDeletingId(id)}
+              />
+            </NameActions>
           </NameLine>
           <ControlsLine>
             <StepButton
@@ -261,6 +285,14 @@ function ListOfCounters({
         confirm={confirmResetAll}
         cancel={() => setIsConfirmingResetAll(false)}
       />
+      {renamingId !== null && items?.[renamingId] && (
+        <RenameCounterModal
+          itemId={renamingId}
+          items={items}
+          save={confirmRename}
+          cancel={() => setRenamingId(null)}
+        />
+      )}
       <AddForm onSubmit={handleSubmit}>
         <InputWrapper>
           <Input

@@ -107,6 +107,10 @@
   "resetAllModal.title": "Vynulovať všetky počty?",
   "resetAllModal.body": "Všetky počty v tomto zozname sa nastavia späť na 0. Túto akciu nie je možné vrátiť.",
   "resetAllModal.confirm": "Áno, vynulovať",
+  "counter.edit": "premenovať: {{name}}",
+  "counter.namePlaceholder": "Názov doplnku",
+  "renameModal.title": "Premenovať doplnok",
+  "renameModal.save": "Uložiť",
 
   "deleteModal.title": "Potvrdiť zmazanie",
   "deleteModal.confirm": "Naozaj chcete zmazať <1>{{name}}</1>?",
