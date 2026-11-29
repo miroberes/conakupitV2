@@ -14,6 +14,7 @@ const colors = {
     danger: "#b3261e",
     dangerTint: "rgba(179, 38, 30, 0.08)",
     clay: "#b5651d",
+    clayTint: "rgba(181, 101, 29, 0.14)",
   },
   dark: {
     bg: "#17181a",
@@ -30,6 +31,7 @@ const colors = {
     danger: "#e5877e",
     dangerTint: "rgba(229, 135, 126, 0.12)",
     clay: "#e0955a",
+    clayTint: "rgba(224, 149, 90, 0.14)",
   },
 };
 

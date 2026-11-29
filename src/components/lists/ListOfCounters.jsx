@@ -87,6 +87,12 @@ const EmptyMessage = styled.div`
 const CounterRow = styled.div`
   padding: 10px 12px;
   border-bottom: 1px solid ${(props) => props.theme.colors.border};
+
+  /* A supplement with no doses yet (today: still to take; past day: not
+     taken) gets a soft amber tint so it stands out from the ones done. */
+  &[data-zero="true"] {
+    background: ${(props) => props.theme.colors.clayTint};
+  }
 `;
 
 const NameLine = styled.div`
@@ -272,7 +278,7 @@ function ListOfCounters({
       const name = item.listItemText;
       const count = getDayCount(item, today);
       return (
-        <CounterRow key={id}>
+        <CounterRow key={id} data-zero={count === 0}>
           <NameLine>
             <CounterName>{name}</CounterName>
             <NameActions>
@@ -337,7 +343,7 @@ function ListOfCounters({
     return entries.map(([id, item]) => {
       const count = getDayCount(item, viewDate);
       return (
-        <CounterRow key={id}>
+        <CounterRow key={id} data-zero={count === 0}>
           <NameLine>
             <CounterName>{item.listItemText}</CounterName>
             <ReadOnlyCount $zero={count === 0}>{count}</ReadOnlyCount>
