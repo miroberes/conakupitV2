@@ -3248,6 +3248,7 @@ describe("ListDetailsPage counter list", () => {
       adjustItemCount: vi.fn().mockResolvedValue(undefined),
       resetItemCount: vi.fn().mockResolvedValue(undefined),
       resetAllItemCounts: vi.fn().mockResolvedValue(undefined),
+      updateItem: vi.fn().mockResolvedValue(undefined),
       deleteItem: vi.fn().mockResolvedValue(undefined),
       ...overrides,
     };
@@ -3327,6 +3328,23 @@ describe("ListDetailsPage counter list", () => {
     );
 
     expect(ctx.resetAllItemCounts).toHaveBeenCalledWith(["i1"]);
+  });
+
+  it("renames a supplement by updating only its text, leaving the count untouched", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "premenovať: Vitamín D" }),
+    );
+    const input = screen.getByPlaceholderText("Názov doplnku");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Vitamín D3");
+    await userEvent.click(screen.getByRole("button", { name: "Uložiť" }));
+
+    expect(ctx.updateItem).toHaveBeenCalledTimes(1);
+    expect(ctx.updateItem).toHaveBeenCalledWith("i1", {
+      listItemText: "Vitamín D3",
+    });
   });
 
   it("adds a supplement with the trimmed name", async () => {

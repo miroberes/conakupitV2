@@ -100,7 +100,7 @@ Security rules: any `members` uid can read and toggle-done items; only the `owne
 
 ### UI structure
 
-Counter lists (`listType: "counter"`) render `ListOfCounters` instead of `ListOfItems` on `ListDetailsPage`, with their own handlers (`createCounterItem`, `adjustItemCount`, `resetItemCount`, `resetAllItemCounts` in `ListsContext`; the general reset is one chunked batch write behind a confirmation modal) and none of the catalog/category/notes/share/send machinery. Account backup/restore carries `listType` and per-item `count` (optional fields, so older backup files still restore).
+Counter lists (`listType: "counter"`) render `ListOfCounters` instead of `ListOfItems` on `ListDetailsPage`, with their own handlers (`createCounterItem`, `adjustItemCount`, `resetItemCount`, `resetAllItemCounts` in `ListsContext`; the general reset is one chunked batch write behind a confirmation modal); a supplement's name can be edited via `RenameCounterModal` (plain `updateItem` on `listItemText`, the count is untouched) and none of the catalog/category/notes/share/send machinery. Account backup/restore carries `listType` and per-item `count` (optional fields, so older backup files still restore).
 
 `ListEditorPage` is the main page and owns all UI-only state (modal visibility, editing state, form values). It delegates all data ops to `ListsContext`. The list-of-lists and list-of-items render inline — items expand below their parent list row, not on a separate page.
 

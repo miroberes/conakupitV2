@@ -1,8 +1,11 @@
-export function isDuplicateListItem(items, text) {
+// `excludeId` skips one item, so renaming an item is never flagged as a
+// duplicate of itself (e.g. changing only its capitalisation).
+export function isDuplicateListItem(items, text, excludeId) {
   if (!items) return false;
   const normalized = text.trim().toLowerCase();
-  return Object.values(items).some(
-    (item) => item.listItemText.trim().toLowerCase() === normalized,
+  return Object.entries(items).some(
+    ([id, item]) =>
+      id !== excludeId && item.listItemText.trim().toLowerCase() === normalized,
   );
 }
 
