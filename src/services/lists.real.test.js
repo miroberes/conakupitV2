@@ -15,6 +15,11 @@ vi.mock("firebase/firestore", () => ({
   getDocs: vi.fn(),
   deleteDoc: vi.fn(),
   increment: vi.fn((n) => ({ __type: "increment", n })),
+  FieldPath: class FieldPath {
+    constructor(...segments) {
+      this.segments = segments;
+    }
+  },
   setDoc: vi.fn(),
   updateDoc: vi.fn(),
   writeBatch: vi.fn(),
@@ -42,6 +47,7 @@ import {
   createListWithItems,
   deleteList,
   resetItemCounts,
+  setItemDayCount,
 } from "./lists.real";
 
 function snapshot(docs) {
@@ -264,7 +270,7 @@ describe("lists.real counter lists", () => {
     expect(addDoc.mock.calls[2][1]).not.toHaveProperty("listType");
   });
 
-  it("createCounterItem creates an item that starts at count 0 and is never marked done", async () => {
+  it("createCounterItem creates an item with an empty dose history and never marks it done", async () => {
     await createCounterItem("list-1", "Vitamín D", "uid-1");
 
     expect(addDoc).toHaveBeenCalledWith(
@@ -273,28 +279,40 @@ describe("lists.real counter lists", () => {
         listItemText: "Vitamín D",
         listItemDone: false,
         createdBy: "uid-1",
-        count: 0,
+        history: {},
       }),
     );
+    expect(addDoc.mock.calls[0][1]).not.toHaveProperty("count");
   });
 
-  it("adjustItemCount uses an atomic increment rather than writing an absolute value", async () => {
-    await adjustItemCount("list-1", "item-1", 1);
-    await adjustItemCount("list-1", "item-1", -1);
+  it("adjustItemCount atomically increments only the given day's field", async () => {
+    await adjustItemCount("list-1", "item-1", "2026-11-29", 1);
+    await adjustItemCount("list-1", "item-1", "2026-11-29", -1);
 
-    expect(updateDoc).toHaveBeenNthCalledWith(
-      1,
+    const [first, second] = updateDoc.mock.calls;
+    expect(first[0]).toEqual(
       expect.objectContaining({ path: "lists/list-1/items/item-1" }),
-      { count: { __type: "increment", n: 1 } },
     );
-    expect(updateDoc).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ path: "lists/list-1/items/item-1" }),
-      { count: { __type: "increment", n: -1 } },
-    );
+    // history.<date> as ONE path segment each, so the date's dashes are not
+    // mistaken for syntax and no other day is written
+    expect(first[1].segments).toEqual(["history", "2026-11-29"]);
+    expect(first[2]).toEqual({ __type: "increment", n: 1 });
+    expect(second[1].segments).toEqual(["history", "2026-11-29"]);
+    expect(second[2]).toEqual({ __type: "increment", n: -1 });
   });
 
-  it("createListWithItems restores a counter list's type and per-item counts, defaulting missing counts to 0", async () => {
+  it("setItemDayCount writes an absolute value to only that day's field", async () => {
+    await setItemDayCount("list-1", "item-1", "2026-11-28", 0);
+
+    const [call] = updateDoc.mock.calls;
+    expect(call[0]).toEqual(
+      expect.objectContaining({ path: "lists/list-1/items/item-1" }),
+    );
+    expect(call[1].segments).toEqual(["history", "2026-11-28"]);
+    expect(call[2]).toBe(0);
+  });
+
+  it("createListWithItems restores a counter list's type and dose history, defaulting to an empty history", async () => {
     const batchSets = [];
     setDoc.mockReset();
     setDoc.mockResolvedValue(undefined);
@@ -309,18 +327,22 @@ describe("lists.real counter lists", () => {
       "Vitamíny",
       "vitaminy",
       [
-        { text: "Vitamín D", done: false, count: 12 },
+        {
+          text: "Vitamín D",
+          done: false,
+          history: { "2026-11-28": 2, "2026-11-29": 1 },
+        },
         { text: "Horčík", done: false },
       ],
       "counter",
     );
 
     expect(setDoc.mock.calls[0][1]).toMatchObject({ listType: "counter" });
-    expect(batchSets[0].count).toBe(12);
-    expect(batchSets[1].count).toBe(0);
+    expect(batchSets[0].history).toEqual({ "2026-11-28": 2, "2026-11-29": 1 });
+    expect(batchSets[1].history).toEqual({});
   });
 
-  it("createListWithItems leaves shopping lists without listType or count", async () => {
+  it("createListWithItems leaves shopping lists without listType or history", async () => {
     const batchSets = [];
     setDoc.mockReset();
     setDoc.mockResolvedValue(undefined);
@@ -331,11 +353,11 @@ describe("lists.real counter lists", () => {
     }));
 
     await createListWithItems("uid-1", "Nákup", "nakup", [
-      { text: "Mlieko", done: false, count: 5 },
+      { text: "Mlieko", done: false, history: { "2026-11-29": 5 } },
     ]);
 
     expect(setDoc.mock.calls[0][1]).not.toHaveProperty("listType");
-    expect(batchSets[0]).not.toHaveProperty("count");
+    expect(batchSets[0]).not.toHaveProperty("history");
   });
 });
 
@@ -348,7 +370,12 @@ describe("lists.real resetItemCounts", () => {
     writeBatch.mockImplementation(() => {
       const batch = {
         updates: [],
-        update: (ref, fields) => batch.updates.push({ path: ref.path, fields }),
+        update: (ref, fieldPath, value) =>
+          batch.updates.push({
+            path: ref.path,
+            field: fieldPath.segments,
+            value,
+          }),
         commit: vi.fn().mockResolvedValue(undefined),
       };
       batches.push(batch);
@@ -356,13 +383,21 @@ describe("lists.real resetItemCounts", () => {
     });
   });
 
-  it("sets count to 0 on exactly the given items in a single batch", async () => {
-    await resetItemCounts("list-1", ["a", "b"]);
+  it("zeroes only the given day on exactly the given items, in a single batch", async () => {
+    await resetItemCounts("list-1", ["a", "b"], "2026-11-29");
 
     expect(batches).toHaveLength(1);
     expect(batches[0].updates).toEqual([
-      { path: "lists/list-1/items/a", fields: { count: 0 } },
-      { path: "lists/list-1/items/b", fields: { count: 0 } },
+      {
+        path: "lists/list-1/items/a",
+        field: ["history", "2026-11-29"],
+        value: 0,
+      },
+      {
+        path: "lists/list-1/items/b",
+        field: ["history", "2026-11-29"],
+        value: 0,
+      },
     ]);
     expect(batches[0].commit).toHaveBeenCalledTimes(1);
   });
@@ -370,14 +405,14 @@ describe("lists.real resetItemCounts", () => {
   it("chunks across batches to stay under the 500-write limit", async () => {
     const ids = Array.from({ length: 1001 }, (_, i) => `item-${i}`);
 
-    await resetItemCounts("list-1", ids);
+    await resetItemCounts("list-1", ids, "2026-11-29");
 
     expect(batches.map((b) => b.updates.length)).toEqual([500, 500, 1]);
     batches.forEach((b) => expect(b.commit).toHaveBeenCalledTimes(1));
   });
 
   it("writes nothing when given no items", async () => {
-    await resetItemCounts("list-1", []);
+    await resetItemCounts("list-1", [], "2026-11-29");
 
     expect(batches).toHaveLength(0);
   });

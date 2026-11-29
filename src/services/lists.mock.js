@@ -28,12 +28,16 @@ export async function createCounterItem(listId, text, createdBy) {
   store.createCounterItem(listId, text, createdBy);
 }
 
-export async function adjustItemCount(listId, itemId, delta) {
-  store.adjustItemCount(listId, itemId, delta);
+export async function adjustItemCount(listId, itemId, dateKey, delta) {
+  store.adjustItemCount(listId, itemId, dateKey, delta);
 }
 
-export async function resetItemCounts(listId, itemIds) {
-  store.resetItemCounts(listId, itemIds);
+export async function setItemDayCount(listId, itemId, dateKey, count) {
+  store.setItemDayCount(listId, itemId, dateKey, count);
+}
+
+export async function resetItemCounts(listId, itemIds, dateKey) {
+  store.resetItemCounts(listId, itemIds, dateKey);
 }
 
 export async function updateItem(listId, itemId, fields) {

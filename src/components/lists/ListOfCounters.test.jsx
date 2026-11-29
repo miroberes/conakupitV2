@@ -1,15 +1,29 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../i18n";
 import theme from "../../theme";
 import ListOfCounters from "./ListOfCounters";
 
+const TODAY = "2026-11-29";
+const YESTERDAY = "2026-11-28";
+
+// Vitamín D: 3 today and 5 yesterday. Horčík: nothing logged on any day.
 const items = {
-  a: { listItemText: "Vitamín D", count: 3 },
-  b: { listItemText: "Horčík", count: 0 },
+  a: { listItemText: "Vitamín D", history: { [TODAY]: 3, [YESTERDAY]: 5 } },
+  b: { listItemText: "Horčík" },
 };
+
+// Only Date is faked, so userEvent and the other timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 29, 12, 0, 0));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function renderCounters(props = {}) {
   const handlers = {
@@ -53,8 +67,9 @@ describe("ListOfCounters", () => {
       screen.getByRole("button", { name: "odobrať jednu dávku: Vitamín D" }),
     );
 
-    expect(onIncrement).toHaveBeenCalledWith("a");
-    expect(onDecrement).toHaveBeenCalledWith("a");
+    // every write names the day it applies to: today's local date
+    expect(onIncrement).toHaveBeenCalledWith("a", TODAY);
+    expect(onDecrement).toHaveBeenCalledWith("a", TODAY);
   });
 
   it("disables decrement and reset at 0, so the count can never go negative", async () => {
@@ -82,10 +97,10 @@ describe("ListOfCounters", () => {
       screen.getByRole("button", { name: "vynulovať počet: Vitamín D" }),
     );
 
-    expect(onReset).toHaveBeenCalledWith("a");
+    expect(onReset).toHaveBeenCalledWith("a", TODAY);
   });
 
-  it("treats a missing count as 0", () => {
+  it("treats an item with no history as 0", () => {
     renderCounters({ items: { x: { listItemText: "Zinok" } } });
 
     expect(screen.getByRole("status", { name: "Zinok: 0" })).toHaveTextContent(
@@ -234,7 +249,7 @@ describe("ListOfCounters", () => {
       );
 
       expect(onResetAll).toHaveBeenCalledTimes(1);
-      expect(onResetAll).toHaveBeenCalledWith(["a"]);
+      expect(onResetAll).toHaveBeenCalledWith(["a"], TODAY);
       expect(
         screen.queryByText("Vynulovať všetky počty?"),
       ).not.toBeInTheDocument();
@@ -358,6 +373,220 @@ describe("ListOfCounters", () => {
 
       await openRename();
       expect(nameInput()).toHaveValue("Vitamín D");
+    });
+  });
+
+  describe("day history", () => {
+    const dateInput = () => screen.getByLabelText("Deň");
+    const prevDay = () =>
+      screen.getByRole("button", { name: "predchádzajúci deň" });
+    const nextDay = () =>
+      screen.getByRole("button", { name: "nasledujúci deň" });
+
+    it("starts on today, with the date picker showing today and next-day disabled", () => {
+      renderCounters();
+
+      expect(dateInput()).toHaveValue(TODAY);
+      expect(dateInput()).toHaveAttribute("max", TODAY);
+      expect(nextDay()).toBeDisabled();
+      expect(
+        screen.queryByRole("button", { name: "Dnes" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows only today's doses on the editable list, not other days'", () => {
+      renderCounters();
+
+      // Vitamín D has 5 yesterday, but today's list shows today's 3
+      expect(
+        screen.getByRole("status", { name: "Vitamín D: 3" }),
+      ).toBeInTheDocument();
+    });
+
+    it("a day with nothing logged yet starts at 0, while earlier days keep their doses", () => {
+      renderCounters({
+        items: {
+          x: { listItemText: "Zinok", history: { [YESTERDAY]: 4 } },
+        },
+      });
+
+      expect(
+        screen.getByRole("status", { name: "Zinok: 0" }),
+      ).toBeInTheDocument();
+    });
+
+    it("previous day shows that day's doses on a read-only list", async () => {
+      renderCounters();
+
+      await userEvent.click(prevDay());
+
+      expect(dateInput()).toHaveValue(YESTERDAY);
+      expect(screen.getByText("Vitamín D")).toBeInTheDocument();
+      expect(screen.getByText("5")).toBeInTheDocument();
+      expect(screen.getByText("Horčík")).toBeInTheDocument();
+      expect(
+        screen.getByText("Minulé dni sa nedajú upravovať."),
+      ).toBeInTheDocument();
+    });
+
+    it("offers no way to change anything on a past day", async () => {
+      renderCounters();
+
+      await userEvent.click(prevDay());
+
+      [
+        "pridať jednu dávku: Vitamín D",
+        "odobrať jednu dávku: Vitamín D",
+        "vynulovať počet: Vitamín D",
+        "premenovať: Vitamín D",
+        "zmazať: Vitamín D",
+        "Vynulovať všetko",
+        "Pridať",
+      ].forEach((name) => {
+        expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      });
+      expect(
+        screen.queryByPlaceholderText("Pridať doplnok…"),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("shows a message instead of a list of zeros when nothing was taken that day", async () => {
+      renderCounters();
+
+      await userEvent.click(prevDay());
+      await userEvent.click(prevDay()); // two days ago: nothing logged
+
+      expect(
+        screen.getByText("V tento deň nie sú zaznamenané žiadne dávky."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Vitamín D")).not.toBeInTheDocument();
+    });
+
+    it("lists supplements with zero doses too, muted, on a day when others were taken", async () => {
+      renderCounters();
+
+      await userEvent.click(prevDay());
+
+      expect(screen.getByText("Horčík")).toBeInTheDocument();
+      expect(screen.getByText("0")).toBeInTheDocument();
+    });
+
+    it("next day moves forward, and returning to today restores the editable list", async () => {
+      renderCounters();
+      await userEvent.click(prevDay());
+      expect(nextDay()).toBeEnabled();
+
+      await userEvent.click(nextDay());
+
+      expect(dateInput()).toHaveValue(TODAY);
+      expect(
+        screen.getByRole("status", { name: "Vitamín D: 3" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText("Pridať doplnok…"),
+      ).toBeInTheDocument();
+    });
+
+    it("the Today button appears only on a past day and returns to today", async () => {
+      renderCounters();
+      await userEvent.click(prevDay());
+      await userEvent.click(prevDay());
+
+      await userEvent.click(screen.getByRole("button", { name: "Dnes" }));
+
+      expect(dateInput()).toHaveValue(TODAY);
+      expect(
+        screen.getByRole("status", { name: "Vitamín D: 3" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Dnes" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("picking a past date from the date picker shows that day", () => {
+      renderCounters();
+
+      fireEvent.change(dateInput(), { target: { value: YESTERDAY } });
+
+      expect(dateInput()).toHaveValue(YESTERDAY);
+      expect(screen.getByText("5")).toBeInTheDocument();
+    });
+
+    it("cannot view the future: a later date falls back to today", () => {
+      renderCounters();
+      fireEvent.change(dateInput(), { target: { value: YESTERDAY } });
+
+      fireEvent.change(dateInput(), { target: { value: "2026-12-25" } });
+
+      expect(dateInput()).toHaveValue(TODAY);
+      expect(
+        screen.getByRole("status", { name: "Vitamín D: 3" }),
+      ).toBeInTheDocument();
+    });
+
+    it("ignores a cleared or invalid date instead of breaking", () => {
+      renderCounters();
+      fireEvent.change(dateInput(), { target: { value: YESTERDAY } });
+
+      fireEvent.change(dateInput(), { target: { value: "" } });
+
+      expect(dateInput()).toHaveValue(YESTERDAY);
+      expect(screen.getByText("5")).toBeInTheDocument();
+    });
+
+    it("never calls a write handler while browsing past days", async () => {
+      const handlers = renderCounters();
+
+      await userEvent.click(prevDay());
+      await userEvent.click(nextDay());
+      await userEvent.click(prevDay());
+
+      expect(handlers.onIncrement).not.toHaveBeenCalled();
+      expect(handlers.onDecrement).not.toHaveBeenCalled();
+      expect(handlers.onReset).not.toHaveBeenCalled();
+      expect(handlers.onResetAll).not.toHaveBeenCalled();
+      expect(handlers.onAdd).not.toHaveBeenCalled();
+    });
+
+    describe("at midnight", () => {
+      beforeEach(() => {
+        vi.useFakeTimers(); // full fake timers: we advance the clock ourselves
+        vi.setSystemTime(new Date(2026, 10, 29, 23, 59, 30));
+      });
+
+      it("rolls the editable list over to a fresh day at 0, and writes go to the new day", () => {
+        const handlers = renderCounters();
+        expect(
+          screen.getByRole("status", { name: "Vitamín D: 3" }),
+        ).toBeInTheDocument();
+
+        act(() => {
+          vi.advanceTimersByTime(60 * 1000);
+        });
+
+        expect(dateInput()).toHaveValue("2026-11-30");
+        expect(
+          screen.getByRole("status", { name: "Vitamín D: 0" }),
+        ).toBeInTheDocument();
+        fireEvent.click(
+          screen.getByRole("button", { name: "pridať jednu dávku: Vitamín D" }),
+        );
+        expect(handlers.onIncrement).toHaveBeenCalledWith("a", "2026-11-30");
+      });
+
+      it("keeps showing the day the person navigated to, which is now simply further in the past", () => {
+        renderCounters();
+        fireEvent.click(prevDay()); // viewing 2026-11-28, read-only
+
+        act(() => {
+          vi.advanceTimersByTime(60 * 1000);
+        });
+
+        expect(dateInput()).toHaveValue(YESTERDAY);
+        expect(screen.getByText("5")).toBeInTheDocument();
+        expect(nextDay()).toBeEnabled();
+      });
     });
   });
 });

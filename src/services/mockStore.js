@@ -595,25 +595,41 @@ export function createCounterItem(listId, text, createdBy) {
     listItemDone: false,
     createdAt: nextCreatedAt(),
     createdBy,
-    count: 0,
+    history: {},
   });
   getItemsTopic(listId).publish();
 }
 
-export function adjustItemCount(listId, itemId, delta) {
-  ensureStore();
-  const items = itemsByListId.get(listId);
+function writeDayCount(items, itemId, dateKey, compute) {
   const item = items.get(itemId);
-  items.set(itemId, { ...item, count: (item.count ?? 0) + delta });
+  const history = item.history ?? {};
+  items.set(itemId, {
+    ...item,
+    history: { ...history, [dateKey]: compute(history[dateKey] ?? 0) },
+  });
+}
+
+export function adjustItemCount(listId, itemId, dateKey, delta) {
+  ensureStore();
+  writeDayCount(
+    itemsByListId.get(listId),
+    itemId,
+    dateKey,
+    (current) => current + delta,
+  );
   getItemsTopic(listId).publish();
 }
 
-export function resetItemCounts(listId, itemIds) {
+export function setItemDayCount(listId, itemId, dateKey, count) {
+  ensureStore();
+  writeDayCount(itemsByListId.get(listId), itemId, dateKey, () => count);
+  getItemsTopic(listId).publish();
+}
+
+export function resetItemCounts(listId, itemIds, dateKey) {
   ensureStore();
   const items = itemsByListId.get(listId);
-  itemIds.forEach((itemId) => {
-    items.set(itemId, { ...items.get(itemId), count: 0 });
-  });
+  itemIds.forEach((itemId) => writeDayCount(items, itemId, dateKey, () => 0));
   getItemsTopic(listId).publish();
 }
 
@@ -1093,7 +1109,7 @@ export function createListWithItems(uid, listName, listSlug, items, listType) {
   listsById.set(listId, listFields);
 
   const storedItems = new Map();
-  items.forEach(({ text, categoryId, done, count }) => {
+  items.forEach(({ text, categoryId, done, history }) => {
     const fields = {
       listItemText: text,
       listItemDone: done,
@@ -1101,7 +1117,7 @@ export function createListWithItems(uid, listName, listSlug, items, listType) {
       createdBy: uid,
     };
     if (categoryId) fields.categoryId = categoryId;
-    if (isCounter) fields.count = count ?? 0;
+    if (isCounter) fields.history = history ?? {};
     storedItems.set(nextId(), fields);
   });
   itemsByListId.set(listId, storedItems);

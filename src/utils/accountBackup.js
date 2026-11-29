@@ -1,3 +1,4 @@
+import { sanitizeHistory } from "./counterHistory";
 import { isCounterList, LIST_TYPE_COUNTER } from "./listType";
 
 export class InvalidBackupFileError extends Error {
@@ -34,7 +35,7 @@ export function buildBackupPayload({ lists, items, categories, ownerId }) {
             ? (categoryNameById.get(item.categoryId) ?? null)
             : null,
           done: !!item.listItemDone,
-          ...(isCounter && { count: item.count ?? 0 }),
+          ...(isCounter && { history: sanitizeHistory(item.history) }),
         })),
       };
     });

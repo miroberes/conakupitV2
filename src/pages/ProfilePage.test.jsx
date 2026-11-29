@@ -482,6 +482,113 @@ describe("ProfilePage backup & restore card", () => {
     );
   });
 
+  describe("restoring counter lists", () => {
+    async function restoreFrom(list) {
+      const restoreList = vi.fn().mockResolvedValue();
+      renderPage(
+        {},
+        { lists: {}, restoreList },
+        { resolveOwnCategoryId: vi.fn().mockResolvedValue("cat") },
+      );
+      const payload = {
+        version: 1,
+        exportedAt: "2026-08-20T00:00:00.000Z",
+        categories: [],
+        lists: [list],
+      };
+      const file = new File([JSON.stringify(payload)], "backup.json", {
+        type: "application/json",
+      });
+      await userEvent.upload(
+        document.querySelector('input[type="file"]'),
+        file,
+      );
+      await userEvent.click(screen.getByText("Obnoviť zo zálohy"));
+      await screen.findByText(/^Obnovené/);
+      return restoreList;
+    }
+
+    it("passes the list type and each item's dose history through", async () => {
+      const restoreList = await restoreFrom({
+        listName: "Vitamíny",
+        listType: "counter",
+        items: [
+          {
+            text: "Vitamín D",
+            done: false,
+            history: { "2026-11-28": 2, "2026-11-29": 1 },
+          },
+        ],
+      });
+
+      expect(restoreList).toHaveBeenCalledWith(
+        "Vitamíny",
+        "vitaminy",
+        [
+          {
+            text: "Vitamín D",
+            categoryId: null,
+            done: false,
+            history: { "2026-11-28": 2, "2026-11-29": 1 },
+          },
+        ],
+        "counter",
+      );
+    });
+
+    it("drops malformed history entries from a hand-edited or corrupt file", async () => {
+      const restoreList = await restoreFrom({
+        listName: "Vitamíny",
+        listType: "counter",
+        items: [
+          {
+            text: "Vitamín D",
+            done: false,
+            history: {
+              "2026-11-29": 3,
+              "not-a-date": 9,
+              "2026-02-30": 1,
+              "2026-11-28": -4,
+              "2026-11-27": "7",
+            },
+          },
+        ],
+      });
+
+      expect(restoreList.mock.calls[0][2][0].history).toEqual({
+        "2026-11-29": 3,
+      });
+    });
+
+    it("carries a pre-history running count from an older backup over as today's count", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(2026, 10, 29, 12, 0, 0));
+      try {
+        const restoreList = await restoreFrom({
+          listName: "Vitamíny",
+          listType: "counter",
+          items: [{ text: "Vitamín D", done: false, count: 5 }],
+        });
+
+        expect(restoreList.mock.calls[0][2][0].history).toEqual({
+          "2026-11-29": 5,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("never gives shopping-list items a history, even if the file has one", async () => {
+      const restoreList = await restoreFrom({
+        listName: "Nákup",
+        items: [{ text: "Mlieko", done: false, history: { "2026-11-29": 3 } }],
+      });
+
+      expect(restoreList.mock.calls[0][2][0]).not.toHaveProperty("history");
+      expect(restoreList.mock.calls[0][3]).toBeUndefined();
+    });
+  });
+
   it("resets the file input after a successful restore, so the same file can be re-selected", async () => {
     const resolveOwnCategoryId = vi.fn().mockResolvedValue("cat-mliecne");
     const restoreList = vi.fn().mockResolvedValue();

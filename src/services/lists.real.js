@@ -6,6 +6,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  FieldPath,
   getDocs,
   increment,
   onSnapshot,
@@ -157,27 +158,46 @@ export async function createCounterItem(listId, text, createdBy) {
     listItemDone: false,
     createdAt: serverTimestamp(),
     createdBy,
-    count: 0,
+    history: {},
   });
 }
 
-// Atomic server-side increment, so taps from two devices (or an offline queue
-// replaying) add up instead of overwriting each other.
-export async function adjustItemCount(listId, itemId, delta) {
-  await updateDoc(doc(getFirebaseDb(), "lists", listId, "items", itemId), {
-    count: increment(delta),
-  });
+// Doses are stored per day as `history.<YYYY-MM-DD>`. FieldPath keeps the date
+// key a single path segment (its dashes are not treated as syntax).
+const historyField = (dateKey) => new FieldPath("history", dateKey);
+
+// Atomic server-side increment of ONE day's field, so taps from two devices
+// (or an offline queue replaying) add up instead of overwriting each other,
+// and never touch any other day.
+export async function adjustItemCount(listId, itemId, dateKey, delta) {
+  await updateDoc(
+    doc(getFirebaseDb(), "lists", listId, "items", itemId),
+    historyField(dateKey),
+    increment(delta),
+  );
 }
 
-// Sets count back to 0 on every given item. Batched (and chunked under the
+export async function setItemDayCount(listId, itemId, dateKey, count) {
+  await updateDoc(
+    doc(getFirebaseDb(), "lists", listId, "items", itemId),
+    historyField(dateKey),
+    count,
+  );
+}
+
+// Sets one day's count to 0 on every given item. Batched (and chunked under the
 // 500-write limit) so a general reset is a handful of round trips rather than
-// one write per supplement.
-export async function resetItemCounts(listId, itemIds) {
+// one write per supplement. Only that day is written; other days are untouched.
+export async function resetItemCounts(listId, itemIds, dateKey) {
   const db = getFirebaseDb();
   for (let i = 0; i < itemIds.length; i += FIRESTORE_BATCH_LIMIT) {
     const batch = writeBatch(db);
     itemIds.slice(i, i + FIRESTORE_BATCH_LIMIT).forEach((itemId) => {
-      batch.update(doc(db, "lists", listId, "items", itemId), { count: 0 });
+      batch.update(
+        doc(db, "lists", listId, "items", itemId),
+        historyField(dateKey),
+        0,
+      );
     });
     await batch.commit();
   }
@@ -308,7 +328,7 @@ export async function createListWithItems(
   await setDoc(listRef, listFields);
 
   const batch = writeBatch(db);
-  items.forEach(({ text, categoryId, done, count }) => {
+  items.forEach(({ text, categoryId, done, history }) => {
     const itemRef = doc(collection(db, "lists", listRef.id, "items"));
     const fields = {
       listItemText: text,
@@ -317,7 +337,7 @@ export async function createListWithItems(
       createdBy: uid,
     };
     if (categoryId) fields.categoryId = categoryId;
-    if (isCounter) fields.count = count ?? 0;
+    if (isCounter) fields.history = history ?? {};
     batch.set(itemRef, fields);
   });
   await batch.commit();
