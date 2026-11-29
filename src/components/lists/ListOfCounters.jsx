@@ -7,8 +7,10 @@ import IconButton from "../ui/IconButton";
 import Spinner from "../ui/Spinner";
 import { useToday } from "../../hooks/useToday";
 import { getDayCount } from "../../utils/counterHistory";
+import { buildCounterListText, compareNames } from "../../utils/counterText";
 import { isDateKey, shiftDateKey } from "../../utils/dateKey";
 import DeleteModal from "../modals/DeleteModal";
+import ExportCounterTextModal from "../modals/ExportCounterTextModal";
 import RenameCounterModal from "../modals/RenameCounterModal";
 import ResetAllCountersModal from "../modals/ResetAllCountersModal";
 import { DeleteIcon, EditIcon } from "../ui/icons";
@@ -73,7 +75,7 @@ const InputWrapper = styled.div`
 
 const ToolbarRow = styled.div`
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   padding: 6px 12px;
   border-bottom: 1px solid ${(props) => props.theme.colors.border};
 `;
@@ -199,6 +201,7 @@ const ResetButton = styled.button`
 
 function ListOfCounters({
   items,
+  listName,
   loading = false,
   onAdd,
   onIncrement,
@@ -219,16 +222,13 @@ function ListOfCounters({
   const [deletingId, setDeletingId] = useState(null);
   const [isConfirmingResetAll, setIsConfirmingResetAll] = useState(false);
   const [renamingId, setRenamingId] = useState(null);
+  const [isExporting, setIsExporting] = useState(false);
 
-  // Alphabetical by name, using the same Slovak-aware comparison as
-  // ListOfLists: diacritics sort as Slovak readers expect and numbers sort
-  // numerically ("B2" before "B12"). Display order only; nothing is stored.
+  // Alphabetical by name (see compareNames). Display order only; nothing is
+  // stored.
   const entries = items
     ? Object.entries(items).sort(([, a], [, b]) =>
-        a.listItemText.localeCompare(b.listItemText, "sk", {
-          numeric: true,
-          sensitivity: "accent",
-        }),
+        compareNames(a.listItemText, b.listItemText),
       )
     : [];
 
@@ -331,6 +331,26 @@ function ListOfCounters({
     });
   };
 
+  // Export is about which supplements there are, not today's doses, so it is
+  // offered on every day; the general reset only makes sense for today.
+  const toolbar = !loading && entries.length > 0 && (
+    <ToolbarRow>
+      <Button visible btnType="ghost" clicked={() => setIsExporting(true)}>
+        {t("counter.export")}
+      </Button>
+      {isToday && (
+        <Button
+          visible
+          btnType="ghost"
+          disabled={nonZeroIds.length === 0}
+          clicked={() => setIsConfirmingResetAll(true)}
+        >
+          {t("counter.resetAll")}
+        </Button>
+      )}
+    </ToolbarRow>
+  );
+
   // A past day: the same supplements with that day's doses, nothing editable.
   const getReadOnlyRows = () => {
     if (loading) return <Spinner />;
@@ -374,6 +394,13 @@ function ListOfCounters({
           cancel={() => setRenamingId(null)}
         />
       )}
+      {isExporting && (
+        <ExportCounterTextModal
+          listName={listName}
+          text={buildCounterListText(items)}
+          close={() => setIsExporting(false)}
+        />
+      )}
       <DayNav>
         <StepButton
           type="button"
@@ -408,6 +435,7 @@ function ListOfCounters({
       {!isToday ? (
         <>
           <ReadOnlyNote>{t("counter.readOnlyNote")}</ReadOnlyNote>
+          {toolbar}
           {getReadOnlyRows()}
         </>
       ) : (
@@ -424,18 +452,7 @@ function ListOfCounters({
               {t("counter.add")}
             </Button>
           </AddForm>
-          {!loading && entries.length > 0 && (
-            <ToolbarRow>
-              <Button
-                visible
-                btnType="ghost"
-                disabled={nonZeroIds.length === 0}
-                clicked={() => setIsConfirmingResetAll(true)}
-              >
-                {t("counter.resetAll")}
-              </Button>
-            </ToolbarRow>
-          )}
+          {toolbar}
           {getRows()}
         </>
       )}

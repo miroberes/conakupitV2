@@ -4,7 +4,12 @@ import { ThemeProvider } from "styled-components";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../i18n";
 import theme from "../../theme";
+import { downloadTextFile } from "../../utils/downloadTextFile";
 import ListOfCounters from "./ListOfCounters";
+
+vi.mock("../../utils/downloadTextFile", () => ({
+  downloadTextFile: vi.fn(),
+}));
 
 const TODAY = "2026-11-29";
 const YESTERDAY = "2026-11-28";
@@ -665,6 +670,107 @@ describe("ListOfCounters", () => {
       expect(
         screen.getByRole("status", { name: "Horčík: 0" }),
       ).toHaveTextContent("0");
+    });
+  });
+
+  describe("export as text", () => {
+    const exportButton = () =>
+      screen.getByRole("button", { name: "Exportovať ako text" });
+    const textArea = () =>
+      screen.getByLabelText("Zoznam doplnkov ako čistý text");
+
+    it("offers an export button when the list has supplements", () => {
+      renderCounters();
+
+      expect(exportButton()).toBeInTheDocument();
+    });
+
+    it("has nothing to export for an empty list, so offers no button", () => {
+      renderCounters({ items: {} });
+
+      expect(
+        screen.queryByRole("button", { name: "Exportovať ako text" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("has no button while the list is still loading", () => {
+      renderCounters({ items: null, loading: true });
+
+      expect(
+        screen.queryByRole("button", { name: "Exportovať ako text" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("opens a dialog with just the names, alphabetically, and no counters", async () => {
+      renderCounters(); // Vitamín D has 3 doses today and 5 yesterday
+
+      await userEvent.click(exportButton());
+
+      expect(textArea()).toHaveValue("Horčík\nVitamín D");
+      expect(textArea().value).not.toMatch(/\d/);
+    });
+
+    it("exports the same list on a past day, still with no counters", async () => {
+      renderCounters();
+      await userEvent.click(
+        screen.getByRole("button", { name: "predchádzajúci deň" }),
+      );
+
+      await userEvent.click(exportButton());
+
+      expect(textArea()).toHaveValue("Horčík\nVitamín D");
+    });
+
+    it("keeps the general reset to today only, while export stays available on past days", async () => {
+      renderCounters();
+      expect(
+        screen.getByRole("button", { name: "Vynulovať všetko" }),
+      ).toBeInTheDocument();
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "predchádzajúci deň" }),
+      );
+
+      expect(
+        screen.queryByRole("button", { name: "Vynulovať všetko" }),
+      ).not.toBeInTheDocument();
+      expect(exportButton()).toBeInTheDocument();
+    });
+
+    it("names the downloaded file after the list", async () => {
+      renderCounters({ listName: "Moje vitamíny" });
+
+      await userEvent.click(exportButton());
+      await userEvent.click(
+        screen.getByRole("button", { name: "Stiahnuť .txt" }),
+      );
+
+      expect(downloadTextFile).toHaveBeenCalledWith(
+        "moje-vitaminy.txt",
+        "Horčík\nVitamín D\n",
+      );
+    });
+
+    it("closes the dialog", async () => {
+      renderCounters();
+      await userEvent.click(exportButton());
+
+      const closeButtons = screen.getAllByRole("button", { name: "Zatvoriť" });
+      await userEvent.click(closeButtons[closeButtons.length - 1]);
+
+      expect(
+        screen.queryByLabelText("Zoznam doplnkov ako čistý text"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("exporting changes nothing: no write handler is called", async () => {
+      const handlers = renderCounters();
+
+      await userEvent.click(exportButton());
+
+      Object.values(handlers).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 });
