@@ -102,6 +102,8 @@ Security rules: any `members` uid can read and toggle-done items; only the `owne
 
 The counter view has a day switcher (`useToday` keeps "today" fresh across midnight and on tab focus): today is the editable list, any past day is the same supplements read-only. Day keys come from `src/utils/dateKey.js` (local time, never UTC).
 
+A counter list can be exported as plain text (supplement names only, one per line, no counts) from the "Export as text" button: `ExportCounterTextModal` shows the text and offers Copy (clipboard, falling back to selecting the text) and Download .txt (`utils/downloadTextFile.js`). `utils/counterText.js` owns the name ordering, shared with the on-screen list so the two can't drift.
+
 Counter lists (`listType: "counter"`) render `ListOfCounters` instead of `ListOfItems` on `ListDetailsPage`, with their own handlers (`createCounterItem`, `adjustItemCount`, `resetItemCount`, `resetAllItemCounts` in `ListsContext`, all taking the day key they apply to; the general reset is one chunked batch write behind a confirmation modal); a supplement's name can be edited via `RenameCounterModal` (plain `updateItem` on `listItemText`, the history is untouched) and none of the catalog/category/notes/share/send machinery. Account backup/restore carries `listType` and each item's `history` (sanitized on restore, since backup files are untrusted) (optional fields, so older backup files still restore).
 
 `ListEditorPage` is the main page and owns all UI-only state (modal visibility, editing state, form values). It delegates all data ops to `ListsContext`. The list-of-lists and list-of-items render inline — items expand below their parent list row, not on a separate page.

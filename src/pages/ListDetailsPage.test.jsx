@@ -9,6 +9,7 @@ import {
 } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { downloadTextFile } from "../utils/downloadTextFile";
 import "../i18n";
 import { useAuth } from "../contexts/AuthContext";
 import { useLists } from "../contexts/ListsContext";
@@ -16,6 +17,10 @@ import { useCatalog } from "../contexts/CatalogContext";
 import { fetchNicknames } from "../services/auth";
 import theme from "../theme";
 import ListDetailsPage from "./ListDetailsPage";
+
+vi.mock("../utils/downloadTextFile", () => ({
+  downloadTextFile: vi.fn(),
+}));
 
 vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
 vi.mock("../contexts/ListsContext", () => ({ useLists: vi.fn() }));
@@ -3395,6 +3400,25 @@ describe("ListDetailsPage counter list", () => {
 
     expect(ctx.adjustItemCount).toHaveBeenCalledTimes(1);
     expect(ctx.adjustItemCount).toHaveBeenCalledWith("i1", TODAY, 1);
+  });
+
+  it("exports the supplement names as text, in a file named after the list", async () => {
+    setupCounter();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Exportovať ako text" }),
+    );
+    expect(screen.getByLabelText("Zoznam doplnkov ako čistý text")).toHaveValue(
+      "Vitamín D",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Stiahnuť .txt" }),
+    );
+    expect(downloadTextFile).toHaveBeenCalledWith(
+      "vitaminy.txt",
+      "Vitamín D\n",
+    );
   });
 
   it("adds a supplement with the trimmed name", async () => {

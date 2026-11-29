@@ -1140,6 +1140,7 @@ function ListDetailsPage() {
 
       {isCounter ? (
         <ListOfCounters
+          listName={list.listName}
           items={itemsListId === list.id ? items : null}
           loading={loadingItems}
           onAdd={counterAddHandler}
