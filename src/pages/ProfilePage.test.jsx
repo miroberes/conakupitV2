@@ -536,6 +536,30 @@ describe("ProfilePage backup & restore card", () => {
       );
     });
 
+    it("restores a supplement's category along with its history", async () => {
+      const restoreList = await restoreFrom({
+        listName: "Vitamíny",
+        listType: "counter",
+        items: [
+          {
+            text: "Vitamín D",
+            categoryName: "Vitamíny",
+            done: false,
+            history: { "2026-11-29": 1 },
+          },
+          { text: "Horčík", categoryName: null, done: false },
+        ],
+      });
+
+      const [categorised, plain] = restoreList.mock.calls[0][2];
+      expect(categorised).toMatchObject({
+        text: "Vitamín D",
+        categoryId: "cat",
+        history: { "2026-11-29": 1 },
+      });
+      expect(plain.categoryId).toBeNull();
+    });
+
     it("drops malformed history entries from a hand-edited or corrupt file", async () => {
       const restoreList = await restoreFrom({
         listName: "Vitamíny",

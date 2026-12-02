@@ -187,4 +187,30 @@ describe("buildBackupPayload counter lists", () => {
 
     expect(payload.lists[0].items[0].history).toEqual({ "2026-11-29": 3 });
   });
+
+  it("exports a supplement's category by name, alongside its history", () => {
+    const payload = buildBackupPayload({
+      lists: { b: lists.b },
+      items: {
+        b: {
+          i: {
+            listItemText: "Vitamín D",
+            categoryId: "cat-vit",
+            history: { "2026-11-29": 3 },
+          },
+          j: { listItemText: "Horčík" },
+        },
+      },
+      categories: [{ id: "cat-vit", name: "Vitamíny", createdBy: ownerId }],
+      ownerId,
+    });
+
+    const [categorised, plain] = payload.lists[0].items;
+    expect(categorised).toMatchObject({
+      text: "Vitamín D",
+      categoryName: "Vitamíny",
+      history: { "2026-11-29": 3 },
+    });
+    expect(plain.categoryName).toBeNull();
+  });
 });

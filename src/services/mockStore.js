@@ -588,15 +588,30 @@ export function createItem(listId, text, createdBy, categoryId) {
   getItemsTopic(listId).publish();
 }
 
-export function createCounterItem(listId, text, createdBy) {
+export function createCounterItem(listId, text, createdBy, categoryId) {
   ensureStore();
-  itemsByListId.get(listId).set(nextId(), {
+  const fields = {
     listItemText: text,
     listItemDone: false,
     createdAt: nextCreatedAt(),
     createdBy,
     history: {},
-  });
+  };
+  if (categoryId) fields.categoryId = categoryId;
+  itemsByListId.get(listId).set(nextId(), fields);
+  getItemsTopic(listId).publish();
+}
+
+export function updateCounterItem(listId, itemId, fields) {
+  ensureStore();
+  const items = itemsByListId.get(listId);
+  const item = { ...items.get(itemId) };
+  if ("listItemText" in fields) item.listItemText = fields.listItemText;
+  if ("categoryId" in fields) {
+    if (fields.categoryId) item.categoryId = fields.categoryId;
+    else delete item.categoryId;
+  }
+  items.set(itemId, item);
   getItemsTopic(listId).publish();
 }
 

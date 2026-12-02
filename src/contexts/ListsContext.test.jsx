@@ -20,6 +20,7 @@ import {
   resetItemCounts,
   setItemDayCount,
   subscribeToItems,
+  updateCounterItem,
   subscribeToLists,
   subscribeToNotes,
   updateItem,
@@ -50,6 +51,7 @@ vi.mock("../services/lists", () => ({
   deleteList: vi.fn(),
   createItem: vi.fn(),
   createCounterItem: vi.fn(),
+  updateCounterItem: vi.fn(),
   adjustItemCount: vi.fn(),
   resetItemCounts: vi.fn(),
   setItemDayCount: vi.fn(),
@@ -390,6 +392,7 @@ function CounterProbe() {
   const {
     createList: contextCreateList,
     createCounterItem: contextCreateCounterItem,
+    updateCounterItem: contextUpdateCounterItem,
     adjustItemCount: contextAdjustItemCount,
     resetItemCount: contextResetItemCount,
     resetAllItemCounts: contextResetAllItemCounts,
@@ -407,6 +410,23 @@ function CounterProbe() {
         onClick={() => contextCreateCounterItem("Vitamín D")}
       >
         create counter item
+      </button>
+      <button
+        type="button"
+        onClick={() => contextCreateCounterItem("Vitamín D", "cat-1")}
+      >
+        create categorised counter item
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          contextUpdateCounterItem("item-1", {
+            listItemText: "Vitamín D3",
+            categoryId: null,
+          })
+        }
+      >
+        update counter item
       </button>
       <button
         type="button"
@@ -1527,6 +1547,7 @@ describe("ListsContext counter lists", () => {
 
   beforeEach(() => {
     createCounterItem.mockReset();
+    updateCounterItem.mockReset();
     adjustItemCount.mockReset();
     resetItemCounts.mockReset();
     setItemDayCount.mockReset();
@@ -1555,6 +1576,7 @@ describe("ListsContext counter lists", () => {
       "list-1",
       "Vitamín D",
       "test-uid",
+      undefined,
     );
   });
 
@@ -1612,5 +1634,29 @@ describe("ListsContext counter lists", () => {
     await userEvent.click(screen.getByText("reset all counts (none)"));
 
     expect(resetItemCounts).not.toHaveBeenCalled();
+  });
+
+  it("createCounterItem passes the category id through to the service", async () => {
+    await renderCounterContext();
+
+    await userEvent.click(screen.getByText("create categorised counter item"));
+
+    expect(createCounterItem).toHaveBeenCalledWith(
+      "list-1",
+      "Vitamín D",
+      "test-uid",
+      "cat-1",
+    );
+  });
+
+  it("updateCounterItem targets the selected list and passes the fields untouched (null clears the category)", async () => {
+    await renderCounterContext();
+
+    await userEvent.click(screen.getByText("update counter item"));
+
+    expect(updateCounterItem).toHaveBeenCalledWith("list-1", "item-1", {
+      listItemText: "Vitamín D3",
+      categoryId: null,
+    });
   });
 });

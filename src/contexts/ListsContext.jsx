@@ -13,6 +13,7 @@ import {
   resetItemCounts as serviceResetItemCounts,
   setItemDayCount as serviceSetItemDayCount,
   createCounterItem as serviceCreateCounterItem,
+  updateCounterItem as serviceUpdateCounterItem,
   createItem as serviceCreateItem,
   createList as serviceCreateList,
   createListWithItems as serviceCreateListWithItems,
@@ -276,9 +277,14 @@ export function ListsProvider({ children }) {
     await serviceUpdateItem(currentListId, itemId, fields);
   };
 
-  const createCounterItem = async (text) => {
+  const createCounterItem = async (text, categoryId) => {
     if (!currentListId || !user) return;
-    await serviceCreateCounterItem(currentListId, text, user.uid);
+    await serviceCreateCounterItem(currentListId, text, user.uid, categoryId);
+  };
+
+  // fields: { listItemText?, categoryId?: string | null } (null clears it)
+  const updateCounterItem = async (itemId, fields) => {
+    await serviceUpdateCounterItem(currentListId, itemId, fields);
   };
 
   // Counter doses are per day: every call names the day (a local "YYYY-MM-DD"
@@ -530,6 +536,7 @@ export function ListsProvider({ children }) {
     deleteList,
     createItem,
     createCounterItem,
+    updateCounterItem,
     adjustItemCount,
     resetItemCount,
     resetAllItemCounts,

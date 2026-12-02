@@ -12,6 +12,7 @@ export const {
   deleteList,
   createItem,
   createCounterItem,
+  updateCounterItem,
   adjustItemCount,
   setItemDayCount,
   resetItemCounts,

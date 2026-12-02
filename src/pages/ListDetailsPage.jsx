@@ -122,6 +122,7 @@ function ListDetailsPage() {
     deleteList,
     createItem,
     createCounterItem,
+    updateCounterItem,
     adjustItemCount,
     resetItemCount,
     resetAllItemCounts,
@@ -316,7 +317,25 @@ function ListDetailsPage() {
     }
   };
 
-  const counterAddHandler = async (text) => {
+  // Turns a typed/picked category NAME into an id the way the shopping flow
+  // does (reuse an own or system category, else create a personal one).
+  // Returns undefined for "no category", null on failure (error already set).
+  const resolveCounterCategory = async (categoryName) => {
+    const trimmed = categoryName.trim();
+    if (!trimmed) return undefined;
+    if (trimmed.length < 3) {
+      setLocalError(t("catalog.categoryTooShort"));
+      return null;
+    }
+    const categoryId = await resolveCategoryId(trimmed);
+    if (!categoryId) {
+      setLocalError(t("counter.categoryFailed"));
+      return null;
+    }
+    return categoryId;
+  };
+
+  const counterAddHandler = async (text, categoryName = "") => {
     if (isNameTooShort(text)) {
       setLocalError(t("item.textTooShort"));
       return false;
@@ -325,7 +344,22 @@ function ListDetailsPage() {
       setLocalError(t("item.duplicate"));
       return false;
     }
-    return runCounterAction(() => createCounterItem(text.trim()));
+    setLocalError(null);
+    const categoryId = await resolveCounterCategory(categoryName);
+    if (categoryId === null) return false;
+    return runCounterAction(() => createCounterItem(text.trim(), categoryId));
+  };
+
+  // changes: { name?, categoryName? }. categoryName "" clears the category.
+  const counterEditHandler = async (itemId, { name, categoryName }) => {
+    const fields = {};
+    if (name !== undefined) fields.listItemText = name;
+    if (categoryName !== undefined) {
+      const categoryId = await resolveCounterCategory(categoryName);
+      if (categoryId === null) return false;
+      fields.categoryId = categoryId ?? null;
+    }
+    return runCounterAction(() => updateCounterItem(itemId, fields));
   };
 
   // ---- Item handlers ----
@@ -1156,10 +1190,10 @@ function ListDetailsPage() {
           onResetAll={(ids, dateKey) =>
             runCounterAction(() => resetAllItemCounts(ids, dateKey))
           }
-          onRename={(id, text) =>
-            runCounterAction(() => updateItem(id, { listItemText: text }))
-          }
           onDelete={(id) => runCounterAction(() => deleteItem(id))}
+          onEdit={counterEditHandler}
+          categories={categories}
+          categoryNames={categorySuggestionNames}
         />
       ) : (
         <ListOfItems

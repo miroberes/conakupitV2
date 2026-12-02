@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,7 +38,7 @@ function renderCounters(props = {}) {
     onReset: vi.fn(),
     onDelete: vi.fn(),
     onResetAll: vi.fn(),
-    onRename: vi.fn().mockResolvedValue(undefined),
+    onEdit: vi.fn().mockResolvedValue(undefined),
   };
   render(
     <ThemeProvider theme={theme}>
@@ -119,7 +119,7 @@ describe("ListOfCounters", () => {
 
     await userEvent.type(input, "Zinok{Enter}");
 
-    expect(onAdd).toHaveBeenCalledWith("Zinok");
+    expect(onAdd).toHaveBeenCalledWith("Zinok", "");
     expect(input).toHaveValue("");
   });
 
@@ -131,7 +131,7 @@ describe("ListOfCounters", () => {
     await userEvent.type(input, "ab");
     await userEvent.click(screen.getByRole("button", { name: "Pridať" }));
 
-    expect(onAdd).toHaveBeenCalledWith("ab");
+    expect(onAdd).toHaveBeenCalledWith("ab", "");
     expect(input).toHaveValue("ab");
   });
 
@@ -273,11 +273,9 @@ describe("ListOfCounters", () => {
     });
   });
 
-  describe("rename", () => {
+  describe("edit name", () => {
     const openRename = (name = "Vitamín D") =>
-      userEvent.click(
-        screen.getByRole("button", { name: `premenovať: ${name}` }),
-      );
+      userEvent.click(screen.getByRole("button", { name: `upraviť: ${name}` }));
     const nameInput = () => screen.getByPlaceholderText("Názov doplnku");
     const save = () =>
       userEvent.click(screen.getByRole("button", { name: "Uložiť" }));
@@ -287,45 +285,45 @@ describe("ListOfCounters", () => {
 
       await openRename();
 
-      expect(screen.getByText("Premenovať doplnok")).toBeInTheDocument();
+      expect(screen.getByText("Upraviť doplnok")).toBeInTheDocument();
       expect(nameInput()).toHaveValue("Vitamín D");
     });
 
     it("renames to the trimmed new name and closes the dialog", async () => {
-      const { onRename } = renderCounters();
+      const { onEdit } = renderCounters();
 
       await openRename();
       await userEvent.clear(nameInput());
       await userEvent.type(nameInput(), "  Vitamín D3  ");
       await save();
 
-      expect(onRename).toHaveBeenCalledWith("a", "Vitamín D3");
-      expect(screen.queryByText("Premenovať doplnok")).not.toBeInTheDocument();
+      expect(onEdit).toHaveBeenCalledWith("a", { name: "Vitamín D3" });
+      expect(screen.queryByText("Upraviť doplnok")).not.toBeInTheDocument();
     });
 
     it("does not write when the name is unchanged", async () => {
-      const { onRename } = renderCounters();
+      const { onEdit } = renderCounters();
 
       await openRename();
       await save();
 
-      expect(onRename).not.toHaveBeenCalled();
-      expect(screen.queryByText("Premenovať doplnok")).not.toBeInTheDocument();
+      expect(onEdit).not.toHaveBeenCalled();
+      expect(screen.queryByText("Upraviť doplnok")).not.toBeInTheDocument();
     });
 
     it("allows changing only the capitalisation (an item is not a duplicate of itself)", async () => {
-      const { onRename } = renderCounters();
+      const { onEdit } = renderCounters();
 
       await openRename();
       await userEvent.clear(nameInput());
       await userEvent.type(nameInput(), "vitamín d");
       await save();
 
-      expect(onRename).toHaveBeenCalledWith("a", "vitamín d");
+      expect(onEdit).toHaveBeenCalledWith("a", { name: "vitamín d" });
     });
 
     it("rejects a name that is too short and keeps the dialog open", async () => {
-      const { onRename } = renderCounters();
+      const { onEdit } = renderCounters();
 
       await openRename();
       await userEvent.clear(nameInput());
@@ -335,12 +333,12 @@ describe("ListOfCounters", () => {
       expect(
         screen.getByText("Položka zoznamu musí mať aspoň 3 znaky"),
       ).toBeInTheDocument();
-      expect(onRename).not.toHaveBeenCalled();
-      expect(screen.getByText("Premenovať doplnok")).toBeInTheDocument();
+      expect(onEdit).not.toHaveBeenCalled();
+      expect(screen.getByText("Upraviť doplnok")).toBeInTheDocument();
     });
 
     it("rejects a name already used by another supplement (case-insensitive)", async () => {
-      const { onRename } = renderCounters();
+      const { onEdit } = renderCounters();
 
       await openRename();
       await userEvent.clear(nameInput());
@@ -350,7 +348,7 @@ describe("ListOfCounters", () => {
       expect(
         screen.getByText("Táto položka sa už v zozname nachádza"),
       ).toBeInTheDocument();
-      expect(onRename).not.toHaveBeenCalled();
+      expect(onEdit).not.toHaveBeenCalled();
     });
 
     it("clears the error as soon as the user edits the name again", async () => {
@@ -368,13 +366,13 @@ describe("ListOfCounters", () => {
     });
 
     it("does nothing when cancelled, and reopens pre-filled with the saved name, not the abandoned draft", async () => {
-      const { onRename } = renderCounters();
+      const { onEdit } = renderCounters();
 
       await openRename();
       await userEvent.clear(nameInput());
       await userEvent.type(nameInput(), "Abandoned");
       await userEvent.click(screen.getByRole("button", { name: "Zrušiť" }));
-      expect(onRename).not.toHaveBeenCalled();
+      expect(onEdit).not.toHaveBeenCalled();
 
       await openRename();
       expect(nameInput()).toHaveValue("Vitamín D");
@@ -443,7 +441,7 @@ describe("ListOfCounters", () => {
         "pridať jednu dávku: Vitamín D",
         "odobrať jednu dávku: Vitamín D",
         "vynulovať počet: Vitamín D",
-        "premenovať: Vitamín D",
+        "upraviť: Vitamín D",
         "zmazať: Vitamín D",
         "Vynulovať všetko",
         "Pridať",
@@ -606,7 +604,7 @@ describe("ListOfCounters", () => {
       onReset: vi.fn(),
       onDelete: vi.fn(),
       onResetAll: vi.fn(),
-      onRename: vi.fn(),
+      onEdit: vi.fn(),
     };
     const tree = (listItems) => (
       <ThemeProvider theme={theme}>
@@ -771,6 +769,327 @@ describe("ListOfCounters", () => {
       Object.values(handlers).forEach((fn) =>
         expect(fn).not.toHaveBeenCalled(),
       );
+    });
+  });
+
+  describe("categories", () => {
+    const categories = [
+      { id: "c-vit", name: "Vitamíny" },
+      { id: "c-min", name: "Minerály" },
+    ];
+    const categoryNames = ["Vitamíny", "Minerály"];
+    const categorised = {
+      a: {
+        listItemText: "Vitamín D",
+        categoryId: "c-vit",
+        history: { [TODAY]: 3 },
+      },
+      b: { listItemText: "Vitamín C", categoryId: "c-vit" },
+      c: { listItemText: "Zinok", categoryId: "c-min" },
+      d: { listItemText: "Horčík" },
+    };
+    const headers = () =>
+      screen.getAllByText(/\(\d+\)$/).map((el) => el.textContent);
+    const rowOrder = () =>
+      screen
+        .getAllByRole("status")
+        .map((el) => el.getAttribute("aria-label").split(":")[0]);
+
+    describe("grouping", () => {
+      it("shows no category headers while no supplement has a category", () => {
+        renderCounters({ categories, categoryNames });
+
+        expect(screen.queryByText(/\(\d+\)$/)).not.toBeInTheDocument();
+      });
+
+      it("groups supplements under category headers with their count, alphabetically, like the shopping list", () => {
+        renderCounters({ items: categorised, categories, categoryNames });
+
+        // "Nezaradené" (no category) sorts in among the names, as in shopping lists
+        expect(headers()).toEqual([
+          "Minerály (1)",
+          "Nezaradené (1)",
+          "Vitamíny (2)",
+        ]);
+      });
+
+      it("sorts supplements alphabetically within each group", () => {
+        renderCounters({ items: categorised, categories, categoryNames });
+
+        expect(rowOrder()).toEqual([
+          "Zinok",
+          "Horčík",
+          "Vitamín C",
+          "Vitamín D",
+        ]);
+      });
+
+      it("keeps every control working inside a group", async () => {
+        const { onIncrement } = renderCounters({
+          items: categorised,
+          categories,
+          categoryNames,
+        });
+
+        await userEvent.click(
+          screen.getByRole("button", { name: "pridať jednu dávku: Zinok" }),
+        );
+
+        expect(onIncrement).toHaveBeenCalledWith("c", TODAY);
+      });
+
+      it("treats a category that no longer exists as no category", () => {
+        renderCounters({
+          items: { a: { listItemText: "Vitamín D", categoryId: "deleted" } },
+          categories,
+          categoryNames,
+        });
+
+        // no usable category anywhere, so no headers and the supplement still shows
+        expect(screen.queryByText(/\(\d+\)$/)).not.toBeInTheDocument();
+        expect(screen.getByText("Vitamín D")).toBeInTheDocument();
+      });
+
+      it("shows the headers on a past day that has doses, with nothing editable", () => {
+        const withDoses = {
+          ...categorised,
+          a: { ...categorised.a, history: { [YESTERDAY]: 2 } },
+        };
+        renderCounters({ items: withDoses, categories, categoryNames });
+
+        fireEvent.change(screen.getByLabelText("Deň"), {
+          target: { value: YESTERDAY },
+        });
+
+        expect(headers()).toEqual([
+          "Minerály (1)",
+          "Nezaradené (1)",
+          "Vitamíny (2)",
+        ]);
+        expect(
+          screen.queryByRole("button", { name: /pridať jednu dávku/ }),
+        ).not.toBeInTheDocument();
+      });
+
+      it("still exports a flat, alphabetical list of names (no category headings)", async () => {
+        renderCounters({ items: categorised, categories, categoryNames });
+
+        await userEvent.click(
+          screen.getByRole("button", { name: "Exportovať ako text" }),
+        );
+
+        expect(
+          screen.getByLabelText("Zoznam doplnkov ako čistý text"),
+        ).toHaveValue("Horčík\nVitamín C\nVitamín D\nZinok");
+      });
+    });
+
+    describe("adding with a category", () => {
+      const addCategory = () =>
+        screen.getByRole("combobox", { name: "Kategória" });
+      const addInput = () => screen.getByPlaceholderText("Pridať doplnok…");
+
+      it("adds with no category by default", async () => {
+        const { onAdd } = renderCounters({ categories, categoryNames });
+        expect(addCategory()).toHaveValue("");
+
+        await userEvent.type(addInput(), "Zinok{Enter}");
+
+        expect(onAdd).toHaveBeenCalledWith("Zinok", "");
+      });
+
+      it("adds into the chosen category", async () => {
+        const { onAdd } = renderCounters({ categories, categoryNames });
+
+        await userEvent.selectOptions(addCategory(), "Minerály");
+        await userEvent.type(addInput(), "Zinok{Enter}");
+
+        expect(onAdd).toHaveBeenCalledWith("Zinok", "Minerály");
+      });
+
+      it("keeps the chosen category after adding, so several in a row go to the same place", async () => {
+        const { onAdd } = renderCounters({ categories, categoryNames });
+        await userEvent.selectOptions(addCategory(), "Minerály");
+
+        await userEvent.type(addInput(), "Zinok{Enter}");
+        await userEvent.type(addInput(), "Horčík{Enter}");
+
+        expect(onAdd).toHaveBeenNthCalledWith(1, "Zinok", "Minerály");
+        expect(onAdd).toHaveBeenNthCalledWith(2, "Horčík", "Minerály");
+        expect(addCategory()).toHaveValue("Minerály");
+      });
+
+      it("adds into a brand-new category typed by the person", async () => {
+        const { onAdd } = renderCounters({ categories, categoryNames });
+
+        await userEvent.selectOptions(addCategory(), "Nová kategória…");
+        await userEvent.type(
+          screen.getByPlaceholderText("Kategória"),
+          "Bylinky",
+        );
+        await userEvent.type(addInput(), "Medovka{Enter}");
+
+        expect(onAdd).toHaveBeenCalledWith("Medovka", "Bylinky");
+      });
+
+      it("keeps the typed name and category when the add is rejected", async () => {
+        renderCounters({
+          categories,
+          categoryNames,
+          onAdd: vi.fn().mockResolvedValue(false),
+        });
+        await userEvent.selectOptions(addCategory(), "Minerály");
+
+        await userEvent.type(addInput(), "ab{Enter}");
+
+        expect(addInput()).toHaveValue("ab");
+        expect(addCategory()).toHaveValue("Minerály");
+      });
+
+      it("offers no category picker while looking at a past day (nothing can be added)", async () => {
+        renderCounters({ categories, categoryNames });
+
+        await userEvent.click(
+          screen.getByRole("button", { name: "predchádzajúci deň" }),
+        );
+
+        expect(
+          screen.queryByRole("combobox", { name: "Kategória" }),
+        ).not.toBeInTheDocument();
+      });
+    });
+
+    describe("editing the category", () => {
+      const open = (name = "Vitamín D") =>
+        userEvent.click(
+          screen.getByRole("button", { name: `upraviť: ${name}` }),
+        );
+      const dialogCategory = () =>
+        within(screen.getByText("Upraviť doplnok").parentElement).getByRole(
+          "combobox",
+          { name: "Kategória" },
+        );
+      const save = () =>
+        userEvent.click(screen.getByRole("button", { name: "Uložiť" }));
+      const setup = (extra = {}) =>
+        renderCounters({
+          items: categorised,
+          categories,
+          categoryNames,
+          ...extra,
+        });
+
+      it("opens with the supplement's current category selected", async () => {
+        setup();
+
+        await open("Vitamín D");
+
+        expect(dialogCategory()).toHaveValue("Vitamíny");
+      });
+
+      it("opens on 'no category' for an uncategorised supplement", async () => {
+        setup();
+
+        await open("Horčík");
+
+        expect(dialogCategory()).toHaveValue("");
+      });
+
+      it("moves a supplement to another category, changing nothing else", async () => {
+        const { onEdit } = setup();
+
+        await open("Vitamín D");
+        await userEvent.selectOptions(dialogCategory(), "Minerály");
+        await save();
+
+        expect(onEdit).toHaveBeenCalledWith("a", { categoryName: "Minerály" });
+      });
+
+      it("categorises a supplement that had none", async () => {
+        const { onEdit } = setup();
+
+        await open("Horčík");
+        await userEvent.selectOptions(dialogCategory(), "Minerály");
+        await save();
+
+        expect(onEdit).toHaveBeenCalledWith("d", { categoryName: "Minerály" });
+      });
+
+      it("removes the category when 'no category' is chosen (an empty name means clear)", async () => {
+        const { onEdit } = setup();
+
+        await open("Vitamín D");
+        await userEvent.selectOptions(dialogCategory(), "");
+        await save();
+
+        expect(onEdit).toHaveBeenCalledWith("a", { categoryName: "" });
+      });
+
+      it("moves to a brand-new category typed in the dialog", async () => {
+        const { onEdit } = setup();
+
+        await open("Vitamín D");
+        await userEvent.selectOptions(dialogCategory(), "Nová kategória…");
+        await userEvent.type(
+          screen.getByPlaceholderText("Kategória"),
+          "Bylinky",
+        );
+        await save();
+
+        expect(onEdit).toHaveBeenCalledWith("a", { categoryName: "Bylinky" });
+      });
+
+      it("sends the name and the category together when both changed", async () => {
+        const { onEdit } = setup();
+
+        await open("Vitamín D");
+        const nameField = screen.getByPlaceholderText("Názov doplnku");
+        await userEvent.clear(nameField);
+        await userEvent.type(nameField, "Vitamín D3");
+        await userEvent.selectOptions(dialogCategory(), "Minerály");
+        await save();
+
+        expect(onEdit).toHaveBeenCalledWith("a", {
+          name: "Vitamín D3",
+          categoryName: "Minerály",
+        });
+      });
+
+      it("writes nothing when saved without changing anything", async () => {
+        const { onEdit } = setup();
+
+        await open("Vitamín D");
+        await save();
+
+        expect(onEdit).not.toHaveBeenCalled();
+      });
+
+      it("rejects a new category name that is too short and keeps the dialog open", async () => {
+        const { onEdit } = setup();
+
+        await open("Vitamín D");
+        await userEvent.selectOptions(dialogCategory(), "Nová kategória…");
+        await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
+        await save();
+
+        expect(
+          screen.getByText("Kategória musí mať aspoň 3 znaky"),
+        ).toBeInTheDocument();
+        expect(onEdit).not.toHaveBeenCalled();
+        expect(screen.getByText("Upraviť doplnok")).toBeInTheDocument();
+      });
+
+      it("treats an orphaned category (deleted since) as none, so saving unchanged still writes nothing", async () => {
+        const { onEdit } = setup({
+          items: { a: { listItemText: "Vitamín D", categoryId: "deleted" } },
+        });
+
+        await open("Vitamín D");
+        expect(dialogCategory()).toHaveValue("");
+        await save();
+
+        expect(onEdit).not.toHaveBeenCalled();
+      });
     });
   });
 });

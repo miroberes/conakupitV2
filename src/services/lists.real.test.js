@@ -15,6 +15,7 @@ vi.mock("firebase/firestore", () => ({
   getDocs: vi.fn(),
   deleteDoc: vi.fn(),
   increment: vi.fn((n) => ({ __type: "increment", n })),
+  deleteField: vi.fn(() => ({ __type: "deleteField" })),
   FieldPath: class FieldPath {
     constructor(...segments) {
       this.segments = segments;
@@ -48,6 +49,7 @@ import {
   deleteList,
   resetItemCounts,
   setItemDayCount,
+  updateCounterItem,
 } from "./lists.real";
 
 function snapshot(docs) {
@@ -283,6 +285,76 @@ describe("lists.real counter lists", () => {
       }),
     );
     expect(addDoc.mock.calls[0][1]).not.toHaveProperty("count");
+  });
+
+  it("createCounterItem stores the category when one is given, using the same field as shopping items", async () => {
+    await createCounterItem("list-1", "Vitamín D", "uid-1", "cat-vitaminy");
+
+    expect(addDoc.mock.calls[0][1]).toMatchObject({
+      listItemText: "Vitamín D",
+      categoryId: "cat-vitaminy",
+    });
+  });
+
+  it("createCounterItem leaves the field out entirely when there is no category", async () => {
+    await createCounterItem("list-1", "Vitamín D", "uid-1");
+    await createCounterItem("list-1", "Zinok", "uid-1", undefined);
+    await createCounterItem("list-1", "Horčík", "uid-1", "");
+
+    addDoc.mock.calls.forEach(([, fields]) =>
+      expect(fields).not.toHaveProperty("categoryId"),
+    );
+  });
+
+  describe("updateCounterItem", () => {
+    const itemRef = expect.objectContaining({
+      path: "lists/list-1/items/item-1",
+    });
+
+    it("changes only the name when only the name is given (category and doses untouched)", async () => {
+      await updateCounterItem("list-1", "item-1", {
+        listItemText: "Vitamín D3",
+      });
+
+      expect(updateDoc).toHaveBeenCalledTimes(1);
+      expect(updateDoc).toHaveBeenCalledWith(itemRef, {
+        listItemText: "Vitamín D3",
+      });
+    });
+
+    it("sets the category when given an id", async () => {
+      await updateCounterItem("list-1", "item-1", { categoryId: "cat-1" });
+
+      expect(updateDoc).toHaveBeenCalledWith(itemRef, { categoryId: "cat-1" });
+    });
+
+    it("clears the category by REMOVING the field, never by storing null", async () => {
+      await updateCounterItem("list-1", "item-1", { categoryId: null });
+
+      expect(updateDoc).toHaveBeenCalledWith(itemRef, {
+        categoryId: { __type: "deleteField" },
+      });
+    });
+
+    it("applies a name and a category change in one atomic write", async () => {
+      await updateCounterItem("list-1", "item-1", {
+        listItemText: "Vitamín D3",
+        categoryId: "cat-1",
+      });
+
+      expect(updateDoc).toHaveBeenCalledTimes(1);
+      expect(updateDoc).toHaveBeenCalledWith(itemRef, {
+        listItemText: "Vitamín D3",
+        categoryId: "cat-1",
+      });
+    });
+
+    it("never writes fields it was not given (no accidental history or count writes)", async () => {
+      await updateCounterItem("list-1", "item-1", { categoryId: "cat-1" });
+
+      const written = updateDoc.mock.calls[0][1];
+      expect(Object.keys(written)).toEqual(["categoryId"]);
+    });
   });
 
   it("adjustItemCount atomically increments only the given day's field", async () => {

@@ -3253,7 +3253,7 @@ describe("ListDetailsPage counter list", () => {
     vi.useRealTimers();
   });
 
-  function setupCounter(overrides = {}) {
+  function setupCounter(overrides = {}, catalogOverrides = {}) {
     const lists = { "list-1": COUNTER_LIST };
     const ctx = {
       ...baseLists,
@@ -3265,7 +3265,7 @@ describe("ListDetailsPage counter list", () => {
       adjustItemCount: vi.fn().mockResolvedValue(undefined),
       resetItemCount: vi.fn().mockResolvedValue(undefined),
       resetAllItemCounts: vi.fn().mockResolvedValue(undefined),
-      updateItem: vi.fn().mockResolvedValue(undefined),
+      updateCounterItem: vi.fn().mockResolvedValue(undefined),
       deleteItem: vi.fn().mockResolvedValue(undefined),
       ...overrides,
     };
@@ -3273,7 +3273,7 @@ describe("ListDetailsPage counter list", () => {
       user: { uid: "user-1", email: "alice@example.com" },
     });
     useLists.mockReturnValue(ctx);
-    useCatalog.mockReturnValue(baseCatalog);
+    useCatalog.mockReturnValue({ ...baseCatalog, ...catalogOverrides });
     useNavigate.mockReturnValue(vi.fn());
     renderAt("/list-editor/user-1/vitaminy");
     return ctx;
@@ -3348,19 +3348,19 @@ describe("ListDetailsPage counter list", () => {
     expect(ctx.resetAllItemCounts).toHaveBeenCalledWith(["i1"], TODAY);
   });
 
-  it("renames a supplement by updating only its text, leaving the count untouched", async () => {
+  it("renames a supplement by updating only its text, leaving the doses and category untouched", async () => {
     const ctx = setupCounter();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "premenovať: Vitamín D" }),
+      screen.getByRole("button", { name: "upraviť: Vitamín D" }),
     );
     const input = screen.getByPlaceholderText("Názov doplnku");
     await userEvent.clear(input);
     await userEvent.type(input, "Vitamín D3");
     await userEvent.click(screen.getByRole("button", { name: "Uložiť" }));
 
-    expect(ctx.updateItem).toHaveBeenCalledTimes(1);
-    expect(ctx.updateItem).toHaveBeenCalledWith("i1", {
+    expect(ctx.updateCounterItem).toHaveBeenCalledTimes(1);
+    expect(ctx.updateCounterItem).toHaveBeenCalledWith("i1", {
       listItemText: "Vitamín D3",
     });
   });
@@ -3429,7 +3429,7 @@ describe("ListDetailsPage counter list", () => {
       "  Zinok  {Enter}",
     );
 
-    expect(ctx.createCounterItem).toHaveBeenCalledWith("Zinok");
+    expect(ctx.createCounterItem).toHaveBeenCalledWith("Zinok", undefined);
   });
 
   it("rejects a too-short name without calling the context", async () => {
@@ -3499,5 +3499,208 @@ describe("ListDetailsPage counter list", () => {
     expect(
       screen.queryByText("Povoliť poznámky k položkám"),
     ).not.toBeInTheDocument();
+  });
+
+  describe("categories", () => {
+    const CATS = [
+      { id: "cat-vit", name: "Vitamíny" },
+      { id: "cat-min", name: "Minerály" },
+    ];
+    const catalog = (extra = {}) => ({
+      categories: CATS,
+      categorySuggestionNames: ["Vitamíny", "Minerály"],
+      resolveCategoryId: vi.fn(
+        async (name) => CATS.find((c) => c.name === name)?.id ?? "cat-new",
+      ),
+      ...extra,
+    });
+    const addCategory = () =>
+      screen.getByRole("combobox", { name: "Kategória" });
+    const dialogCategory = () =>
+      within(screen.getByText("Upraviť doplnok").parentElement).getByRole(
+        "combobox",
+        { name: "Kategória" },
+      );
+    const openEdit = () =>
+      userEvent.click(
+        screen.getByRole("button", { name: "upraviť: Vitamín D" }),
+      );
+    const save = () =>
+      userEvent.click(screen.getByRole("button", { name: "Uložiť" }));
+
+    it("groups supplements under their category header", () => {
+      setupCounter(
+        {
+          items: {
+            i1: { ...ITEMS.i1, categoryId: "cat-vit" },
+            i2: { listItemText: "Zinok", categoryId: "cat-min" },
+          },
+        },
+        catalog(),
+      );
+
+      expect(screen.getByText("Vitamíny (1)")).toBeInTheDocument();
+      expect(screen.getByText("Minerály (1)")).toBeInTheDocument();
+    });
+
+    it("adds into an existing category, resolving its name to an id the way shopping does", async () => {
+      const cat = catalog();
+      const ctx = setupCounter({}, cat);
+
+      await userEvent.selectOptions(addCategory(), "Minerály");
+      await userEvent.type(
+        screen.getByPlaceholderText("Pridať doplnok…"),
+        "Zinok{Enter}",
+      );
+
+      expect(cat.resolveCategoryId).toHaveBeenCalledWith("Minerály");
+      expect(ctx.createCounterItem).toHaveBeenCalledWith("Zinok", "cat-min");
+    });
+
+    it("creates the category when a new name is typed (resolveCategoryId creates it)", async () => {
+      const cat = catalog();
+      const ctx = setupCounter({}, cat);
+
+      await userEvent.selectOptions(addCategory(), "Nová kategória…");
+      await userEvent.type(screen.getByPlaceholderText("Kategória"), "Bylinky");
+      await userEvent.type(
+        screen.getByPlaceholderText("Pridať doplnok…"),
+        "Medovka{Enter}",
+      );
+
+      expect(cat.resolveCategoryId).toHaveBeenCalledWith("Bylinky");
+      expect(ctx.createCounterItem).toHaveBeenCalledWith("Medovka", "cat-new");
+    });
+
+    it("adds with no category and never touches the catalog", async () => {
+      const saveToCatalog = vi.fn();
+      const cat = catalog({ saveToCatalog });
+      const ctx = setupCounter({}, cat);
+
+      await userEvent.type(
+        screen.getByPlaceholderText("Pridať doplnok…"),
+        "Zinok{Enter}",
+      );
+
+      expect(cat.resolveCategoryId).not.toHaveBeenCalled();
+      expect(saveToCatalog).not.toHaveBeenCalled();
+      expect(ctx.createCounterItem).toHaveBeenCalledWith("Zinok", undefined);
+    });
+
+    it("adding into a category does not save the supplement to the shopping catalog either", async () => {
+      const saveToCatalog = vi.fn();
+      const addItemToCategory = vi.fn();
+      setupCounter({}, catalog({ saveToCatalog, addItemToCategory }));
+
+      await userEvent.selectOptions(addCategory(), "Minerály");
+      await userEvent.type(
+        screen.getByPlaceholderText("Pridať doplnok…"),
+        "Zinok{Enter}",
+      );
+
+      expect(saveToCatalog).not.toHaveBeenCalled();
+      expect(addItemToCategory).not.toHaveBeenCalled();
+    });
+
+    it("rejects a too-short new category without creating anything", async () => {
+      const cat = catalog();
+      const ctx = setupCounter({}, cat);
+
+      await userEvent.selectOptions(addCategory(), "Nová kategória…");
+      await userEvent.type(screen.getByPlaceholderText("Kategória"), "ab");
+      await userEvent.type(
+        screen.getByPlaceholderText("Pridať doplnok…"),
+        "Zinok{Enter}",
+      );
+
+      expect(
+        screen.getByText("Chyba: Kategória musí mať aspoň 3 znaky"),
+      ).toBeInTheDocument();
+      expect(cat.resolveCategoryId).not.toHaveBeenCalled();
+      expect(ctx.createCounterItem).not.toHaveBeenCalled();
+    });
+
+    it("does not add the supplement when its category cannot be resolved, and says so", async () => {
+      const ctx = setupCounter(
+        {},
+        catalog({ resolveCategoryId: vi.fn().mockResolvedValue(null) }),
+      );
+
+      await userEvent.selectOptions(addCategory(), "Minerály");
+      await userEvent.type(
+        screen.getByPlaceholderText("Pridať doplnok…"),
+        "Zinok{Enter}",
+      );
+
+      expect(
+        screen.getByText(
+          "Chyba: Túto kategóriu sa nepodarilo použiť. Skúste iný názov.",
+        ),
+      ).toBeInTheDocument();
+      expect(ctx.createCounterItem).not.toHaveBeenCalled();
+    });
+
+    it("changes only the category when only the category was edited", async () => {
+      const ctx = setupCounter({}, catalog());
+
+      await openEdit();
+      await userEvent.selectOptions(dialogCategory(), "Vitamíny");
+      await save();
+
+      expect(ctx.updateCounterItem).toHaveBeenCalledTimes(1);
+      expect(ctx.updateCounterItem).toHaveBeenCalledWith("i1", {
+        categoryId: "cat-vit",
+      });
+    });
+
+    it("clears the category with null, which the service turns into removing the field", async () => {
+      const ctx = setupCounter(
+        { items: { i1: { ...ITEMS.i1, categoryId: "cat-vit" } } },
+        catalog(),
+      );
+
+      await openEdit();
+      await userEvent.selectOptions(dialogCategory(), "");
+      await save();
+
+      expect(ctx.updateCounterItem).toHaveBeenCalledWith("i1", {
+        categoryId: null,
+      });
+    });
+
+    it("saves a new name and a new category in a single update", async () => {
+      const ctx = setupCounter({}, catalog());
+
+      await openEdit();
+      const name = screen.getByPlaceholderText("Názov doplnku");
+      await userEvent.clear(name);
+      await userEvent.type(name, "Vitamín D3");
+      await userEvent.selectOptions(dialogCategory(), "Minerály");
+      await save();
+
+      expect(ctx.updateCounterItem).toHaveBeenCalledTimes(1);
+      expect(ctx.updateCounterItem).toHaveBeenCalledWith("i1", {
+        listItemText: "Vitamín D3",
+        categoryId: "cat-min",
+      });
+    });
+
+    it("does not update the supplement when the new category cannot be resolved", async () => {
+      const ctx = setupCounter(
+        {},
+        catalog({ resolveCategoryId: vi.fn().mockResolvedValue(null) }),
+      );
+
+      await openEdit();
+      await userEvent.selectOptions(dialogCategory(), "Minerály");
+      await save();
+
+      expect(ctx.updateCounterItem).not.toHaveBeenCalled();
+      expect(
+        screen.getByText(
+          "Chyba: Túto kategóriu sa nepodarilo použiť. Skúste iný názov.",
+        ),
+      ).toBeInTheDocument();
+    });
   });
 });
