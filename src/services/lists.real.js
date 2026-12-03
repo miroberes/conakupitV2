@@ -152,14 +152,32 @@ export async function createItem(listId, text, createdBy, categoryId) {
   await addDoc(collection(getFirebaseDb(), "lists", listId, "items"), fields);
 }
 
-export async function createCounterItem(listId, text, createdBy) {
-  await addDoc(collection(getFirebaseDb(), "lists", listId, "items"), {
+export async function createCounterItem(listId, text, createdBy, categoryId) {
+  const fields = {
     listItemText: text,
     listItemDone: false,
     createdAt: serverTimestamp(),
     createdBy,
     history: {},
-  });
+  };
+  // Same optional field shopping items use, so both kinds share one pool of
+  // categories. Absent means "uncategorised".
+  if (categoryId) fields.categoryId = categoryId;
+  await addDoc(collection(getFirebaseDb(), "lists", listId, "items"), fields);
+}
+
+// One atomic edit of a supplement's name and/or category. `categoryId: null`
+// clears the category (the field is removed, not stored as null).
+export async function updateCounterItem(listId, itemId, fields) {
+  const update = {};
+  if ("listItemText" in fields) update.listItemText = fields.listItemText;
+  if ("categoryId" in fields) {
+    update.categoryId = fields.categoryId ?? deleteField();
+  }
+  await updateDoc(
+    doc(getFirebaseDb(), "lists", listId, "items", itemId),
+    update,
+  );
 }
 
 // Doses are stored per day as `history.<YYYY-MM-DD>`. FieldPath keeps the date

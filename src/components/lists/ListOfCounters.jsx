@@ -6,12 +6,14 @@ import Input from "../ui/Input";
 import IconButton from "../ui/IconButton";
 import Spinner from "../ui/Spinner";
 import { useToday } from "../../hooks/useToday";
+import CounterCategoryPicker from "./CounterCategoryPicker";
+import groupListItemsByCategory from "./groupListItemsByCategory";
 import { getDayCount } from "../../utils/counterHistory";
 import { buildCounterListText, compareNames } from "../../utils/counterText";
 import { isDateKey, shiftDateKey } from "../../utils/dateKey";
 import DeleteModal from "../modals/DeleteModal";
 import ExportCounterTextModal from "../modals/ExportCounterTextModal";
-import RenameCounterModal from "../modals/RenameCounterModal";
+import EditCounterModal from "../modals/EditCounterModal";
 import ResetAllCountersModal from "../modals/ResetAllCountersModal";
 import { DeleteIcon, EditIcon } from "../ui/icons";
 
@@ -60,9 +62,24 @@ const ReadOnlyCount = styled.span`
     props.$zero ? props.theme.colors.textMuted : props.theme.colors.text};
 `;
 
-const AddForm = styled.form`
+const AddRow = styled.div`
   display: flex;
   align-items: center;
+  gap: 8px;
+`;
+
+const CategoryHeader = styled.div`
+  padding: 6px 12px;
+  background: ${(props) => props.theme.colors.surface};
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
+  color: ${(props) => props.theme.colors.textMuted};
+  font-size: 0.8rem;
+  font-weight: 700;
+`;
+
+const AddForm = styled.form`
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
   border-bottom: 1px solid ${(props) => props.theme.colors.border};
@@ -209,7 +226,9 @@ function ListOfCounters({
   onReset,
   onDelete,
   onResetAll,
-  onRename,
+  onEdit,
+  categories = [],
+  categoryNames = [],
 }) {
   const { t } = useTranslation();
   const today = useToday();
@@ -221,7 +240,10 @@ function ListOfCounters({
   const [text, setText] = useState("");
   const [deletingId, setDeletingId] = useState(null);
   const [isConfirmingResetAll, setIsConfirmingResetAll] = useState(false);
-  const [renamingId, setRenamingId] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  // Sticky on purpose: adding several supplements to one category in a row
+  // should not mean re-picking it every time.
+  const [addCategory, setAddCategory] = useState("");
   const [isExporting, setIsExporting] = useState(false);
 
   // Alphabetical by name (see compareNames). Display order only; nothing is
@@ -231,6 +253,27 @@ function ListOfCounters({
         compareNames(a.listItemText, b.listItemText),
       )
     : [];
+
+  // Grouped by category exactly like the shopping list (same function). The
+  // headers only appear once at least one supplement actually has a category,
+  // so a list that does not use categories looks as it always did.
+  const groups = items
+    ? groupListItemsByCategory(items, categories, t("catalog.uncategorized"))
+    : [];
+  const showCategoryHeaders = groups.some(
+    (group) => group.categoryId !== undefined,
+  );
+  const renderGroups = (renderRow) =>
+    groups.map(({ categoryName, entries: groupEntries }) => (
+      <div key={categoryName}>
+        {showCategoryHeaders && (
+          <CategoryHeader>
+            {`${categoryName} (${groupEntries.length})`}
+          </CategoryHeader>
+        )}
+        {groupEntries.map(({ id, item }) => renderRow(id, item))}
+      </div>
+    ));
 
   // Never past today: "YYYY-MM-DD" keys compare correctly as strings.
   const goToDate = (dateKey) =>
@@ -249,17 +292,28 @@ function ListOfCounters({
     await onResetAll(nonZeroIds, today);
   };
 
-  const confirmRename = async (newName) => {
-    const id = renamingId;
-    setRenamingId(null);
-    // Saving an unchanged name is a no-op, not a write.
-    if (newName === items[id].listItemText) return;
-    await onRename(id, newName);
+  const confirmEdit = async ({ name, categoryName }) => {
+    const id = editingId;
+    setEditingId(null);
+    const item = items[id];
+    const sameCategory = (a, b) =>
+      a.trim().toLowerCase() === b.trim().toLowerCase();
+    const currentCategoryName =
+      categories.find((c) => c.id === item.categoryId)?.name ?? "";
+    // Only what actually changed is sent; saving with no change is a no-op,
+    // not a write.
+    const changes = {};
+    if (name !== item.listItemText) changes.name = name;
+    if (!sameCategory(categoryName, currentCategoryName)) {
+      changes.categoryName = categoryName;
+    }
+    if (Object.keys(changes).length === 0) return;
+    await onEdit(id, changes);
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    const added = await onAdd(text);
+    const added = await onAdd(text, addCategory);
     if (added) setText("");
   };
 
@@ -274,7 +328,7 @@ function ListOfCounters({
     if (entries.length === 0) {
       return <EmptyMessage>{t("counter.empty")}</EmptyMessage>;
     }
-    return entries.map(([id, item]) => {
+    return renderGroups((id, item) => {
       const name = item.listItemText;
       const count = getDayCount(item, today);
       return (
@@ -285,7 +339,7 @@ function ListOfCounters({
               <IconButton
                 icon={EditIcon}
                 altName={t("counter.edit", { name })}
-                clicked={() => setRenamingId(id)}
+                clicked={() => setEditingId(id)}
               />
               <IconButton
                 icon={DeleteIcon}
@@ -360,7 +414,7 @@ function ListOfCounters({
     if (!hadDoses) {
       return <EmptyMessage>{t("counter.noDosesThatDay")}</EmptyMessage>;
     }
-    return entries.map(([id, item]) => {
+    return renderGroups((id, item) => {
       const count = getDayCount(item, viewDate);
       return (
         <CounterRow key={id} data-zero={count === 0}>
@@ -386,12 +440,14 @@ function ListOfCounters({
         confirm={confirmResetAll}
         cancel={() => setIsConfirmingResetAll(false)}
       />
-      {renamingId !== null && items?.[renamingId] && (
-        <RenameCounterModal
-          itemId={renamingId}
+      {editingId !== null && items?.[editingId] && (
+        <EditCounterModal
+          itemId={editingId}
           items={items}
-          save={confirmRename}
-          cancel={() => setRenamingId(null)}
+          categories={categories}
+          categoryNames={categoryNames}
+          save={confirmEdit}
+          cancel={() => setEditingId(null)}
         />
       )}
       {isExporting && (
@@ -441,16 +497,23 @@ function ListOfCounters({
       ) : (
         <>
           <AddForm onSubmit={handleSubmit}>
-            <InputWrapper>
-              <Input
-                placeholder={t("counter.addPlaceholder")}
-                value={text}
-                inputChanged={(e) => setText(e.target.value)}
-              />
-            </InputWrapper>
-            <Button visible type="submit">
-              {t("counter.add")}
-            </Button>
+            <AddRow>
+              <InputWrapper>
+                <Input
+                  placeholder={t("counter.addPlaceholder")}
+                  value={text}
+                  inputChanged={(e) => setText(e.target.value)}
+                />
+              </InputWrapper>
+              <Button visible type="submit">
+                {t("counter.add")}
+              </Button>
+            </AddRow>
+            <CounterCategoryPicker
+              names={categoryNames}
+              value={addCategory}
+              onChange={setAddCategory}
+            />
           </AddForm>
           {toolbar}
           {getRows()}

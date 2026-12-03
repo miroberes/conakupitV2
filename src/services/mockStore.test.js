@@ -1451,6 +1451,66 @@ describe("mockStore counter lists", () => {
     ]);
   });
 
+  it("createCounterItem stores a category only when given one", () => {
+    const alice = store.findUserByEmail("alice@example.com");
+    const { listId } = createCounterListFor(alice);
+    const items = watchItems(listId);
+
+    store.createCounterItem(listId, "Vitamín D", alice.uid, "cat-vitaminy");
+    store.createCounterItem(listId, "Horčík", alice.uid);
+
+    const byName = Object.fromEntries(
+      Object.values(items.current).map((i) => [i.listItemText, i]),
+    );
+    expect(byName["Vitamín D"].categoryId).toBe("cat-vitaminy");
+    expect(byName["Horčík"]).not.toHaveProperty("categoryId");
+  });
+
+  describe("updateCounterItem", () => {
+    function setup() {
+      const alice = store.findUserByEmail("alice@example.com");
+      const { listId } = createCounterListFor(alice);
+      const items = watchItems(listId);
+      store.createCounterItem(listId, "Vitamín D", alice.uid, "cat-1");
+      const [itemId] = Object.keys(items.current);
+      store.adjustItemCount(listId, itemId, "2026-11-29", 4);
+      return { listId, itemId, items };
+    }
+
+    it("renames without touching the category or the doses", () => {
+      const { listId, itemId, items } = setup();
+
+      store.updateCounterItem(listId, itemId, { listItemText: "Vitamín D3" });
+
+      expect(items.current[itemId]).toMatchObject({
+        listItemText: "Vitamín D3",
+        categoryId: "cat-1",
+        history: { "2026-11-29": 4 },
+      });
+    });
+
+    it("changes the category without touching the name or the doses", () => {
+      const { listId, itemId, items } = setup();
+
+      store.updateCounterItem(listId, itemId, { categoryId: "cat-2" });
+
+      expect(items.current[itemId]).toMatchObject({
+        listItemText: "Vitamín D",
+        categoryId: "cat-2",
+        history: { "2026-11-29": 4 },
+      });
+    });
+
+    it("clears the category by removing the field, like the real service", () => {
+      const { listId, itemId, items } = setup();
+
+      store.updateCounterItem(listId, itemId, { categoryId: null });
+
+      expect(items.current[itemId]).not.toHaveProperty("categoryId");
+      expect(items.current[itemId].listItemText).toBe("Vitamín D");
+    });
+  });
+
   it("adjustItemCount applies a relative delta to the given day and notifies subscribers", () => {
     const alice = store.findUserByEmail("alice@example.com");
     const { listId, itemId, items } = counterItem(alice);

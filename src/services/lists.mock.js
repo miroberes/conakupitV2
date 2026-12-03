@@ -24,8 +24,12 @@ export async function createItem(listId, text, createdBy, categoryId) {
   store.createItem(listId, text, createdBy, categoryId);
 }
 
-export async function createCounterItem(listId, text, createdBy) {
-  store.createCounterItem(listId, text, createdBy);
+export async function createCounterItem(listId, text, createdBy, categoryId) {
+  store.createCounterItem(listId, text, createdBy, categoryId);
+}
+
+export async function updateCounterItem(listId, itemId, fields) {
+  store.updateCounterItem(listId, itemId, fields);
 }
 
 export async function adjustItemCount(listId, itemId, dateKey, delta) {
