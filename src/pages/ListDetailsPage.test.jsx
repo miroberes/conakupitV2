@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   MemoryRouter,
@@ -3419,6 +3419,40 @@ describe("ListDetailsPage counter list", () => {
       "vitaminy.txt",
       "Vitamín D\n",
     );
+  });
+
+  it("warns when taps are still only saved on this device, and stays quiet when synced", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 29, 12, 0, 0));
+    setupCounter({
+      itemsSync: { hasPendingWrites: true, fromCache: true },
+    });
+    expect(
+      screen.queryByText(/Zatiaľ neuložené na server/),
+    ).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+
+    expect(screen.getByText(/Zatiaľ neuložené na server/)).toBeInTheDocument();
+  });
+
+  it("shows no sync warning when the list is confirmed by the server", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 29, 12, 0, 0));
+    setupCounter({ itemsSync: { hasPendingWrites: false, fromCache: false } });
+
+    act(() => {
+      vi.advanceTimersByTime(60000);
+    });
+
+    expect(
+      screen.queryByText(/Zatiaľ neuložené na server/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Nepodarilo sa spojiť so serverom/),
+    ).not.toBeInTheDocument();
   });
 
   it("adds a supplement with the trimmed name", async () => {

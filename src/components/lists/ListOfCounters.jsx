@@ -5,6 +5,7 @@ import Button from "../ui/Button";
 import Input from "../ui/Input";
 import IconButton from "../ui/IconButton";
 import Spinner from "../ui/Spinner";
+import { useDelayedFlag } from "../../hooks/useDelayedFlag";
 import { useToday } from "../../hooks/useToday";
 import CounterCategoryPicker from "./CounterCategoryPicker";
 import groupListItemsByCategory from "./groupListItemsByCategory";
@@ -20,6 +21,14 @@ import { DeleteIcon, EditIcon } from "../ui/icons";
 const StyledListOfCounters = styled.div`
   background: ${(props) => props.theme.colors.surfaceSunken};
   text-align: left;
+`;
+
+const SyncNotice = styled.div`
+  padding: 8px 12px;
+  background: ${(props) => props.theme.colors.clayTint};
+  border-bottom: 1px solid ${(props) => props.theme.colors.border};
+  color: ${(props) => props.theme.colors.text};
+  font-size: 0.85rem;
 `;
 
 const DayNav = styled.div`
@@ -216,6 +225,11 @@ const ResetButton = styled.button`
   }
 `;
 
+// A write normally waits a fraction of a second for the server to acknowledge
+// it, so a notice is only worth showing once that has clearly dragged on.
+const SYNC_NOTICE_DELAY_MS = 4000;
+const SYNCED = { hasPendingWrites: false, fromCache: false };
+
 function ListOfCounters({
   items,
   listName,
@@ -229,12 +243,24 @@ function ListOfCounters({
   onEdit,
   categories = [],
   categoryNames = [],
+  sync = SYNCED,
 }) {
   const { t } = useTranslation();
   const today = useToday();
   // null means "follow today" (so the view rolls over at midnight by itself);
   // a date key means the person navigated to a specific past day.
   const [pickedDate, setPickedDate] = useState(null);
+  // Taps are saved on this device instantly but only reach the server when the
+  // connection works; say so when that lingers, because the other devices
+  // cannot see them until it does.
+  const isUnsynced = useDelayedFlag(
+    sync.hasPendingWrites,
+    SYNC_NOTICE_DELAY_MS,
+  );
+  const isStale = useDelayedFlag(
+    sync.fromCache && !sync.hasPendingWrites,
+    SYNC_NOTICE_DELAY_MS,
+  );
   const viewDate = pickedDate ?? today;
   const isToday = viewDate === today;
   const [text, setText] = useState("");
@@ -456,6 +482,11 @@ function ListOfCounters({
           text={buildCounterListText(items)}
           close={() => setIsExporting(false)}
         />
+      )}
+      {(isUnsynced || isStale) && (
+        <SyncNotice aria-live="polite">
+          {isUnsynced ? t("counter.syncPending") : t("counter.syncOffline")}
+        </SyncNotice>
       )}
       <DayNav>
         <StepButton

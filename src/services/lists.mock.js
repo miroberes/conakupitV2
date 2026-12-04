@@ -4,6 +4,8 @@ export function subscribeToLists(uid, onNext) {
   return store.subscribeToLists(uid, onNext);
 }
 
+// The in-memory store is always "synced", so the sync metadata the real
+// service reports (and the includeMetadata option) do not apply here.
 export function subscribeToItems(listId, onNext) {
   return store.subscribeToItems(listId, onNext);
 }

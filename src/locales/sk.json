@@ -127,6 +127,8 @@
   "counter.categoryLabel": "Kategória",
   "counter.newCategory": "Nová kategória…",
   "counter.categoryFailed": "Túto kategóriu sa nepodarilo použiť. Skúste iný názov.",
+  "counter.syncPending": "Zatiaľ neuložené na server. Zmeny sú uložené v tomto zariadení a odošlú sa po obnovení pripojenia.",
+  "counter.syncOffline": "Nepodarilo sa spojiť so serverom. Zobrazujú sa údaje uložené v tomto zariadení, ktoré nemusia byť aktuálne.",
 
   "deleteModal.title": "Potvrdiť zmazanie",
   "deleteModal.confirm": "Naozaj chcete zmazať <1>{{name}}</1>?",

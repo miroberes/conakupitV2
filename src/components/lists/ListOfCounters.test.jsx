@@ -1092,4 +1092,130 @@ describe("ListOfCounters", () => {
       });
     });
   });
+
+  describe("sync notice", () => {
+    const PENDING = { hasPendingWrites: true, fromCache: true };
+    const OFFLINE = { hasPendingWrites: false, fromCache: true };
+    const SYNCED = { hasPendingWrites: false, fromCache: false };
+    const PENDING_TEXT = /Zatiaľ neuložené na server/;
+    const OFFLINE_TEXT = /Nepodarilo sa spojiť so serverom/;
+
+    const noop = {
+      onAdd: vi.fn(),
+      onIncrement: vi.fn(),
+      onDecrement: vi.fn(),
+      onReset: vi.fn(),
+      onDelete: vi.fn(),
+      onResetAll: vi.fn(),
+      onEdit: vi.fn(),
+    };
+    const tree = (sync) => (
+      <ThemeProvider theme={theme}>
+        <ListOfCounters items={items} sync={sync} {...noop} />
+      </ThemeProvider>
+    );
+    const advance = (ms) =>
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+
+    beforeEach(() => {
+      vi.useFakeTimers(); // full fake timers: the notice is time-driven
+      vi.setSystemTime(new Date(2026, 10, 29, 12, 0, 0));
+    });
+
+    it("shows nothing when everything is confirmed by the server", () => {
+      render(tree(SYNCED));
+
+      advance(60000);
+
+      expect(screen.queryByText(PENDING_TEXT)).not.toBeInTheDocument();
+      expect(screen.queryByText(OFFLINE_TEXT)).not.toBeInTheDocument();
+    });
+
+    it("shows nothing when no sync info is given at all (mock backend)", () => {
+      renderCounters();
+
+      expect(screen.queryByText(PENDING_TEXT)).not.toBeInTheDocument();
+      expect(screen.queryByText(OFFLINE_TEXT)).not.toBeInTheDocument();
+    });
+
+    it("does not flash for a normal fast sync: waits before warning", () => {
+      const { rerender } = render(tree(PENDING));
+
+      advance(3000);
+      expect(screen.queryByText(PENDING_TEXT)).not.toBeInTheDocument();
+
+      rerender(tree(SYNCED)); // the server acknowledged in time
+      advance(10000);
+      expect(screen.queryByText(PENDING_TEXT)).not.toBeInTheDocument();
+    });
+
+    it("warns that taps are only on this device once they stay unacknowledged", () => {
+      render(tree(PENDING));
+
+      advance(4000);
+
+      expect(screen.getByText(PENDING_TEXT)).toBeInTheDocument();
+    });
+
+    it("goes away as soon as the server catches up", () => {
+      const { rerender } = render(tree(PENDING));
+      advance(4000);
+      expect(screen.getByText(PENDING_TEXT)).toBeInTheDocument();
+
+      rerender(tree(SYNCED));
+
+      expect(screen.queryByText(PENDING_TEXT)).not.toBeInTheDocument();
+    });
+
+    it("warns that the data may be out of date when the server stays unreachable", () => {
+      render(tree(OFFLINE));
+
+      advance(4000);
+
+      expect(screen.getByText(OFFLINE_TEXT)).toBeInTheDocument();
+      expect(screen.queryByText(PENDING_TEXT)).not.toBeInTheDocument();
+    });
+
+    it("does not warn about stale data during a normal quick load from the cache", () => {
+      const { rerender } = render(tree(OFFLINE));
+
+      advance(1000);
+      rerender(tree(SYNCED));
+      advance(10000);
+
+      expect(screen.queryByText(OFFLINE_TEXT)).not.toBeInTheDocument();
+    });
+
+    it("shows only the unsynced warning when both apply (it matters more)", () => {
+      render(tree(PENDING)); // pending writes while from cache
+
+      advance(4000);
+
+      expect(screen.getByText(PENDING_TEXT)).toBeInTheDocument();
+      expect(screen.queryByText(OFFLINE_TEXT)).not.toBeInTheDocument();
+    });
+
+    it("is also visible while browsing a past day, since the data is just as stale", () => {
+      render(tree(OFFLINE));
+      advance(4000);
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "predchádzajúci deň" }),
+      );
+
+      expect(screen.getByText(OFFLINE_TEXT)).toBeInTheDocument();
+    });
+
+    it("is announced politely, not as an alert", () => {
+      render(tree(PENDING));
+      advance(4000);
+
+      expect(screen.getByText(PENDING_TEXT)).toHaveAttribute(
+        "aria-live",
+        "polite",
+      );
+    });
+  });
 });

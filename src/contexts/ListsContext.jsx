@@ -51,6 +51,8 @@ import { useAuth } from "./AuthContext";
 
 const ListsContext = createContext(null);
 
+const SYNCED = { hasPendingWrites: false, fromCache: false };
+
 export function ListsProvider({ children }) {
   const { user, profile } = useAuth();
   const { t } = useTranslation();
@@ -61,6 +63,10 @@ export function ListsProvider({ children }) {
   const [items, setItems] = useState(null);
   const [itemsListId, setItemsListId] = useState(null);
   const [loadingItems, setLoadingItems] = useState(false);
+  // Whether the current list's items are confirmed by the server. Firestore
+  // applies a tap to the local cache instantly (so the screen looks right) but
+  // only sends it when the connection works; these flags expose that gap.
+  const [itemsSync, setItemsSync] = useState(SYNCED);
   const [listsError, setListsError] = useState(null);
   const [incomingListSends, setIncomingListSends] = useState([]);
   const [incomingListInvites, setIncomingListInvites] = useState([]);
@@ -145,15 +151,17 @@ export function ListsProvider({ children }) {
     setLoadingItems(true);
     const unsubscribe = subscribeToItems(
       currentListId,
-      (data) => {
+      (data, meta) => {
         setItems(data);
         setItemsListId(currentListId);
+        setItemsSync(meta ?? SYNCED);
         setLoadingItems(false);
       },
       (err) => {
         setListsError(err.message);
         setLoadingItems(false);
       },
+      { includeMetadata: true },
     );
 
     itemsUnsubRef.current = unsubscribe;
@@ -525,6 +533,7 @@ export function ListsProvider({ children }) {
     currentListName,
     items,
     itemsListId,
+    itemsSync,
     loadingItems,
     otherListsItems,
     unreadNoteItems,
