@@ -114,6 +114,7 @@ function ListDetailsPage() {
     loadingLists,
     items,
     itemsListId,
+    itemsSync,
     loadingItems,
     listsError,
     selectList,
@@ -1194,6 +1195,7 @@ function ListDetailsPage() {
           onEdit={counterEditHandler}
           categories={categories}
           categoryNames={categorySuggestionNames}
+          sync={itemsSync}
         />
       ) : (
         <ListOfItems

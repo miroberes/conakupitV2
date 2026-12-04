@@ -173,6 +173,12 @@ function emitNotes(notes) {
   });
 }
 
+function emitItemsWithMeta(items, meta) {
+  act(() => {
+    latestItemsOnNext(items, meta);
+  });
+}
+
 function emitItemsForList(listId, items) {
   act(() => {
     itemsOnNextByListId[listId](items);
@@ -195,6 +201,16 @@ function emitIncomingListInvites(invites) {
   act(() => {
     latestIncomingInvitesOnNext(invites);
   });
+}
+
+function ItemsSyncProbe() {
+  const { itemsSync } = useLists();
+  return (
+    <div>
+      <span data-testid="pending">{String(itemsSync.hasPendingWrites)}</span>
+      <span data-testid="from-cache">{String(itemsSync.fromCache)}</span>
+    </div>
+  );
 }
 
 function DeleteListProbe({ listId }) {
@@ -1657,6 +1673,92 @@ describe("ListsContext counter lists", () => {
     expect(updateCounterItem).toHaveBeenCalledWith("list-1", "item-1", {
       listItemText: "Vitamín D3",
       categoryId: null,
+    });
+  });
+
+  describe("items sync status", () => {
+    async function renderSyncContext() {
+      render(
+        <ListsProvider>
+          <CanDeleteListProbe listId="list-1" listName="Vitamíny" />
+          <ItemsSyncProbe />
+        </ListsProvider>,
+      );
+      emitLists({ "list-1": { listName: "Vitamíny", listType: "counter" } });
+      await userEvent.click(screen.getByText("select"));
+    }
+
+    it("subscribes to the current list's items with metadata, and to other lists without it", async () => {
+      render(
+        <ListsProvider>
+          <CanDeleteListProbe listId="list-1" listName="Vitamíny" />
+        </ListsProvider>,
+      );
+      emitLists({
+        "list-1": { listName: "Vitamíny" },
+        "list-2": { listName: "Nákup" },
+      });
+      await userEvent.click(screen.getByText("select"));
+
+      expect(subscribeToItems).toHaveBeenCalledWith(
+        "list-1",
+        expect.any(Function),
+        expect.any(Function),
+        { includeMetadata: true },
+      );
+      // the background subscription that feeds unread-note badges is unchanged
+      expect(subscribeToItems).toHaveBeenCalledWith(
+        "list-2",
+        expect.any(Function),
+        expect.any(Function),
+      );
+    });
+
+    it("starts as synced, before anything has been reported", async () => {
+      await renderSyncContext();
+
+      expect(screen.getByTestId("pending")).toHaveTextContent("false");
+      expect(screen.getByTestId("from-cache")).toHaveTextContent("false");
+    });
+
+    it("exposes writes still waiting on the server", async () => {
+      await renderSyncContext();
+
+      emitItemsWithMeta(
+        { "item-1": { listItemText: "Vitamín D" } },
+        { hasPendingWrites: true, fromCache: true },
+      );
+
+      expect(screen.getByTestId("pending")).toHaveTextContent("true");
+      expect(screen.getByTestId("from-cache")).toHaveTextContent("true");
+    });
+
+    it("clears once the server has acknowledged them", async () => {
+      await renderSyncContext();
+      emitItemsWithMeta(
+        { "item-1": { listItemText: "Vitamín D" } },
+        { hasPendingWrites: true, fromCache: true },
+      );
+
+      emitItemsWithMeta(
+        { "item-1": { listItemText: "Vitamín D" } },
+        { hasPendingWrites: false, fromCache: false },
+      );
+
+      expect(screen.getByTestId("pending")).toHaveTextContent("false");
+      expect(screen.getByTestId("from-cache")).toHaveTextContent("false");
+    });
+
+    it("treats a snapshot with no sync info (the mock backend) as synced", async () => {
+      await renderSyncContext();
+      emitItemsWithMeta(
+        { "item-1": { listItemText: "Vitamín D" } },
+        { hasPendingWrites: true, fromCache: true },
+      );
+
+      emitItems({ "item-1": { listItemText: "Vitamín D" } });
+
+      expect(screen.getByTestId("pending")).toHaveTextContent("false");
     });
   });
 });

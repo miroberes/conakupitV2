@@ -127,6 +127,8 @@
   "counter.categoryLabel": "Category",
   "counter.newCategory": "New category…",
   "counter.categoryFailed": "Couldn't use that category. Try a different name.",
+  "counter.syncPending": "Not saved to the server yet. Your changes are stored on this device and will sync when the connection is back.",
+  "counter.syncOffline": "Can't reach the server. You're seeing data saved on this device, which may be out of date.",
 
   "deleteModal.title": "Confirm deletion",
   "deleteModal.confirm": "Are you sure you want to delete <1>{{name}}</1>?",

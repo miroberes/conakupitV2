@@ -26,12 +26,15 @@ vi.mock("firebase/firestore", () => ({
   writeBatch: vi.fn(),
   serverTimestamp: vi.fn(() => "SERVER_TIMESTAMP"),
   query: vi.fn((ref, ...clauses) => ({ ...ref, __clauses: clauses })),
+  orderBy: vi.fn((field) => ({ __type: "orderBy", field })),
+  onSnapshot: vi.fn(),
   where: vi.fn((field, op, value) => ({ __type: "where", field, op, value })),
 }));
 vi.mock("../firebase", () => ({ getFirebaseDb: vi.fn(() => ({})) }));
 
 import {
   addDoc,
+  onSnapshot,
   getDocs,
   deleteDoc,
   doc,
@@ -49,6 +52,7 @@ import {
   deleteList,
   resetItemCounts,
   setItemDayCount,
+  subscribeToItems,
   updateCounterItem,
 } from "./lists.real";
 
@@ -487,5 +491,89 @@ describe("lists.real resetItemCounts", () => {
     await resetItemCounts("list-1", [], "2026-11-29");
 
     expect(batches).toHaveLength(0);
+  });
+});
+
+describe("lists.real subscribeToItems", () => {
+  const snapshot = (docs, metadata) => ({
+    metadata,
+    forEach: (fn) => docs.forEach(([id, data]) => fn({ id, data: () => data })),
+  });
+
+  beforeEach(() => {
+    onSnapshot.mockReset();
+    onSnapshot.mockReturnValue("unsubscribe-fn");
+  });
+
+  it("by default listens exactly as before (no metadata-only events), so other callers are unaffected", () => {
+    const onNext = vi.fn();
+    const onError = vi.fn();
+
+    subscribeToItems("list-1", onNext, onError);
+
+    expect(onSnapshot).toHaveBeenCalledTimes(1);
+    const args = onSnapshot.mock.calls[0];
+    expect(args).toHaveLength(3);
+    expect(args[0].path).toBe("lists/list-1/items");
+    expect(args[1]).toEqual(expect.any(Function));
+    expect(args[2]).toBe(onError);
+  });
+
+  it("with includeMetadata, also fires on metadata-only changes (how a server acknowledgement is noticed)", () => {
+    const onError = vi.fn();
+
+    subscribeToItems("list-1", vi.fn(), onError, { includeMetadata: true });
+
+    const args = onSnapshot.mock.calls[0];
+    expect(args).toHaveLength(4);
+    expect(args[1]).toEqual({ includeMetadataChanges: true });
+    expect(args[2]).toEqual(expect.any(Function));
+    expect(args[3]).toBe(onError);
+  });
+
+  it("returns the unsubscribe function", () => {
+    expect(subscribeToItems("list-1", vi.fn(), vi.fn())).toBe("unsubscribe-fn");
+  });
+
+  it("hands over the items keyed by id, plus whether they are still waiting on the server", () => {
+    const onNext = vi.fn();
+    subscribeToItems("list-1", onNext, vi.fn(), { includeMetadata: true });
+    const handleSnapshot = onSnapshot.mock.calls[0][2];
+
+    handleSnapshot(
+      snapshot(
+        [
+          ["a", { listItemText: "Vitamín D", history: { "2026-12-03": 2 } }],
+          ["b", { listItemText: "Zinok" }],
+        ],
+        { hasPendingWrites: true, fromCache: true },
+      ),
+    );
+
+    expect(onNext).toHaveBeenCalledWith(
+      {
+        a: { listItemText: "Vitamín D", history: { "2026-12-03": 2 } },
+        b: { listItemText: "Zinok" },
+      },
+      { hasPendingWrites: true, fromCache: true },
+    );
+  });
+
+  it("reports a confirmed, up-to-date snapshot as not pending and not from cache", () => {
+    const onNext = vi.fn();
+    subscribeToItems("list-1", onNext, vi.fn(), { includeMetadata: true });
+    const handleSnapshot = onSnapshot.mock.calls[0][2];
+
+    handleSnapshot(
+      snapshot([["a", { listItemText: "Vitamín D" }]], {
+        hasPendingWrites: false,
+        fromCache: false,
+      }),
+    );
+
+    expect(onNext.mock.calls[0][1]).toEqual({
+      hasPendingWrites: false,
+      fromCache: false,
+    });
   });
 });

@@ -43,24 +43,41 @@ export function subscribeToLists(uid, onNext, onError) {
   );
 }
 
-export function subscribeToItems(listId, onNext, onError) {
+// `includeMetadata` makes the listener also fire when only the snapshot's
+// metadata changes, which is how a caller learns that a write has been
+// acknowledged by the server (hasPendingWrites flips to false) or that the
+// server cannot be reached (fromCache stays true). Off by default: most callers
+// only care about the data. onNext always gets that metadata as a 2nd argument.
+export function subscribeToItems(
+  listId,
+  onNext,
+  onError,
+  { includeMetadata = false } = {},
+) {
   const db = getFirebaseDb();
   const itemsQuery = query(
     collection(db, "lists", listId, "items"),
     orderBy("createdAt"),
   );
+  const handleSnapshot = (snapshot) => {
+    const data = {};
+    snapshot.forEach((d) => {
+      data[d.id] = d.data();
+    });
+    onNext(data, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
+  };
 
-  return onSnapshot(
-    itemsQuery,
-    (snapshot) => {
-      const data = {};
-      snapshot.forEach((d) => {
-        data[d.id] = d.data();
-      });
-      onNext(data);
-    },
-    onError,
-  );
+  return includeMetadata
+    ? onSnapshot(
+        itemsQuery,
+        { includeMetadataChanges: true },
+        handleSnapshot,
+        onError,
+      )
+    : onSnapshot(itemsQuery, handleSnapshot, onError);
 }
 
 export async function createList(uid, name, listSlug, listType) {

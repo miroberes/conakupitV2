@@ -16,8 +16,11 @@ import {
   deleteDoc,
   serverTimestamp,
   where,
+  increment,
+  FieldPath,
+  writeBatch,
 } from "firebase/firestore";
-import { beforeAll, afterAll, beforeEach, describe, it } from "vitest";
+import { beforeAll, afterAll, beforeEach, describe, expect, it } from "vitest";
 
 let testEnv;
 
@@ -134,7 +137,10 @@ describe("catalogCategories/{categoryId} update rule — isSystem/createdBy esca
       // (denying the whole rule) if the doc doesn't exist, so every uid used
       // below needs a users/ doc — not just the admin.
       await setDoc(doc(db, "users", MEMBER), { email: "m@m.com" });
-      await setDoc(doc(db, "users", ADMIN), { email: "a@a.com", role: "admin" });
+      await setDoc(doc(db, "users", ADMIN), {
+        email: "a@a.com",
+        role: "admin",
+      });
     });
   });
 
@@ -197,14 +203,18 @@ describe("listSends/{sendId} rules", () => {
   }
 
   it("allows the sender to create a pending send to someone else", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+    const senderDb = testEnv
+      .authenticatedContext(FROM, { email: FROM_EMAIL })
+      .firestore();
     await assertSucceeds(
       setDoc(doc(senderDb, "listSends", SEND_ID), basePendingSend()),
     );
   });
 
   it("blocks creating a send addressed to yourself", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+    const senderDb = testEnv
+      .authenticatedContext(FROM, { email: FROM_EMAIL })
+      .firestore();
     await assertFails(
       setDoc(
         doc(senderDb, "listSends", SEND_ID),
@@ -214,7 +224,9 @@ describe("listSends/{sendId} rules", () => {
   });
 
   it("blocks creating a send that impersonates a different sender", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+    const senderDb = testEnv
+      .authenticatedContext(FROM, { email: FROM_EMAIL })
+      .firestore();
     await assertFails(
       setDoc(
         doc(senderDb, "listSends", SEND_ID),
@@ -224,7 +236,9 @@ describe("listSends/{sendId} rules", () => {
   });
 
   it("blocks creating a send that isn't pending", async () => {
-    const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+    const senderDb = testEnv
+      .authenticatedContext(FROM, { email: FROM_EMAIL })
+      .firestore();
     await assertFails(
       setDoc(
         doc(senderDb, "listSends", SEND_ID),
@@ -241,7 +255,9 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("lets the recipient accept it", async () => {
-      const recipientDb = testEnv.authenticatedContext(TO, { email: TO_EMAIL }).firestore();
+      const recipientDb = testEnv
+        .authenticatedContext(TO, { email: TO_EMAIL })
+        .firestore();
       await assertSucceeds(
         updateDoc(doc(recipientDb, "listSends", SEND_ID), {
           status: "accepted",
@@ -251,7 +267,9 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("lets the recipient decline it", async () => {
-      const recipientDb = testEnv.authenticatedContext(TO, { email: TO_EMAIL }).firestore();
+      const recipientDb = testEnv
+        .authenticatedContext(TO, { email: TO_EMAIL })
+        .firestore();
       await assertSucceeds(
         updateDoc(doc(recipientDb, "listSends", SEND_ID), {
           status: "declined",
@@ -261,7 +279,9 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks the sender from responding to their own send", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+      const senderDb = testEnv
+        .authenticatedContext(FROM, { email: FROM_EMAIL })
+        .firestore();
       await assertFails(
         updateDoc(doc(senderDb, "listSends", SEND_ID), {
           status: "accepted",
@@ -276,7 +296,9 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks the recipient from altering the item snapshot when responding", async () => {
-      const recipientDb = testEnv.authenticatedContext(TO, { email: TO_EMAIL }).firestore();
+      const recipientDb = testEnv
+        .authenticatedContext(TO, { email: TO_EMAIL })
+        .firestore();
       await assertFails(
         updateDoc(doc(recipientDb, "listSends", SEND_ID), {
           status: "accepted",
@@ -289,7 +311,9 @@ describe("listSends/{sendId} rules", () => {
 
   describe("shape validation on create", () => {
     it("blocks a send with listName as a non-string", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+      const senderDb = testEnv
+        .authenticatedContext(FROM, { email: FROM_EMAIL })
+        .firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -299,7 +323,9 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with listName as a number", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+      const senderDb = testEnv
+        .authenticatedContext(FROM, { email: FROM_EMAIL })
+        .firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -309,7 +335,9 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with fromNickname as a non-string", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+      const senderDb = testEnv
+        .authenticatedContext(FROM, { email: FROM_EMAIL })
+        .firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -319,7 +347,9 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with items not a list", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+      const senderDb = testEnv
+        .authenticatedContext(FROM, { email: FROM_EMAIL })
+        .firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -329,7 +359,9 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with more than 500 items", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+      const senderDb = testEnv
+        .authenticatedContext(FROM, { email: FROM_EMAIL })
+        .firestore();
       const tooManyItems = Array(501).fill({ text: "item" });
       await assertFails(
         setDoc(
@@ -340,7 +372,9 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("blocks a send with respondedAt not null on create", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+      const senderDb = testEnv
+        .authenticatedContext(FROM, { email: FROM_EMAIL })
+        .firestore();
       await assertFails(
         setDoc(
           doc(senderDb, "listSends", SEND_ID),
@@ -350,7 +384,9 @@ describe("listSends/{sendId} rules", () => {
     });
 
     it("allows a valid send with exactly 500 items", async () => {
-      const senderDb = testEnv.authenticatedContext(FROM, { email: FROM_EMAIL }).firestore();
+      const senderDb = testEnv
+        .authenticatedContext(FROM, { email: FROM_EMAIL })
+        .firestore();
       const exactItems = Array(500).fill({ text: "item" });
       await assertSucceeds(
         setDoc(
@@ -398,7 +434,12 @@ describe("users/{uid} read rules — enumeration lockdown", () => {
   it("denies a collection query (list) by any authenticated user", async () => {
     const db = testEnv.authenticatedContext("someone").firestore();
     await assertFails(
-      getDocs(query(collection(db, "users"), where("email", "==", "alice@example.com"))),
+      getDocs(
+        query(
+          collection(db, "users"),
+          where("email", "==", "alice@example.com"),
+        ),
+      ),
     );
   });
 
@@ -428,7 +469,9 @@ describe("nicknames/{key} — no enumeration", () => {
   it("denies a filtered collection query", async () => {
     const db = testEnv.authenticatedContext("someone").firestore();
     await assertFails(
-      getDocs(query(collection(db, "nicknames"), where("uid", "==", "u-alice"))),
+      getDocs(
+        query(collection(db, "nicknames"), where("uid", "==", "u-alice")),
+      ),
     );
   });
 });
@@ -468,7 +511,9 @@ describe("listInvites/{inviteId} rules", () => {
     const db = testEnv
       .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
       .firestore();
-    await assertSucceeds(setDoc(doc(db, "listInvites", INVITE_ID), validInvite()));
+    await assertSucceeds(
+      setDoc(doc(db, "listInvites", INVITE_ID), validInvite()),
+    );
   });
 
   it("rejects a non-owner creating an invite", async () => {
@@ -488,7 +533,10 @@ describe("listInvites/{inviteId} rules", () => {
       .authenticatedContext(OWNER_UID, { email: OWNER_EMAIL })
       .firestore();
     await assertFails(
-      setDoc(doc(db, "listInvites", `${LIST_ID}_wrong@example.com`), validInvite()),
+      setDoc(
+        doc(db, "listInvites", `${LIST_ID}_wrong@example.com`),
+        validInvite(),
+      ),
     );
   });
 
@@ -723,7 +771,9 @@ describe("lists/{listId} update — self-join via invite", () => {
   });
 
   const joinerDb = () =>
-    testEnv.authenticatedContext(JOINER_UID, { email: JOINER_EMAIL }).firestore();
+    testEnv
+      .authenticatedContext(JOINER_UID, { email: JOINER_EMAIL })
+      .firestore();
 
   it("lets the addressee add exactly themselves to members + sharedWith", async () => {
     await assertSucceeds(
@@ -736,7 +786,9 @@ describe("lists/{listId} update — self-join via invite", () => {
 
   it("rejects the join when the invite is not pending", async () => {
     await seed(async (db) => {
-      await updateDoc(doc(db, "listInvites", INVITE_ID), { status: "accepted" });
+      await updateDoc(doc(db, "listInvites", INVITE_ID), {
+        status: "accepted",
+      });
     });
     await assertFails(
       updateDoc(doc(joinerDb(), "lists", LIST_ID), {
@@ -779,7 +831,9 @@ describe("lists/{listId} update — self-join via invite", () => {
 
   it("rejects the join when the invite fromUid is not the list owner", async () => {
     await seed(async (db) => {
-      await updateDoc(doc(db, "listInvites", INVITE_ID), { fromUid: "someone-else" });
+      await updateDoc(doc(db, "listInvites", INVITE_ID), {
+        fromUid: "someone-else",
+      });
     });
     await assertFails(
       updateDoc(doc(joinerDb(), "lists", LIST_ID), {
@@ -809,6 +863,188 @@ describe("lists/{listId} update — self-join via invite", () => {
         members: [OWNER_UID, JOINER_UID],
         sharedWith: { [JOINER_UID]: true },
       }),
+    );
+  });
+});
+
+describe("lists/{listId}/items — counter (supplement) writes", () => {
+  const LIST_ID = "counter-list";
+  const OWNER_ITEM = "supp-owner";
+  const LEGACY_ITEM = "supp-legacy";
+  const MEMBER_ITEM = "supp-member";
+  const DAY = "2026-12-04";
+  const OTHER_DAY = "2026-12-03";
+  const history = (day) => new FieldPath("history", day);
+
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "lists", LIST_ID), {
+        listName: "Vitamíny",
+        listSlug: "vitaminy",
+        listType: "counter",
+        ownerId: OWNER,
+        members: [OWNER, MEMBER],
+        sharedWith: { [MEMBER]: true },
+        createdAt: serverTimestamp(),
+      });
+      const items = (id) => doc(db, "lists", LIST_ID, "items", id);
+      await setDoc(items(OWNER_ITEM), {
+        listItemText: "Vitamín D",
+        listItemDone: false,
+        createdBy: OWNER,
+        createdAt: serverTimestamp(),
+        history: { [OTHER_DAY]: 4 },
+      });
+      // an item from before daily history existed: a single running count
+      await setDoc(items(LEGACY_ITEM), {
+        listItemText: "Zinok",
+        listItemDone: false,
+        createdBy: OWNER,
+        createdAt: serverTimestamp(),
+        count: 5,
+      });
+      await setDoc(items(MEMBER_ITEM), {
+        listItemText: "Horčík",
+        listItemDone: false,
+        createdBy: MEMBER,
+        createdAt: serverTimestamp(),
+        history: {},
+      });
+    });
+  });
+
+  const ownerItem = (id) =>
+    doc(
+      testEnv.authenticatedContext(OWNER).firestore(),
+      "lists",
+      LIST_ID,
+      "items",
+      id,
+    );
+
+  const readItem = async (id) => {
+    let data;
+    await seed(async (db) => {
+      data = (await getDoc(doc(db, "lists", LIST_ID, "items", id))).data();
+    });
+    return data;
+  };
+
+  it("lets the owner count a dose: increment of history.<day>", async () => {
+    await assertSucceeds(
+      updateDoc(ownerItem(OWNER_ITEM), history(DAY), increment(1)),
+    );
+  });
+
+  it("adds up several taps on the same day without touching other days", async () => {
+    const ref = ownerItem(OWNER_ITEM);
+    await assertSucceeds(updateDoc(ref, history(DAY), increment(1)));
+    await assertSucceeds(updateDoc(ref, history(DAY), increment(1)));
+    await assertSucceeds(updateDoc(ref, history(DAY), increment(1)));
+    await assertSucceeds(updateDoc(ref, history(DAY), increment(-1)));
+
+    expect((await readItem(OWNER_ITEM)).history).toEqual({
+      [OTHER_DAY]: 4,
+      [DAY]: 2,
+    });
+  });
+
+  it("lets the owner reset one day to 0", async () => {
+    await assertSucceeds(
+      updateDoc(ownerItem(OWNER_ITEM), history(OTHER_DAY), 0),
+    );
+
+    expect((await readItem(OWNER_ITEM)).history).toEqual({ [OTHER_DAY]: 0 });
+  });
+
+  it("lets the owner reset a day on several supplements in one batch", async () => {
+    const db = testEnv.authenticatedContext(OWNER).firestore();
+    const batch = writeBatch(db);
+    [OWNER_ITEM, LEGACY_ITEM, MEMBER_ITEM].forEach((id) =>
+      batch.update(doc(db, "lists", LIST_ID, "items", id), history(DAY), 0),
+    );
+
+    await assertSucceeds(batch.commit());
+  });
+
+  it("creates the history map on an item from before daily history existed", async () => {
+    await assertSucceeds(
+      updateDoc(ownerItem(LEGACY_ITEM), history(DAY), increment(1)),
+    );
+
+    expect(await readItem(LEGACY_ITEM)).toMatchObject({
+      count: 5,
+      history: { [DAY]: 1 },
+    });
+  });
+
+  it("lets the owner create a supplement with an empty history and a category", async () => {
+    const db = testEnv.authenticatedContext(OWNER).firestore();
+    await assertSucceeds(
+      setDoc(doc(db, "lists", LIST_ID, "items", "new-supp"), {
+        listItemText: "Selén",
+        listItemDone: false,
+        createdAt: serverTimestamp(),
+        createdBy: OWNER,
+        history: {},
+        categoryId: "cat-minerals",
+      }),
+    );
+  });
+
+  it("lets the owner rename a supplement, set its category and clear it again", async () => {
+    const ref = ownerItem(OWNER_ITEM);
+    await assertSucceeds(
+      updateDoc(ref, { listItemText: "Vitamín D3", categoryId: "cat-1" }),
+    );
+    await assertSucceeds(updateDoc(ref, { categoryId: deleteField() }));
+
+    const data = await readItem(OWNER_ITEM);
+    expect(data.listItemText).toBe("Vitamín D3");
+    expect(data).not.toHaveProperty("categoryId");
+  });
+
+  it("lets a member count doses on a supplement they created themselves", async () => {
+    const db = testEnv.authenticatedContext(MEMBER).firestore();
+    await assertSucceeds(
+      updateDoc(
+        doc(db, "lists", LIST_ID, "items", MEMBER_ITEM),
+        history(DAY),
+        increment(1),
+      ),
+    );
+  });
+
+  it("blocks a member from changing doses on someone else's supplement (why counter lists are not shared)", async () => {
+    const db = testEnv.authenticatedContext(MEMBER).firestore();
+    await assertFails(
+      updateDoc(
+        doc(db, "lists", LIST_ID, "items", OWNER_ITEM),
+        history(DAY),
+        increment(1),
+      ),
+    );
+  });
+
+  it("blocks a user who is not a member of the list", async () => {
+    const db = testEnv.authenticatedContext(OTHER).firestore();
+    await assertFails(
+      updateDoc(
+        doc(db, "lists", LIST_ID, "items", OWNER_ITEM),
+        history(DAY),
+        increment(1),
+      ),
+    );
+  });
+
+  it("blocks an unauthenticated write", async () => {
+    const db = testEnv.unauthenticatedContext().firestore();
+    await assertFails(
+      updateDoc(
+        doc(db, "lists", LIST_ID, "items", OWNER_ITEM),
+        history(DAY),
+        increment(1),
+      ),
     );
   });
 });
