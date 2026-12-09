@@ -3455,6 +3455,35 @@ describe("ListDetailsPage counter list", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("flags a supplement missed for more than 2 days in a row", () => {
+    setupCounter({
+      items: {
+        i1: {
+          ...ITEMS.i1,
+          createdAt: { toDate: () => new Date(2026, 10, 1, 10) },
+          // last taken on the 24th; missed 25th..28th, nothing yet today
+          history: { "2026-11-24": 2 },
+        },
+      },
+    });
+
+    expect(screen.getByText(/Nebrané 4 dni v rade/)).toBeInTheDocument();
+  });
+
+  it("shows no flag for a supplement taken recently", () => {
+    setupCounter({
+      items: {
+        i1: {
+          ...ITEMS.i1,
+          createdAt: { toDate: () => new Date(2026, 10, 1, 10) },
+          history: { [YESTERDAY]: 1 },
+        },
+      },
+    });
+
+    expect(screen.queryByText(/Nebrané \d+ dn/)).not.toBeInTheDocument();
+  });
+
   it("adds a supplement with the trimmed name", async () => {
     const ctx = setupCounter();
 

@@ -1,8 +1,15 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "styled-components";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import "../../i18n";
+import i18n from "../../i18n";
 import theme from "../../theme";
 import { downloadTextFile } from "../../utils/downloadTextFile";
 import ListOfCounters from "./ListOfCounters";
@@ -1216,6 +1223,205 @@ describe("ListOfCounters", () => {
         "aria-live",
         "polite",
       );
+    });
+  });
+
+  describe("missed flag", () => {
+    // Today is 2026-11-29. Added on 1 Nov, so every day since can be judged.
+    const addedLongAgo = { toDate: () => new Date(2026, 10, 1, 10, 0, 0) };
+    const supplement = (history, createdAt = addedLongAgo) => ({
+      x: { listItemText: "Vitamín D", createdAt, history },
+    });
+    const flag = () => screen.queryByText(/^Nebrané \d+ dn/);
+
+    it("flags a supplement missed for 3 days in a row", () => {
+      // last taken on the 25th; missed the 26th, 27th and 28th
+      renderCounters({ items: supplement({ "2026-11-25": 1 }) });
+
+      expect(screen.getByText(/Nebrané 3 dni v rade/)).toBeInTheDocument();
+    });
+
+    it("does not flag 2 days (it has to be MORE than 2)", () => {
+      renderCounters({ items: supplement({ "2026-11-26": 1 }) });
+
+      expect(flag()).not.toBeInTheDocument();
+    });
+
+    it("does not flag a supplement taken yesterday", () => {
+      renderCounters({ items: supplement({ "2026-11-28": 1 }) });
+
+      expect(flag()).not.toBeInTheDocument();
+    });
+
+    it("does not count today against you while it is still in progress", () => {
+      // 2 missed days (27th, 28th) plus an untouched today is still not 3
+      renderCounters({ items: supplement({ "2026-11-26": 1 }) });
+
+      expect(flag()).not.toBeInTheDocument();
+    });
+
+    it("is cleared the moment it is taken today, however long it was missed", () => {
+      const { rerender } = render(
+        <ThemeProvider theme={theme}>
+          <ListOfCounters
+            items={supplement({ "2026-11-20": 1 })}
+            onAdd={vi.fn()}
+            onIncrement={vi.fn()}
+            onDecrement={vi.fn()}
+            onReset={vi.fn()}
+            onDelete={vi.fn()}
+            onResetAll={vi.fn()}
+            onEdit={vi.fn()}
+          />
+        </ThemeProvider>,
+      );
+      expect(screen.getByText(/Nebrané 8 dní v rade/)).toBeInTheDocument();
+
+      rerender(
+        <ThemeProvider theme={theme}>
+          <ListOfCounters
+            items={supplement({ "2026-11-20": 1, [TODAY]: 1 })}
+            onAdd={vi.fn()}
+            onIncrement={vi.fn()}
+            onDecrement={vi.fn()}
+            onReset={vi.fn()}
+            onDelete={vi.fn()}
+            onResetAll={vi.fn()}
+            onEdit={vi.fn()}
+          />
+        </ThemeProvider>,
+      );
+
+      expect(flag()).not.toBeInTheDocument();
+    });
+
+    it("shows how many days, using the right Slovak plural (3-4 dni, 5+ dní)", () => {
+      renderCounters({
+        items: supplement({ "2026-11-24": 1 }), // missed 25..28 = 4 days
+      });
+      expect(screen.getByText(/Nebrané 4 dni v rade/)).toBeInTheDocument();
+      cleanup();
+
+      renderCounters({
+        items: supplement({ "2026-11-23": 1 }), // missed 24..28 = 5 days
+      });
+      expect(screen.getByText(/Nebrané 5 dní v rade/)).toBeInTheDocument();
+    });
+
+    it("is translated into English too", async () => {
+      await i18n.changeLanguage("en");
+      try {
+        renderCounters({ items: supplement({ "2026-11-25": 1 }) });
+
+        expect(screen.getByText(/Missed 3 days in a row/)).toBeInTheDocument();
+      } finally {
+        await i18n.changeLanguage("sk");
+      }
+    });
+
+    it("does not blame a new supplement for days before it was added", () => {
+      // added yesterday: no full day has passed yet
+      renderCounters({
+        items: supplement({}, { toDate: () => new Date(2026, 10, 28, 9) }),
+      });
+
+      expect(flag()).not.toBeInTheDocument();
+    });
+
+    it("flags a never-taken supplement once 3 full days have passed since it was added", () => {
+      // added on the 25th: the 26th, 27th and 28th were all missed
+      renderCounters({
+        items: supplement({}, { toDate: () => new Date(2026, 10, 25, 9) }),
+      });
+
+      expect(screen.getByText(/Nebrané 3 dni v rade/)).toBeInTheDocument();
+    });
+
+    it("does not flag while the creation time is not yet known", () => {
+      renderCounters({ items: supplement({}, null) });
+
+      expect(flag()).not.toBeInTheDocument();
+    });
+
+    it("flags each supplement on its own", () => {
+      renderCounters({
+        items: {
+          a: {
+            listItemText: "Vitamín D",
+            createdAt: addedLongAgo,
+            history: { "2026-11-28": 1 },
+          },
+          b: {
+            listItemText: "Horčík",
+            createdAt: addedLongAgo,
+            history: { "2026-11-20": 1 },
+          },
+          c: {
+            listItemText: "Zinok",
+            createdAt: addedLongAgo,
+            history: { [TODAY]: 2 },
+          },
+        },
+      });
+
+      expect(screen.getAllByText(/Nebrané \d+ dn/)).toHaveLength(1);
+      const row = screen.getByText("Horčík").closest("[data-zero]");
+      expect(row).toHaveTextContent(/Nebrané 8 dní v rade/);
+    });
+
+    it("sits on the row, whose controls keep working", async () => {
+      const { onIncrement } = renderCounters({
+        items: supplement({ "2026-11-25": 1 }),
+      });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "pridať jednu dávku: Vitamín D" }),
+      );
+
+      expect(onIncrement).toHaveBeenCalledWith("x", TODAY);
+    });
+
+    it("is not shown when looking back at a past day (it is about now)", async () => {
+      renderCounters({ items: supplement({ "2026-11-25": 1 }) });
+      expect(screen.getByText(/Nebrané 3 dni v rade/)).toBeInTheDocument();
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "predchádzajúci deň" }),
+      );
+
+      expect(flag()).not.toBeInTheDocument();
+    });
+
+    it("does not change what the export contains", async () => {
+      renderCounters({ items: supplement({ "2026-11-25": 1 }) });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Exportovať ako text" }),
+      );
+
+      expect(
+        screen.getByLabelText("Zoznam doplnkov ako čistý text"),
+      ).toHaveValue("Vitamín D");
+    });
+
+    describe("at midnight", () => {
+      beforeEach(() => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date(2026, 10, 29, 23, 59, 30));
+      });
+
+      it("a day that ends untaken tips a 2-day miss over into a flag", () => {
+        // last taken on the 26th: the 27th and 28th missed (2), the 29th is today
+        renderCounters({ items: supplement({ "2026-11-26": 1 }) });
+        expect(flag()).not.toBeInTheDocument();
+
+        act(() => {
+          vi.advanceTimersByTime(60 * 1000);
+        });
+
+        // it is now the 30th, and the whole of the 29th went by untaken
+        expect(screen.getByText(/Nebrané 3 dni v rade/)).toBeInTheDocument();
+      });
     });
   });
 });
