@@ -10,6 +10,7 @@ import { useToday } from "../../hooks/useToday";
 import CounterCategoryPicker from "./CounterCategoryPicker";
 import groupListItemsByCategory from "./groupListItemsByCategory";
 import { getDayCount } from "../../utils/counterHistory";
+import { getMissedStreak, isMissedFlagged } from "../../utils/missedStreak";
 import { buildCounterListText, compareNames } from "../../utils/counterText";
 import { isDateKey, shiftDateKey } from "../../utils/dateKey";
 import DeleteModal from "../modals/DeleteModal";
@@ -143,6 +144,21 @@ const NameActions = styled.div`
   display: flex;
   align-items: center;
   flex-shrink: 0;
+`;
+
+// Solid surface + red border rather than a red tint: the flag always sits on a
+// row with no doses today (amber tint), and this keeps the text well above the
+// 4.5:1 contrast minimum there.
+const MissedFlag = styled.div`
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid ${(props) => props.theme.colors.danger};
+  border-radius: ${(props) => props.theme.radius.sm};
+  background: ${(props) => props.theme.colors.surface};
+  color: ${(props) => props.theme.colors.danger};
+  font-size: 0.8rem;
+  font-weight: 700;
 `;
 
 const ControlsLine = styled.div`
@@ -357,6 +373,7 @@ function ListOfCounters({
     return renderGroups((id, item) => {
       const name = item.listItemText;
       const count = getDayCount(item, today);
+      const missedDays = getMissedStreak(item, today);
       return (
         <CounterRow key={id} data-zero={count === 0}>
           <NameLine>
@@ -374,6 +391,12 @@ function ListOfCounters({
               />
             </NameActions>
           </NameLine>
+          {isMissedFlagged(missedDays) && (
+            <MissedFlag>
+              <span aria-hidden="true">⚠</span>{" "}
+              {t("counter.missedDays", { count: missedDays })}
+            </MissedFlag>
+          )}
           <ControlsLine>
             <StepButton
               type="button"
