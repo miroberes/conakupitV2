@@ -3365,16 +3365,23 @@ describe("ListDetailsPage counter list", () => {
     });
   });
 
-  it("shows a past day's doses read-only, with no way to write to the context", async () => {
-    const ctx = setupCounter();
+  it("shows a day before yesterday read-only, with no way to write to the context", async () => {
+    const ctx = setupCounter({
+      items: {
+        i1: { ...ITEMS.i1, history: { ...ITEMS.i1.history, "2026-11-27": 7 } },
+      },
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: "predchádzajúci deň" }),
     );
+    await userEvent.click(
+      screen.getByRole("button", { name: "predchádzajúci deň" }),
+    );
 
-    expect(screen.getByLabelText("Deň")).toHaveValue(YESTERDAY);
+    expect(screen.getByLabelText("Deň")).toHaveValue("2026-11-27");
     expect(screen.getByText("Vitamín D")).toBeInTheDocument();
-    expect(screen.getByText("6")).toBeInTheDocument();
+    expect(screen.getByText("7")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "pridať jednu dávku: Vitamín D" }),
     ).not.toBeInTheDocument();
@@ -3383,6 +3390,48 @@ describe("ListDetailsPage counter list", () => {
     ).not.toBeInTheDocument();
     expect(ctx.adjustItemCount).not.toHaveBeenCalled();
     expect(ctx.resetAllItemCounts).not.toHaveBeenCalled();
+  });
+
+  it("lets yesterday's doses be corrected, writing to yesterday's date only", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "predchádzajúci deň" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "pridať jednu dávku: Vitamín D" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "odobrať jednu dávku: Vitamín D" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "vynulovať počet: Vitamín D" }),
+    );
+
+    expect(ctx.adjustItemCount).toHaveBeenNthCalledWith(1, "i1", YESTERDAY, 1);
+    expect(ctx.adjustItemCount).toHaveBeenNthCalledWith(2, "i1", YESTERDAY, -1);
+    expect(ctx.resetItemCount).toHaveBeenCalledWith("i1", YESTERDAY);
+    expect(ctx.adjustItemCount).not.toHaveBeenCalledWith("i1", TODAY, 1);
+  });
+
+  it("offers no list-wide actions while editing yesterday", async () => {
+    const ctx = setupCounter();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "predchádzajúci deň" }),
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Vynulovať všetko" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "upraviť: Vitamín D" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "zmazať: Vitamín D" }),
+    ).not.toBeInTheDocument();
+    expect(ctx.resetAllItemCounts).not.toHaveBeenCalled();
+    expect(ctx.deleteItem).not.toHaveBeenCalled();
   });
 
   it("tapping + after browsing back to today still writes to today, not the day you looked at", async () => {
