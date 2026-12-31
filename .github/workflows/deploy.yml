@@ -30,6 +30,9 @@ jobs:
 
       - run: npm run test:e2e
 
+      # firebase-tools is pinned (see package.json "test:rules" and the deploy
+      # step below). 16.x needs Java 25+, so upgrading it means raising this
+      # Java version in the same change; scripts/ciConfig.test.mjs enforces that.
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -76,7 +79,10 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           echo "$FIREBASE_SERVICE_ACCOUNT" > /tmp/sa.json
-          GOOGLE_APPLICATION_CREDENTIALS=/tmp/sa.json npx firebase-tools deploy --only firestore:rules --project conakupit-v2
+          # pinned to the version the last successful deploys used. An unpinned
+          # CLI silently picks up new majors (16 changed API request headers),
+          # which could break the production rules deploy.
+          GOOGLE_APPLICATION_CREDENTIALS=/tmp/sa.json npx firebase-tools@15.39.0 deploy --only firestore:rules --project conakupit-v2
 
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0

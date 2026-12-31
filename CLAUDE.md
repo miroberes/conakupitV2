@@ -13,7 +13,7 @@ npm run lint:fix   # auto-fix lint issues
 npm run format     # prettier on all JS/JSX/JSON/CSS/MD
 npm test           # Vitest unit/component tests
 npm run test:e2e   # Playwright end-to-end scenarios (starts dev:mock automatically)
-npm run test:rules # firestore.rules unit tests via @firebase/rules-unit-testing (starts/stops the Firestore emulator automatically; needs a JDK on PATH)
+npm run test:rules # firestore.rules unit tests via @firebase/rules-unit-testing (starts/stops the Firestore emulator automatically; needs a JDK on PATH; `firebase-tools` is PINNED to 15.39.0 in `package.json` and `deploy.yml`, because 16+ requires Java 25 and CI has Java 21 — to upgrade, bump both pins AND the workflow's `java-version` together; `scripts/ciConfig.test.mjs` enforces this)
 npm run migrate:list-slugs   # one-time: backfill listSlug on existing Firestore lists (see scripts/backfill-list-slugs.mjs)
 npm run backup:firestore     # snapshot conakupit-v2's Firestore data to backups/ (see scripts/backup-firestore.mjs)
 npm run restore:firestore -- <snapshot-file> --yes conakupit-v2   # wipe + restore from a snapshot (see scripts/restore-firestore.mjs)
@@ -100,7 +100,7 @@ Security rules: any `members` uid can read and toggle-done items; only the `owne
 
 ### UI structure
 
-The counter view has a day switcher (`useToday` keeps "today" fresh across midnight and on tab focus): today is the editable list, any past day is the same supplements read-only. Day keys come from `src/utils/dateKey.js` (local time, never UTC).
+The counter view has a day switcher (`useToday` keeps "today" fresh across midnight and on tab focus): today is the editable list, YESTERDAY is editable for doses only (+/-/Reset per supplement, written to yesterday's date; no add/rename/delete/reset-all/missed flag; it always lists every supplement, even when all are at 0, so a forgotten day can be reconstructed), and any earlier day is the same supplements read-only. Filling in yesterday ends a missed streak, so it clears the flag on today's list. Day keys come from `src/utils/dateKey.js` (local time, never UTC).
 
 A supplement is flagged on today's list once it has been missed for more than 2 days in a row (`utils/missedStreak.js`): at least 3 full days with no dose ending YESTERDAY (today is still in progress, and taking it today clears the flag), counting only days after the day it was added (`createdAt`; unknown creation time means no flag, which includes the mock backend whose `createdAt` is just an ordering counter). The count is shown with a real plural (`counter.missedDays_few/_other`; `locales.test.js` is plural-aware: same base keys, every plural key needs `_other`).
 

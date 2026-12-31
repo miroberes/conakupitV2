@@ -279,6 +279,8 @@ function ListOfCounters({
   );
   const viewDate = pickedDate ?? today;
   const isToday = viewDate === today;
+  const yesterday = shiftDateKey(today, -1);
+  const isYesterday = viewDate === yesterday;
   const [text, setText] = useState("");
   const [deletingId, setDeletingId] = useState(null);
   const [isConfirmingResetAll, setIsConfirmingResetAll] = useState(false);
@@ -365,31 +367,32 @@ function ListOfCounters({
     await onDelete(id);
   };
 
-  const getRows = () => {
-    if (loading) return <Spinner />;
-    if (entries.length === 0) {
-      return <EmptyMessage>{t("counter.empty")}</EmptyMessage>;
-    }
-    return renderGroups((id, item) => {
+  // One supplement row with its dose controls, writing to `dateKey`. Today gets
+  // the full set (rename, delete, missed flag); yesterday only the doses, since
+  // the rest is about the list itself or the present.
+  const renderDoseRows = (dateKey, { isFullEdit }) =>
+    renderGroups((id, item) => {
       const name = item.listItemText;
-      const count = getDayCount(item, today);
-      const missedDays = getMissedStreak(item, today);
+      const count = getDayCount(item, dateKey);
+      const missedDays = isFullEdit ? getMissedStreak(item, today) : 0;
       return (
         <CounterRow key={id} data-zero={count === 0}>
           <NameLine>
             <CounterName>{name}</CounterName>
-            <NameActions>
-              <IconButton
-                icon={EditIcon}
-                altName={t("counter.edit", { name })}
-                clicked={() => setEditingId(id)}
-              />
-              <IconButton
-                icon={DeleteIcon}
-                altName={t("counter.delete", { name })}
-                clicked={() => setDeletingId(id)}
-              />
-            </NameActions>
+            {isFullEdit && (
+              <NameActions>
+                <IconButton
+                  icon={EditIcon}
+                  altName={t("counter.edit", { name })}
+                  clicked={() => setEditingId(id)}
+                />
+                <IconButton
+                  icon={DeleteIcon}
+                  altName={t("counter.delete", { name })}
+                  clicked={() => setDeletingId(id)}
+                />
+              </NameActions>
+            )}
           </NameLine>
           {isMissedFlagged(missedDays) && (
             <MissedFlag>
@@ -402,7 +405,7 @@ function ListOfCounters({
               type="button"
               aria-label={t("counter.decrement", { name })}
               disabled={count <= 0}
-              onClick={() => onDecrement(id, today)}
+              onClick={() => onDecrement(id, dateKey)}
             >
               −
             </StepButton>
@@ -416,7 +419,7 @@ function ListOfCounters({
               type="button"
               $primary
               aria-label={t("counter.increment", { name })}
-              onClick={() => onIncrement(id, today)}
+              onClick={() => onIncrement(id, dateKey)}
             >
               +
             </StepButton>
@@ -424,7 +427,7 @@ function ListOfCounters({
               type="button"
               aria-label={t("counter.resetLabel", { name })}
               disabled={count === 0}
-              onClick={() => onReset(id, today)}
+              onClick={() => onReset(id, dateKey)}
             >
               {t("counter.reset")}
             </ResetButton>
@@ -432,6 +435,34 @@ function ListOfCounters({
         </CounterRow>
       );
     });
+
+  const getRows = () => {
+    if (loading) return <Spinner />;
+    if (entries.length === 0) {
+      return <EmptyMessage>{t("counter.empty")}</EmptyMessage>;
+    }
+    return renderDoseRows(today, { isFullEdit: true });
+  };
+
+  // Yesterday can still be corrected, or filled in if nothing was logged. Unlike
+  // an older day it always lists every supplement, even when all are at 0:
+  // that is exactly when there is something to reconstruct.
+  const getYesterdayRows = () => {
+    if (loading) return <Spinner />;
+    if (entries.length === 0) {
+      return <EmptyMessage>{t("counter.empty")}</EmptyMessage>;
+    }
+    const nothingLogged = entries.every(
+      ([, item]) => getDayCount(item, yesterday) === 0,
+    );
+    return (
+      <>
+        {nothingLogged && (
+          <ReadOnlyNote>{t("counter.nothingLoggedYesterday")}</ReadOnlyNote>
+        )}
+        {renderDoseRows(yesterday, { isFullEdit: false })}
+      </>
+    );
   };
 
   // Export is about which supplements there are, not today's doses, so it is
@@ -454,7 +485,8 @@ function ListOfCounters({
     </ToolbarRow>
   );
 
-  // A past day: the same supplements with that day's doses, nothing editable.
+  // A day before yesterday: the same supplements with that day's doses, nothing
+  // editable.
   const getReadOnlyRows = () => {
     if (loading) return <Spinner />;
     const hadDoses = entries.some(
@@ -542,13 +574,7 @@ function ListOfCounters({
           </Button>
         )}
       </DayNav>
-      {!isToday ? (
-        <>
-          <ReadOnlyNote>{t("counter.readOnlyNote")}</ReadOnlyNote>
-          {toolbar}
-          {getReadOnlyRows()}
-        </>
-      ) : (
+      {isToday ? (
         <>
           <AddForm onSubmit={handleSubmit}>
             <AddRow>
@@ -571,6 +597,18 @@ function ListOfCounters({
           </AddForm>
           {toolbar}
           {getRows()}
+        </>
+      ) : isYesterday ? (
+        <>
+          <ReadOnlyNote>{t("counter.editYesterdayNote")}</ReadOnlyNote>
+          {toolbar}
+          {getYesterdayRows()}
+        </>
+      ) : (
+        <>
+          <ReadOnlyNote>{t("counter.readOnlyNote")}</ReadOnlyNote>
+          {toolbar}
+          {getReadOnlyRows()}
         </>
       )}
     </StyledListOfCounters>
